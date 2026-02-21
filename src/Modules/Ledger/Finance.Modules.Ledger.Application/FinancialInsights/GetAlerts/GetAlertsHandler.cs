@@ -1,0 +1,34 @@
+using Finance.Common.Domain;
+using Finance.Common.Infrastructure.Tenancy;
+
+namespace Finance.Modules.Ledger.Application.FinancialInsights.GetAlerts;
+
+public sealed class GetAlertsHandler : IGetAlertsHandler
+{
+    private readonly IAlertRepository _alertRepository;
+    private readonly ICurrentTenant _currentTenant;
+
+    public GetAlertsHandler(IAlertRepository alertRepository, ICurrentTenant currentTenant)
+    {
+        _alertRepository = alertRepository;
+        _currentTenant = currentTenant;
+    }
+
+    public async Task<Result<GetAlertsResponse>> Handle(GetAlertsQuery query, CancellationToken cancellationToken = default)
+    {
+        var tenantId = _currentTenant.GetRequiredTenantId();
+
+        var alerts = await _alertRepository.GetActiveByTenantAsync(tenantId, cancellationToken);
+
+        var dtos = alerts.Select(a => new AlertDto(
+            a.Id,
+            a.Severity,
+            a.Code,
+            a.MessageTemplateKey,
+            a.Data,
+            a.SuggestedActions,
+            a.CreatedAtUtc)).ToList();
+
+        return Result.Success(new GetAlertsResponse(dtos));
+    }
+}

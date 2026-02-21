@@ -1,0 +1,38 @@
+using Finance.Common.Domain;
+using Finance.Common.Infrastructure.Tenancy;
+using Finance.Modules.Ledger.Application.FinancialInsights;
+
+namespace Finance.Modules.Ledger.Application.FinancialInsights.GenerateAdvice;
+
+public sealed class GenerateAdviceHandler : IGenerateAdviceHandler
+{
+    private readonly IFinancialInsightsOrchestrator _orchestrator;
+    private readonly IFinancialSnapshotReader _snapshotReader;
+    private readonly ICurrentTenant _currentTenant;
+
+    public GenerateAdviceHandler(
+        IFinancialInsightsOrchestrator orchestrator,
+        IFinancialSnapshotReader snapshotReader,
+        ICurrentTenant currentTenant)
+    {
+        _orchestrator = orchestrator;
+        _snapshotReader = snapshotReader;
+        _currentTenant = currentTenant;
+    }
+
+    public async Task<Result<GenerateAdviceResponse>> Handle(GenerateAdviceCommand command, CancellationToken cancellationToken = default)
+    {
+        var tenantId = _currentTenant.GetRequiredTenantId();
+
+        await _orchestrator.RefreshAlertsForTenantAsync(
+            tenantId,
+            FinancialInsightsTrigger.Manual,
+            null,
+            cancellationToken);
+
+        var snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken);
+        var snapshotHash = snapshot is not null ? FinancialSnapshotHash.Compute(snapshot) : string.Empty;
+
+        return Result.Success(new GenerateAdviceResponse(snapshotHash, Queued: true));
+    }
+}

@@ -3,8 +3,10 @@ using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.Bills;
+using Finance.Modules.Ledger.Application.FinancialInsights;
 using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.Bills.CreateBill;
 
@@ -15,19 +17,22 @@ public sealed class CreateBillHandler : ICreateBillHandler
     private readonly ILedgerRepository _ledgerRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public CreateBillHandler(
         IBillRepository billRepository,
         IAccountRepository accountRepository,
         ILedgerRepository ledgerRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        IServiceScopeFactory scopeFactory)
     {
         _billRepository = billRepository;
         _accountRepository = accountRepository;
         _ledgerRepository = ledgerRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<Guid>> Handle(CreateBillCommand command, CancellationToken cancellationToken = default)
@@ -69,6 +74,20 @@ public sealed class CreateBillHandler : ICreateBillHandler
 
         await _billRepository.AddAsync(bill, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateBill, null, CancellationToken.None);
+            }
+            catch
+            {
+                // Non-blocking fire-and-forget
+            }
+        });
 
         return Result.Success(bill.Id);
     }

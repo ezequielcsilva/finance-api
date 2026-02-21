@@ -3,7 +3,10 @@ using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Domain;
 using Finance.Modules.Ledger.Infrastructure.Accounts;
+using Finance.Modules.Ledger.Infrastructure.Advice;
+using Finance.Modules.Ledger.Infrastructure.Alerts;
 using Finance.Modules.Ledger.Infrastructure.Bills;
+using Finance.Modules.Ledger.Infrastructure.Goals;
 using Finance.Modules.Ledger.Infrastructure.Categories;
 using Finance.Modules.Ledger.Infrastructure.CategoryBudgets;
 using Finance.Modules.Ledger.Infrastructure.InstallmentPlans;
@@ -46,6 +49,14 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<TransferPlan> TransferPlans { get; set; }
 
+    internal DbSet<Alert> Alerts { get; set; }
+
+    internal DbSet<AiAdviceLog> AiAdviceLogs { get; set; }
+
+    internal DbSet<TenantAiAdviceSettings> TenantAiAdviceSettings { get; set; }
+
+    internal DbSet<Goal> Goals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schemas.Ledger);
@@ -60,6 +71,10 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new BillConfiguration());
         modelBuilder.ApplyConfiguration(new PlannedTransactionConfiguration());
         modelBuilder.ApplyConfiguration(new TransferPlanConfiguration());
+        modelBuilder.ApplyConfiguration(new AlertConfiguration());
+        modelBuilder.ApplyConfiguration(new AiAdviceLogConfiguration());
+        modelBuilder.ApplyConfiguration(new TenantAiAdviceSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new GoalConfiguration());
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

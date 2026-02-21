@@ -1,0 +1,50 @@
+using Finance.Common.Presentation.Endpoints;
+using Finance.Common.Presentation.Results;
+using Finance.Modules.Ledger.Application.Goals.CreateGoal;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
+namespace Finance.Modules.Ledger.Presentation.Endpoints;
+
+internal sealed class CreateGoal : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapPost("goals", async (Request request, ICreateGoalHandler handler, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.Handle(
+                new CreateGoalCommand(
+                    request.LedgerId,
+                    request.Name,
+                    request.MonthlyContribution,
+                    request.TargetAmount,
+                    request.TargetDate,
+                    request.IsActive),
+                cancellationToken);
+
+            return result.Match(
+                id => Results.Ok(new { Id = id }),
+                ApiResults.Problem);
+        })
+        .WithName("CreateGoal")
+        .WithSummary("Create a goal")
+        .WithDescription("Creates a financial goal with monthly contribution.")
+        .Produces<object>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .RequireAuthorization()
+        .WithTags(Tags.Ledger);
+    }
+
+    internal sealed class Request
+    {
+        public Guid LedgerId { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public decimal MonthlyContribution { get; init; }
+        public decimal? TargetAmount { get; init; }
+        public DateOnly? TargetDate { get; init; }
+        public bool IsActive { get; init; } = true;
+    }
+}

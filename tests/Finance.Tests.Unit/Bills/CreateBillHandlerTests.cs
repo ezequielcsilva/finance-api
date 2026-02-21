@@ -5,6 +5,7 @@ using Finance.Modules.Ledger.Application.Bills;
 using Finance.Modules.Ledger.Application.Bills.CreateBill;
 using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Xunit;
 
@@ -35,12 +36,19 @@ public sealed class CreateBillHandlerTests
         var currentTenant = Substitute.For<ICurrentTenant>();
         currentTenant.GetRequiredTenantId().Returns(tenantId);
 
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        var scope = Substitute.For<IServiceScope>();
+        var serviceProvider = Substitute.For<IServiceProvider>();
+        scope.ServiceProvider.Returns(serviceProvider);
+        scopeFactory.CreateScope().Returns(scope);
+
         var handler = new CreateBillHandler(
             billRepository,
             accountRepository,
             ledgerRepository,
             unitOfWork,
-            currentTenant);
+            currentTenant,
+            scopeFactory);
 
         var command = new CreateBillCommand(
             ledgerId,

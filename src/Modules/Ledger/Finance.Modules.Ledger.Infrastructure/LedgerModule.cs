@@ -16,11 +16,20 @@ using Finance.Modules.Ledger.Application.PlannedTransactions.GenerateMonth;
 using Finance.Modules.Ledger.Application.PlannedTransactions.GetPlannedTransactions;
 using Finance.Modules.Ledger.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledger.Application.Transactions.UpdateTransactionCategory;
+using Finance.Modules.Ledger.Application.FinancialInsights;
+using Finance.Modules.Ledger.Application.FinancialInsights.GenerateAdvice;
+using Finance.Modules.Ledger.Application.FinancialInsights.GetAlerts;
+using Finance.Modules.Ledger.Application.Goals;
+using Finance.Modules.Ledger.Application.Goals.CreateGoal;
+using Finance.Modules.Ledger.Application.Goals.GetGoals;
+using Finance.Modules.Ledger.Application.Goals.UpdateGoal;
 using Finance.Modules.Ledger.Application.TransferPlans;
 using Finance.Modules.Ledger.Application.TransferPlans.CreateTransferPlan;
 using Finance.Modules.Ledger.Application.TransferPlans.GetTransferPlans;
 using Finance.Modules.Ledger.Application.Transfers.CreateTransferPjToPf;
 using Finance.Modules.Ledger.Infrastructure.Accounts;
+using Finance.Modules.Ledger.Infrastructure.FinancialInsights;
+using Finance.Modules.Ledger.Infrastructure.Goals;
 using Finance.Modules.Ledger.Infrastructure.Bills;
 using Finance.Modules.Ledger.Infrastructure.Categories;
 using Finance.Modules.Ledger.Infrastructure.Database;
@@ -50,6 +59,9 @@ public static class LedgerModule
 
     private static void AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        services.Configure<FinancialInsightsOptions>(
+            configuration.GetSection(FinancialInsightsOptions.SectionName));
+
         services.AddDbContext<LedgerDbContext>((sp, options) =>
             options
                 .UseNpgsql(
@@ -68,6 +80,17 @@ public static class LedgerModule
         services.AddScoped<IBillRepository, BillRepository>();
         services.AddScoped<ITransferPlanRepository, TransferPlanRepository>();
         services.AddScoped<IPlannedTransactionRepository, PlannedTransactionRepository>();
+        services.AddScoped<IGoalRepository, GoalRepository>();
+        services.AddScoped<IAlertRepository, AlertRepository>();
+        services.AddScoped<IAiAdviceLogRepository, AiAdviceLogRepository>();
+        services.AddScoped<ITenantAiAdviceSettingsRepository, TenantAiAdviceSettingsRepository>();
+
+        services.AddSingleton<IBackgroundAdviceQueue, BackgroundAdviceQueue>();
+        services.AddScoped<IFinancialSnapshotReader, FinancialSnapshotReader>();
+        services.AddScoped<IFinancialInsightsOrchestrator, FinancialInsightsOrchestrator>();
+        services.AddScoped<IAiAdviceService, AiAdviceService>();
+        services.AddScoped<IAiAdviceProvider, StubAiAdviceProvider>();
+        services.AddHostedService<AiAdviceBackgroundService>();
 
         services.AddScoped<ICreateLedgerHandler, CreateLedgerHandler>();
         services.AddScoped<ICreateAccountHandler, CreateAccountHandler>();
@@ -85,5 +108,10 @@ public static class LedgerModule
         services.AddScoped<IGenerateMonthHandler, GenerateMonthHandler>();
         services.AddScoped<IGetPlannedTransactionsHandler, GetPlannedTransactionsHandler>();
         services.AddScoped<IPayCreditCardHandler, PayCreditCardHandler>();
+        services.AddScoped<ICreateGoalHandler, CreateGoalHandler>();
+        services.AddScoped<IUpdateGoalHandler, UpdateGoalHandler>();
+        services.AddScoped<IGetGoalsHandler, GetGoalsHandler>();
+        services.AddScoped<IGetAlertsHandler, GetAlertsHandler>();
+        services.AddScoped<IGenerateAdviceHandler, GenerateAdviceHandler>();
     }
 }

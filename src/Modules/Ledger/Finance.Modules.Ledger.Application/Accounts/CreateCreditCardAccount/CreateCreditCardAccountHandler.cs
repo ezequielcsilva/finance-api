@@ -2,8 +2,10 @@ using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
+using Finance.Modules.Ledger.Application.FinancialInsights;
 using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.Accounts.CreateCreditCardAccount;
 
@@ -13,17 +15,20 @@ public sealed class CreateCreditCardAccountHandler : ICreateCreditCardAccountHan
     private readonly ILedgerRepository _ledgerRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public CreateCreditCardAccountHandler(
         IAccountRepository accountRepository,
         ILedgerRepository ledgerRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        IServiceScopeFactory scopeFactory)
     {
         _accountRepository = accountRepository;
         _ledgerRepository = ledgerRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<Guid>> Handle(CreateCreditCardAccountCommand command, CancellationToken cancellationToken = default)
@@ -64,6 +69,20 @@ public sealed class CreateCreditCardAccountHandler : ICreateCreditCardAccountHan
 
         await _accountRepository.AddAsync(account, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateCreditCard, null, CancellationToken.None);
+            }
+            catch
+            {
+                // Non-blocking fire-and-forget
+            }
+        });
 
         return Result.Success(account.Id);
     }

@@ -1,4 +1,8 @@
 {
   "Ledger": {
+    "FinancialInsights": {
+      "AiProviderBaseUrl": "",
+      "AiProviderApiKey": ""
+    }
   }
 }

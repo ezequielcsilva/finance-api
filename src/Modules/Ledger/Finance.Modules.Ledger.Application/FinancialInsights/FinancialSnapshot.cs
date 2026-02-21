@@ -1,0 +1,32 @@
+namespace Finance.Modules.Ledger.Application.FinancialInsights;
+
+public sealed record FinancialSnapshot(
+    Guid TenantId,
+    decimal TotalBalance,
+    decimal Obligations30d,
+    decimal Obligations60d,
+    decimal Obligations90d,
+    decimal ProjectedFreeCash30d,
+    decimal MonthlyCommitment,
+    decimal PreviousMonthlyCommitment,
+    IReadOnlyList<LedgerBalanceDto> LedgerBalances,
+    IReadOnlyList<PlannedObligationDto> PlannedObligations30d,
+    IReadOnlyList<BillDueDto> Bills,
+    IReadOnlyList<CardInfoDto> CreditCards,
+    IReadOnlyList<GoalDto> Goals);
+
+public sealed record LedgerBalanceDto(Guid LedgerId, string LedgerName, decimal Balance);
+
+public sealed record PlannedObligationDto(Guid LedgerId, DateOnly PlannedDate, decimal Amount, string SourceType, Guid? SourceId);
+
+public sealed record BillDueDto(Guid BillId, Guid LedgerId, string Name, decimal Amount, int DueDay, bool IsEssential);
+
+public sealed record CardInfoDto(
+    Guid AccountId,
+    string Name,
+    decimal? CreditLimit,
+    decimal CurrentBalance,
+    int? ClosingDay,
+    int? DueDay);
+
+public sealed record GoalDto(Guid GoalId, Guid LedgerId, string Name, decimal MonthlyContribution, decimal? TargetAmount, DateOnly? TargetDate, bool IsActive);

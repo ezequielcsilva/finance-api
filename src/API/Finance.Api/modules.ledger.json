@@ -1,4 +1,13 @@
 {
   "Ledger": {
+    "FinancialInsights": {
+      "MonthlyCommitmentIncreasePctThreshold": 15,
+      "BillsCluster15To20RatioThreshold": 35,
+      "CardUtilizationPctThreshold": 80,
+      "LargeTransactionAmountThreshold": 2000,
+      "MinHoursBetweenAiCalls": 6,
+      "AiProviderModel": "gpt-4o-mini",
+      "AiProviderTimeoutSeconds": 30
+    }
   }
 }

@@ -1,0 +1,31 @@
+using Finance.Common.Presentation.Endpoints;
+using Finance.Common.Presentation.Results;
+using Finance.Modules.Ledger.Application.Goals.GetGoals;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
+namespace Finance.Modules.Ledger.Presentation.Endpoints;
+
+internal sealed class GetGoals : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapGet("goals", async (IGetGoalsHandler handler, CancellationToken cancellationToken) =>
+        {
+            var result = await handler.Handle(new GetGoalsQuery(), cancellationToken);
+
+            return result.Match(
+                response => Results.Ok(response),
+                ApiResults.Problem);
+        })
+        .WithName("GetGoals")
+        .WithSummary("List goals")
+        .WithDescription("Returns all goals for the tenant.")
+        .Produces<GetGoalsResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .RequireAuthorization()
+        .WithTags(Tags.Ledger);
+    }
+}
