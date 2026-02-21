@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.TransferPlans.GetTransferPlans;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetTransferPlans : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("transfer-plans", async (IGetTransferPlansHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("transfer-plans", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<TransferPlanResponse>> result = await handler.Handle(
+            Result<IReadOnlyList<TransferPlanResponse>> result = await sender.Send(
                 new GetTransferPlansQuery(),
                 cancellationToken);
 

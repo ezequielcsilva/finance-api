@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledger.Domain.Transactions;
 
 namespace Finance.Modules.Ledger.Domain;
 
@@ -63,7 +64,7 @@ public sealed class Transaction : Entity, ITenantEntity
         DateTime occurredAtUtc,
         Guid? categoryId = null)
     {
-        return new Transaction(
+        var transaction = new Transaction(
             Guid.NewGuid(),
             tenantId,
             accountId,
@@ -74,6 +75,10 @@ public sealed class Transaction : Entity, ITenantEntity
             null,
             null,
             categoryId);
+
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+
+        return transaction;
     }
 
     public static Transaction CreateReversal(
@@ -84,7 +89,7 @@ public sealed class Transaction : Entity, ITenantEntity
         string description,
         DateTime occurredAtUtc)
     {
-        return new Transaction(
+        var transaction = new Transaction(
             Guid.NewGuid(),
             tenantId,
             accountId,
@@ -95,6 +100,10 @@ public sealed class Transaction : Entity, ITenantEntity
             null,
             null,
             null);
+
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+
+        return transaction;
     }
 
     public static Transaction CreateTransfer(
@@ -107,7 +116,7 @@ public sealed class Transaction : Entity, ITenantEntity
         string transferKind,
         Guid? categoryId = null)
     {
-        return new Transaction(
+        var transaction = new Transaction(
             Guid.NewGuid(),
             tenantId,
             accountId,
@@ -118,6 +127,10 @@ public sealed class Transaction : Entity, ITenantEntity
             transferGroupId,
             transferKind,
             categoryId);
+
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+
+        return transaction;
     }
 
     public void SetCategory(Guid? categoryId)

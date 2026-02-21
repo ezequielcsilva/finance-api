@@ -1,7 +1,5 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Tenancy.Application.Abstractions.Data;
-using Finance.Modules.Tenancy.Application.Memberships.CreateMembership;
-using Finance.Modules.Tenancy.Application.Tenants.CreateTenant;
 using Finance.Modules.Tenancy.Infrastructure.Database;
 using Finance.Modules.Tenancy.Infrastructure.Memberships;
 using Finance.Modules.Tenancy.Infrastructure.Tenants;
@@ -39,8 +37,5 @@ public static class TenancyModule
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IMembershipRepository, MembershipRepository>();
-
-        services.AddScoped<ICreateTenantHandler, CreateTenantHandler>();
-        services.AddScoped<ICreateMembershipHandler, CreateMembershipHandler>();
     }
 }

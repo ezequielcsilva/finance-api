@@ -1,14 +1,19 @@
+using System.Globalization;
 using Finance.Api.Extensions;
 using Finance.Api.Middleware;
 using Finance.Common.Application;
 using Finance.Common.Infrastructure;
 using Finance.Common.Infrastructure.Configuration;
 using Finance.Common.Presentation.Endpoints;
+using Finance.Modules.Analytics.Application;
 using Finance.Modules.Analytics.Infrastructure;
+using Finance.Modules.Ledger.Application;
 using Finance.Modules.Ledger.Infrastructure;
+using Finance.Modules.Tenancy.Application;
 using Finance.Modules.Tenancy.Infrastructure;
 using HealthChecks.UI.Client;
-using System.Globalization;
+using AspNetCore.HealthChecks.NpgSql;
+using AspNetCore.HealthChecks.Redis;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
 
@@ -20,14 +25,27 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerDocumentation();
 
-builder.Services.AddApplication();
+Assembly[] moduleApplicationAssemblies =
+[
+    Finance.Modules.Tenancy.Application.AssemblyReference.Assembly,
+    Finance.Modules.Ledger.Application.AssemblyReference.Assembly,
+    Finance.Modules.Analytics.Application.AssemblyReference.Assembly
+];
+
+builder.Services.AddApplication(moduleApplicationAssemblies);
 
 string databaseConnectionString = builder.Configuration.GetConnectionStringOrThrow("Database");
 
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, LedgerModule.ConfigureConsumers);
 
-builder.Services.AddHealthChecks()
+var healthChecksBuilder = builder.Services.AddHealthChecks()
     .AddNpgSql(databaseConnectionString);
+
+string? redisConnectionString = builder.Configuration.GetConnectionString("Cache");
+if (!string.IsNullOrEmpty(redisConnectionString))
+{
+    healthChecksBuilder.AddRedis(redisConnectionString);
+}
 
 builder.Configuration.AddModuleConfiguration(["tenancy", "ledger", "analytics"]);
 
@@ -36,6 +54,8 @@ builder.Services.AddTenancyModule(builder.Configuration);
 builder.Services.AddLedgerModule(builder.Configuration);
 
 builder.Services.AddAnalyticsModule(builder.Configuration);
+
+builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 builder.Services.AddLocalization();
 

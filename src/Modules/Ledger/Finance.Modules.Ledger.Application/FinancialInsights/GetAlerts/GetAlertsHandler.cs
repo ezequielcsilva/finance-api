@@ -1,9 +1,10 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 
 namespace Finance.Modules.Ledger.Application.FinancialInsights.GetAlerts;
 
-public sealed class GetAlertsHandler : IGetAlertsHandler
+public sealed class GetAlertsHandler : IQueryHandler<GetAlertsQuery, GetAlertsResponse>
 {
     private readonly IAlertRepository _alertRepository;
     private readonly ICurrentTenant _currentTenant;
@@ -14,7 +15,7 @@ public sealed class GetAlertsHandler : IGetAlertsHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<GetAlertsResponse>> Handle(GetAlertsQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<GetAlertsResponse>> Handle(GetAlertsQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 

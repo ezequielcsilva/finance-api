@@ -1,16 +1,12 @@
 using Finance.Common.Application.Localization;
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Categories;
 
 namespace Finance.Modules.Ledger.Application.Categories.GetCategories;
 
-public interface IGetCategoriesHandler
-{
-    Task<Result<IReadOnlyList<CategoryResponse>>> Handle(GetCategoriesQuery query, CancellationToken cancellationToken = default);
-}
-
-public sealed record GetCategoriesQuery(bool IncludeArchived = false);
+public sealed record GetCategoriesQuery(bool IncludeArchived = false) : IQuery<IReadOnlyList<CategoryResponse>>;
 
 public sealed record CategoryResponse(
     Guid Id,
@@ -21,7 +17,7 @@ public sealed record CategoryResponse(
     bool IsSystem,
     bool IsArchived);
 
-public sealed class GetCategoriesHandler : IGetCategoriesHandler
+public sealed class GetCategoriesHandler : IQueryHandler<GetCategoriesQuery, IReadOnlyList<CategoryResponse>>
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly ICategorySeeder _categorySeeder;
@@ -40,7 +36,7 @@ public sealed class GetCategoriesHandler : IGetCategoriesHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<IReadOnlyList<CategoryResponse>>> Handle(GetCategoriesQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<CategoryResponse>>> Handle(GetCategoriesQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
@@ -48,7 +44,7 @@ public sealed class GetCategoriesHandler : IGetCategoriesHandler
 
         var categories = await _categoryRepository.GetAllForTenantAsync(
             tenantId,
-            query.IncludeArchived,
+            request.IncludeArchived,
             cancellationToken);
 
         var response = categories

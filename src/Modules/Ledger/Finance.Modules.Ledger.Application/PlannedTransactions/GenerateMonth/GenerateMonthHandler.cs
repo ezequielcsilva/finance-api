@@ -1,3 +1,4 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
@@ -8,7 +9,7 @@ using Finance.Modules.Ledger.Domain;
 
 namespace Finance.Modules.Ledger.Application.PlannedTransactions.GenerateMonth;
 
-public sealed class GenerateMonthHandler : IGenerateMonthHandler
+public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand, GenerateMonthResponse>
 {
     private readonly IBillRepository _billRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
@@ -30,23 +31,23 @@ public sealed class GenerateMonthHandler : IGenerateMonthHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<GenerateMonthResponse>> Handle(GenerateMonthCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<GenerateMonthResponse>> Handle(GenerateMonthCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        if (command.Month is < 1 or > 12)
+        if (request.Month is < 1 or > 12)
         {
             return Result.Failure<GenerateMonthResponse>(Error.Failure("GenerateMonth.InvalidMonth", "Month must be between 1 and 12"));
         }
 
-        var daysInMonth = DateTime.DaysInMonth(command.Year, command.Month);
+        var daysInMonth = DateTime.DaysInMonth(request.Year, request.Month);
         var generatedCount = 0;
 
         var bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, null, cancellationToken);
         foreach (var bill in bills)
         {
             var dueDay = Math.Min(bill.DueDay, daysInMonth);
-            var plannedDate = new DateOnly(command.Year, command.Month, dueDay);
+            var plannedDate = new DateOnly(request.Year, request.Month, dueDay);
 
             if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Bill, bill.Id, bill.LedgerId, plannedDate, cancellationToken))
             {
@@ -69,7 +70,7 @@ public sealed class GenerateMonthHandler : IGenerateMonthHandler
         foreach (var plan in transferPlans)
         {
             var day = Math.Min(plan.DayOfMonth, daysInMonth);
-            var plannedDate = new DateOnly(command.Year, command.Month, day);
+            var plannedDate = new DateOnly(request.Year, request.Month, day);
 
             if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.FromLedgerId, plannedDate, cancellationToken))
             {

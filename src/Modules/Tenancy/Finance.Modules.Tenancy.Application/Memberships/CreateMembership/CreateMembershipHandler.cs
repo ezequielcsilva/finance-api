@@ -1,3 +1,4 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Tenancy.Application.Abstractions.Data;
@@ -5,7 +6,7 @@ using Finance.Modules.Tenancy.Domain;
 
 namespace Finance.Modules.Tenancy.Application.Memberships.CreateMembership;
 
-public sealed class CreateMembershipHandler : ICreateMembershipHandler
+public sealed class CreateMembershipHandler : ICommandHandler<CreateMembershipCommand, Guid>
 {
     private readonly IMembershipRepository _membershipRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -18,13 +19,13 @@ public sealed class CreateMembershipHandler : ICreateMembershipHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<Guid>> Handle(CreateMembershipCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateMembershipCommand request, CancellationToken cancellationToken)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
         var existingMembership = await _membershipRepository.FindByTenantAndUserAsync(
             tenantId,
-            command.UserId,
+            request.UserId,
             cancellationToken);
 
         if (existingMembership != null)
@@ -32,7 +33,7 @@ public sealed class CreateMembershipHandler : ICreateMembershipHandler
             return Result.Success(existingMembership.Id);
         }
 
-        var membership = Membership.Create(tenantId, command.UserId, command.Role);
+        var membership = Membership.Create(tenantId, request.UserId, request.Role);
 
         await _membershipRepository.AddAsync(membership, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

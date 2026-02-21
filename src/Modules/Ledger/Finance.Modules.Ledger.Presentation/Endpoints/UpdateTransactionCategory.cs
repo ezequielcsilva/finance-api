@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Transactions.UpdateTransactionCategory;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class UpdateTransactionCategory : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPut("transactions/{id:guid}/category", async (Guid id, Request request, IUpdateTransactionCategoryHandler handler, CancellationToken cancellationToken) =>
+        app.MapPut("transactions/{id:guid}/category", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result result = await handler.Handle(
+            Result result = await sender.Send(
                 new UpdateTransactionCategoryCommand(id, request.CategoryId),
                 cancellationToken);
 

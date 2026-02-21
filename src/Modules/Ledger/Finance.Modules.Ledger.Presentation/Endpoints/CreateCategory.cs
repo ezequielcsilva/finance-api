@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Categories.CreateCategory;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class CreateCategory : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("categories", async (Request request, ICreateCategoryHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("categories", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateCategoryCommand(request.Group, request.Name),
                 cancellationToken);
 

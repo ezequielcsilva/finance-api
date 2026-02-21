@@ -1,15 +1,15 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledger.Application.FinancialInsights;
-using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.Accounts.CreateCreditCardAccount;
 
-public sealed class CreateCreditCardAccountHandler : ICreateCreditCardAccountHandler
+public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCreditCardAccountCommand, Guid>
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ILedgerRepository _ledgerRepository;
@@ -31,41 +31,41 @@ public sealed class CreateCreditCardAccountHandler : ICreateCreditCardAccountHan
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<Result<Guid>> Handle(CreateCreditCardAccountCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateCreditCardAccountCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var ledger = await _ledgerRepository.FindByIdAsync(tenantId, command.LedgerId, cancellationToken);
+        var ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        var paymentAccount = await _accountRepository.FindByIdAsync(tenantId, command.PaymentAccountId, cancellationToken);
+        var paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken);
         if (paymentAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
         }
 
-        if (paymentAccount.LedgerId != command.LedgerId)
+        if (paymentAccount.LedgerId != request.LedgerId)
         {
             return Result.Failure<Guid>(Error.Failure("Account.LedgerMismatch", "Payment account must belong to the same ledger"));
         }
 
-        if (command.ClosingDay is < 1 or > 31 || command.DueDay is < 1 or > 31)
+        if (request.ClosingDay is < 1 or > 31 || request.DueDay is < 1 or > 31)
         {
             return Result.Failure<Guid>(Error.Failure("Account.InvalidDay", "Closing day and due day must be between 1 and 31"));
         }
 
         var account = Account.CreateCreditCard(
             tenantId,
-            command.LedgerId,
-            command.Name,
-            command.AccountNumber,
-            command.ClosingDay,
-            command.DueDay,
-            command.PaymentAccountId,
-            command.CreditLimit);
+            request.LedgerId,
+            request.Name,
+            request.AccountNumber,
+            request.ClosingDay,
+            request.DueDay,
+            request.PaymentAccountId,
+            request.CreditLimit);
 
         await _accountRepository.AddAsync(account, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

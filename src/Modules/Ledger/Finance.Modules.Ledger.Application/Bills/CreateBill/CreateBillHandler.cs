@@ -1,16 +1,13 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
-using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
-using Finance.Modules.Ledger.Application.Bills;
 using Finance.Modules.Ledger.Application.FinancialInsights;
-using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.Bills.CreateBill;
 
-public sealed class CreateBillHandler : ICreateBillHandler
+public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
 {
     private readonly IBillRepository _billRepository;
     private readonly IAccountRepository _accountRepository;
@@ -35,42 +32,42 @@ public sealed class CreateBillHandler : ICreateBillHandler
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<Result<Guid>> Handle(CreateBillCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateBillCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var ledger = await _ledgerRepository.FindByIdAsync(tenantId, command.LedgerId, cancellationToken);
+        var ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        var paymentAccount = await _accountRepository.FindByIdAsync(tenantId, command.PaymentAccountId, cancellationToken);
+        var paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken);
         if (paymentAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
         }
 
-        if (paymentAccount.LedgerId != command.LedgerId)
+        if (paymentAccount.LedgerId != request.LedgerId)
         {
             return Result.Failure<Guid>(Error.Failure("Account.LedgerMismatch", "Payment account must belong to the bill ledger"));
         }
 
-        if (command.DueDay is < 1 or > 31)
+        if (request.DueDay is < 1 or > 31)
         {
             return Result.Failure<Guid>(Error.Failure("Bill.InvalidDueDay", "Due day must be between 1 and 31"));
         }
 
         var bill = Bill.Create(
             tenantId,
-            command.LedgerId,
-            command.Name,
-            command.Amount,
-            command.DueDay,
-            command.Frequency,
-            command.Category,
-            command.IsEssential,
-            command.PaymentAccountId);
+            request.LedgerId,
+            request.Name,
+            request.Amount,
+            request.DueDay,
+            request.Frequency,
+            request.Category,
+            request.IsEssential,
+            request.PaymentAccountId);
 
         await _billRepository.AddAsync(bill, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

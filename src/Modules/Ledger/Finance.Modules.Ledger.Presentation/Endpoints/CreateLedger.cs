@@ -3,6 +3,7 @@ using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Domain;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,9 +15,9 @@ internal sealed class CreateLedger : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("ledgers", async (Request request, ICreateLedgerHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("ledgers", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateLedgerCommand(request.Type, request.Name),
                 cancellationToken);
 

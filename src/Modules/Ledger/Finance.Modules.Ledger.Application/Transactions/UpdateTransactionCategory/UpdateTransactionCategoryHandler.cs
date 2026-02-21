@@ -1,19 +1,14 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.Categories;
-using Finance.Modules.Ledger.Application.Transactions.CreateTransaction;
 
 namespace Finance.Modules.Ledger.Application.Transactions.UpdateTransactionCategory;
 
-public interface IUpdateTransactionCategoryHandler
-{
-    Task<Result> Handle(UpdateTransactionCategoryCommand command, CancellationToken cancellationToken = default);
-}
-
 public sealed record UpdateTransactionCategoryCommand(Guid TransactionId, Guid? CategoryId) : ICommand;
 
-public sealed class UpdateTransactionCategoryHandler : IUpdateTransactionCategoryHandler
+public sealed class UpdateTransactionCategoryHandler : ICommandHandler<UpdateTransactionCategoryCommand>
 {
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICategoryRepository _categoryRepository;
@@ -32,19 +27,19 @@ public sealed class UpdateTransactionCategoryHandler : IUpdateTransactionCategor
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result> Handle(UpdateTransactionCategoryCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(UpdateTransactionCategoryCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var transaction = await _transactionRepository.FindByIdAsync(tenantId, command.TransactionId, cancellationToken);
+        var transaction = await _transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken);
         if (transaction is null)
         {
             return Result.Failure(new Error("Transaction.NotFound", "Transaction not found", ErrorType.NotFound));
         }
 
-        if (command.CategoryId.HasValue)
+        if (request.CategoryId.HasValue)
         {
-            var category = await _categoryRepository.FindByIdAsync(tenantId, command.CategoryId.Value, cancellationToken);
+            var category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken);
             if (category is null)
             {
                 return Result.Failure(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -57,7 +52,7 @@ public sealed class UpdateTransactionCategoryHandler : IUpdateTransactionCategor
 
         try
         {
-            transaction.SetCategory(command.CategoryId);
+            transaction.SetCategory(request.CategoryId);
         }
         catch (InvalidOperationException)
         {

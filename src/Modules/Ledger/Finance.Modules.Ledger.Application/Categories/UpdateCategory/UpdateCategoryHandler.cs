@@ -1,3 +1,4 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
@@ -5,14 +6,9 @@ using Finance.Modules.Ledger.Application.Categories;
 
 namespace Finance.Modules.Ledger.Application.Categories.UpdateCategory;
 
-public interface IUpdateCategoryHandler
-{
-    Task<Result> Handle(UpdateCategoryCommand command, CancellationToken cancellationToken = default);
-}
-
 public sealed record UpdateCategoryCommand(Guid Id, string? Group, string? Name, bool? IsArchived) : ICommand;
 
-public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
+public sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryCommand>
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -25,11 +21,11 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result> Handle(UpdateCategoryCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var category = await _categoryRepository.FindByIdAsync(tenantId, command.Id, cancellationToken);
+        var category = await _categoryRepository.FindByIdAsync(tenantId, request.Id, cancellationToken);
         if (category is null)
         {
             return Result.Failure(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -37,14 +33,14 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
 
         try
         {
-            if (command.Group is not null || command.Name is not null)
+            if (request.Group is not null || request.Name is not null)
             {
-                var group = command.Group ?? category.Group;
-                var name = command.Name ?? category.Name;
+                var group = request.Group ?? category.Group;
+                var name = request.Name ?? category.Name;
                 category.Update(group, name);
             }
 
-            if (command.IsArchived == true)
+            if (request.IsArchived == true)
             {
                 category.Archive();
             }

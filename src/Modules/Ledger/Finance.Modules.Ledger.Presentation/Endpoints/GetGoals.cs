@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Goals.GetGoals;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetGoals : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("goals", async (IGetGoalsHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("goals", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await handler.Handle(new GetGoalsQuery(), cancellationToken);
+            var result = await sender.Send(new GetGoalsQuery(), cancellationToken);
 
             return result.Match(
                 response => Results.Ok(response),

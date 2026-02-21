@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledger.Domain.Bills;
 
 namespace Finance.Modules.Ledger.Domain;
 
@@ -66,7 +67,7 @@ public sealed class Bill : Entity, ITenantEntity
         bool isEssential,
         Guid paymentAccountId)
     {
-        return new Bill(
+        var bill = new Bill(
             Guid.NewGuid(),
             tenantId,
             ledgerId,
@@ -77,5 +78,9 @@ public sealed class Bill : Entity, ITenantEntity
             category,
             isEssential,
             paymentAccountId);
+
+        bill.Raise(new BillCreatedDomainEvent(bill));
+
+        return bill;
     }
 }

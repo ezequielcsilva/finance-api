@@ -1,4 +1,4 @@
-using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
+using Finance.Common.Application.Messaging;
 
 namespace Finance.Modules.Ledger.Application.Goals.UpdateGoal;
 

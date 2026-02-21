@@ -1,32 +1,9 @@
+using Finance.Common.Infrastructure.Outbox;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
-using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
-using Finance.Modules.Ledger.Application.Accounts.CreateCreditCardAccount;
 using Finance.Modules.Ledger.Application.Bills;
-using Finance.Modules.Ledger.Application.Bills.CreateBill;
-using Finance.Modules.Ledger.Application.Bills.GetBills;
 using Finance.Modules.Ledger.Application.Categories;
-using Finance.Modules.Ledger.Application.Categories.CreateCategory;
-using Finance.Modules.Ledger.Application.Categories.GetCategories;
-using Finance.Modules.Ledger.Application.Categories.UpdateCategory;
-using Finance.Modules.Ledger.Application.CreditCards.PayCreditCard;
-using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledger.Application.PlannedTransactions;
-using Finance.Modules.Ledger.Application.PlannedTransactions.GenerateMonth;
-using Finance.Modules.Ledger.Application.PlannedTransactions.GetPlannedTransactions;
-using Finance.Modules.Ledger.Application.Transactions.CreateTransaction;
-using Finance.Modules.Ledger.Application.Transactions.UpdateTransactionCategory;
 using Finance.Modules.Ledger.Application.FinancialInsights;
-using Finance.Modules.Ledger.Application.FinancialInsights.GenerateAdvice;
-using Finance.Modules.Ledger.Application.FinancialInsights.GetAlerts;
-using Finance.Modules.Ledger.Application.Goals;
-using Finance.Modules.Ledger.Application.Goals.CreateGoal;
-using Finance.Modules.Ledger.Application.Goals.GetGoals;
-using Finance.Modules.Ledger.Application.Goals.UpdateGoal;
-using Finance.Modules.Ledger.Application.TransferPlans;
-using Finance.Modules.Ledger.Application.TransferPlans.CreateTransferPlan;
-using Finance.Modules.Ledger.Application.TransferPlans.GetTransferPlans;
-using Finance.Modules.Ledger.Application.Transfers.CreateTransferPjToPf;
 using Finance.Modules.Ledger.Infrastructure.Accounts;
 using Finance.Modules.Ledger.Infrastructure.FinancialInsights;
 using Finance.Modules.Ledger.Infrastructure.Goals;
@@ -41,11 +18,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
+
+using MassTransit;
 
 namespace Finance.Modules.Ledger.Infrastructure;
 
 public static class LedgerModule
 {
+    public static void ConfigureConsumers(IMassTransitRegistrationConfigurator configure)
+    {
+        configure.AddConsumer<Inbox.TenantCreatedIntegrationEventConsumer>();
+    }
+
     public static IServiceCollection AddLedgerModule(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -61,9 +46,22 @@ public static class LedgerModule
     {
         services.Configure<FinancialInsightsOptions>(
             configuration.GetSection(FinancialInsightsOptions.SectionName));
+        services.Configure<Outbox.OutboxOptions>(
+            configuration.GetSection(Outbox.OutboxOptions.SectionName));
+
+        services.AddQuartz(options =>
+            options.UseMicrosoftDependencyInjectionJobFactory());
+
+        services.ConfigureOptions<Outbox.ConfigureProcessOutboxJob>();
+        services.Configure<Inbox.InboxOptions>(
+            configuration.GetSection(Inbox.InboxOptions.SectionName));
+        services.ConfigureOptions<Inbox.ConfigureProcessInboxJob>();
+
+        services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
         services.AddDbContext<LedgerDbContext>((sp, options) =>
             options
+                .AddInterceptors(sp.GetRequiredService<InsertOutboxMessagesInterceptor>())
                 .UseNpgsql(
                     configuration.GetConnectionString("Database"),
                     npgsqlOptions => npgsqlOptions
@@ -92,26 +90,5 @@ public static class LedgerModule
         services.AddScoped<IAiAdviceProvider, StubAiAdviceProvider>();
         services.AddHostedService<AiAdviceBackgroundService>();
 
-        services.AddScoped<ICreateLedgerHandler, CreateLedgerHandler>();
-        services.AddScoped<ICreateAccountHandler, CreateAccountHandler>();
-        services.AddScoped<ICreateCreditCardAccountHandler, CreateCreditCardAccountHandler>();
-        services.AddScoped<ICreateTransactionHandler, CreateTransactionHandler>();
-        services.AddScoped<IUpdateTransactionCategoryHandler, UpdateTransactionCategoryHandler>();
-        services.AddScoped<ICreateTransferPjToPfHandler, CreateTransferPjToPfHandler>();
-        services.AddScoped<IGetCategoriesHandler, GetCategoriesHandler>();
-        services.AddScoped<ICreateCategoryHandler, CreateCategoryHandler>();
-        services.AddScoped<IUpdateCategoryHandler, UpdateCategoryHandler>();
-        services.AddScoped<ICreateBillHandler, CreateBillHandler>();
-        services.AddScoped<IGetBillsHandler, GetBillsHandler>();
-        services.AddScoped<ICreateTransferPlanHandler, CreateTransferPlanHandler>();
-        services.AddScoped<IGetTransferPlansHandler, GetTransferPlansHandler>();
-        services.AddScoped<IGenerateMonthHandler, GenerateMonthHandler>();
-        services.AddScoped<IGetPlannedTransactionsHandler, GetPlannedTransactionsHandler>();
-        services.AddScoped<IPayCreditCardHandler, PayCreditCardHandler>();
-        services.AddScoped<ICreateGoalHandler, CreateGoalHandler>();
-        services.AddScoped<IUpdateGoalHandler, UpdateGoalHandler>();
-        services.AddScoped<IGetGoalsHandler, GetGoalsHandler>();
-        services.AddScoped<IGetAlertsHandler, GetAlertsHandler>();
-        services.AddScoped<IGenerateAdviceHandler, GenerateAdviceHandler>();
     }
 }

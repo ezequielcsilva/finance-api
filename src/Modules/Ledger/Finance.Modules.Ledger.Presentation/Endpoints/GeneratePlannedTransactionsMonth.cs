@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.PlannedTransactions.GenerateMonth;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GeneratePlannedTransactionsMonth : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("planned-transactions/generate-month", async (int year, int month, IGenerateMonthHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("planned-transactions/generate-month", async (int year, int month, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<GenerateMonthResponse> result = await handler.Handle(
+            Result<GenerateMonthResponse> result = await sender.Send(
                 new GenerateMonthCommand(year, month),
                 cancellationToken);
 

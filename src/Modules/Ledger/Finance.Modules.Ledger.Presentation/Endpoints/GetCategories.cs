@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Categories.GetCategories;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetCategories : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("categories", async (bool? includeArchived, IGetCategoriesHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("categories", async (bool? includeArchived, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<CategoryResponse>> result = await handler.Handle(
+            Result<IReadOnlyList<CategoryResponse>> result = await sender.Send(
                 new GetCategoriesQuery(includeArchived ?? false),
                 cancellationToken);
 

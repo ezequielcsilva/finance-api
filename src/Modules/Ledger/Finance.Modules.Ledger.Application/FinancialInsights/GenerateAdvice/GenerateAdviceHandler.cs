@@ -1,10 +1,11 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.FinancialInsights;
 
 namespace Finance.Modules.Ledger.Application.FinancialInsights.GenerateAdvice;
 
-public sealed class GenerateAdviceHandler : IGenerateAdviceHandler
+public sealed class GenerateAdviceHandler : ICommandHandler<GenerateAdviceCommand, GenerateAdviceResponse>
 {
     private readonly IFinancialInsightsOrchestrator _orchestrator;
     private readonly IFinancialSnapshotReader _snapshotReader;
@@ -20,7 +21,7 @@ public sealed class GenerateAdviceHandler : IGenerateAdviceHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<GenerateAdviceResponse>> Handle(GenerateAdviceCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<GenerateAdviceResponse>> Handle(GenerateAdviceCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 

@@ -2,6 +2,7 @@ using Finance.Common.Domain;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Transfers.CreateTransferPjToPf;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class CreateTransferPjToPf : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("transfers/pj-to-pf", async (Request request, ICreateTransferPjToPfHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("transfers/pj-to-pf", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateTransferPjToPfCommand(
                     request.PjAccountId,
                     request.PfAccountId,

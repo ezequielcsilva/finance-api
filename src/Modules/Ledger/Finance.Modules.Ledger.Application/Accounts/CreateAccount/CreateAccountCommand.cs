@@ -1,4 +1,4 @@
-using Finance.Common.Domain;
+using Finance.Common.Application.Messaging;
 
 namespace Finance.Modules.Ledger.Application.Accounts.CreateAccount;
 

@@ -1,9 +1,10 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 
 namespace Finance.Modules.Ledger.Application.Goals.GetGoals;
 
-public sealed class GetGoalsHandler : IGetGoalsHandler
+public sealed class GetGoalsHandler : IQueryHandler<GetGoalsQuery, GetGoalsResponse>
 {
     private readonly IGoalRepository _goalRepository;
     private readonly ICurrentTenant _currentTenant;
@@ -14,7 +15,7 @@ public sealed class GetGoalsHandler : IGetGoalsHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<GetGoalsResponse>> Handle(GetGoalsQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<GetGoalsResponse>> Handle(GetGoalsQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 

@@ -1,15 +1,15 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.FinancialInsights;
-using Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledger.Application.TransferPlans;
 using Finance.Modules.Ledger.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.TransferPlans.CreateTransferPlan;
 
-public sealed class CreateTransferPlanHandler : ICreateTransferPlanHandler
+public sealed class CreateTransferPlanHandler : ICommandHandler<CreateTransferPlanCommand, Guid>
 {
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly ILedgerRepository _ledgerRepository;
@@ -31,37 +31,37 @@ public sealed class CreateTransferPlanHandler : ICreateTransferPlanHandler
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<Result<Guid>> Handle(CreateTransferPlanCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateTransferPlanCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var fromLedger = await _ledgerRepository.FindByIdAsync(tenantId, command.FromLedgerId, cancellationToken);
+        var fromLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.FromLedgerId, cancellationToken);
         if (fromLedger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "From ledger not found"));
         }
 
-        var toLedger = await _ledgerRepository.FindByIdAsync(tenantId, command.ToLedgerId, cancellationToken);
+        var toLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.ToLedgerId, cancellationToken);
         if (toLedger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "To ledger not found"));
         }
 
-        if (command.DayOfMonth is < 1 or > 31)
+        if (request.DayOfMonth is < 1 or > 31)
         {
             return Result.Failure<Guid>(Error.Failure("TransferPlan.InvalidDay", "Day of month must be between 1 and 31"));
         }
 
         var transferPlan = TransferPlan.Create(
             tenantId,
-            command.FromLedgerId,
-            command.ToLedgerId,
-            command.RuleType,
-            command.DayOfMonth,
-            command.AmountType,
-            command.FixedAmount,
-            command.TransferKind,
-            command.IsEnabled);
+            request.FromLedgerId,
+            request.ToLedgerId,
+            request.RuleType,
+            request.DayOfMonth,
+            request.AmountType,
+            request.FixedAmount,
+            request.TransferKind,
+            request.IsEnabled);
 
         await _transferPlanRepository.AddAsync(transferPlan, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Quartz" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -16,6 +17,7 @@
     <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+    <ProjectReference Include="..\..\Tenancy\Finance.Modules.Tenancy.IntegrationEvents\Finance.Modules.Tenancy.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>

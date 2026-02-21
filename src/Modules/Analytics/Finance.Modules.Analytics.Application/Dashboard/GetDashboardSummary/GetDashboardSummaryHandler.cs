@@ -1,9 +1,10 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 
 namespace Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
 
-public sealed class GetDashboardSummaryHandler : IGetDashboardSummaryHandler
+public sealed class GetDashboardSummaryHandler : IQueryHandler<GetDashboardSummaryQuery, DashboardSummaryResponse>
 {
     private readonly IDashboardDataReader _dataReader;
     private readonly ICurrentTenant _currentTenant;
@@ -14,7 +15,7 @@ public sealed class GetDashboardSummaryHandler : IGetDashboardSummaryHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<DashboardSummaryResponse>> Handle(GetDashboardSummaryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<DashboardSummaryResponse>> Handle(GetDashboardSummaryQuery request, CancellationToken cancellationToken)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 

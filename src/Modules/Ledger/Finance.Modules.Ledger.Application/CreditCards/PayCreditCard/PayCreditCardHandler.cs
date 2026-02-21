@@ -1,15 +1,14 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Application.Categories;
-using Finance.Modules.Ledger.Application.CreditCards.PayCreditCard;
-using Finance.Modules.Ledger.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledger.Domain;
 
 namespace Finance.Modules.Ledger.Application.CreditCards.PayCreditCard;
 
-public sealed class PayCreditCardHandler : IPayCreditCardHandler
+public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand, Guid>
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ITransactionRepository _transactionRepository;
@@ -34,11 +33,11 @@ public sealed class PayCreditCardHandler : IPayCreditCardHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<Guid>> Handle(PayCreditCardCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(PayCreditCardCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var creditCardAccount = await _accountRepository.FindByIdAsync(tenantId, command.CreditCardAccountId, cancellationToken);
+        var creditCardAccount = await _accountRepository.FindByIdAsync(tenantId, request.CreditCardAccountId, cancellationToken);
         if (creditCardAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Credit card account not found"));
@@ -65,7 +64,7 @@ public sealed class PayCreditCardHandler : IPayCreditCardHandler
             return Result.Failure<Guid>(Error.Failure("Account.LedgerMismatch", "Payment account must belong to the same ledger as the credit card"));
         }
 
-        if (command.Amount <= 0)
+        if (request.Amount <= 0)
         {
             return Result.Failure<Guid>(Error.Failure("PayCreditCard.InvalidAmount", "Amount must be positive"));
         }
@@ -84,16 +83,16 @@ public sealed class PayCreditCardHandler : IPayCreditCardHandler
         }
 
         var transferGroupId = Guid.NewGuid();
-        var description = string.IsNullOrWhiteSpace(command.Description)
+        var description = string.IsNullOrWhiteSpace(request.Description)
             ? "Pagamento fatura cartão"
-            : command.Description;
+            : request.Description;
 
         var debitTransaction = Transaction.CreateTransfer(
             tenantId,
             paymentAccount.Id,
-            -command.Amount,
+            -request.Amount,
             $"Pagamento: {description}",
-            command.OccurredAtUtc,
+            request.OccurredAtUtc,
             transferGroupId,
             TransferKind.CreditCardPayment,
             transferCategory.Id);
@@ -101,9 +100,9 @@ public sealed class PayCreditCardHandler : IPayCreditCardHandler
         var creditTransaction = Transaction.CreateTransfer(
             tenantId,
             creditCardAccount.Id,
-            command.Amount,
+            request.Amount,
             $"Pagamento recebido: {description}",
-            command.OccurredAtUtc,
+            request.OccurredAtUtc,
             transferGroupId,
             TransferKind.CreditCardPayment,
             transferCategory.Id);

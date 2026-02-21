@@ -1,10 +1,11 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.TransferPlans;
 
 namespace Finance.Modules.Ledger.Application.TransferPlans.GetTransferPlans;
 
-public sealed class GetTransferPlansHandler : IGetTransferPlansHandler
+public sealed class GetTransferPlansHandler : IQueryHandler<GetTransferPlansQuery, IReadOnlyList<TransferPlanResponse>>
 {
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly ICurrentTenant _currentTenant;
@@ -15,7 +16,7 @@ public sealed class GetTransferPlansHandler : IGetTransferPlansHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<IReadOnlyList<TransferPlanResponse>>> Handle(GetTransferPlansQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<TransferPlanResponse>>> Handle(GetTransferPlansQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 

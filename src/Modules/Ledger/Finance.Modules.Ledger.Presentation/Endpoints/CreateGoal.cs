@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Goals.CreateGoal;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class CreateGoal : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("goals", async (Request request, ICreateGoalHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("goals", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await handler.Handle(
+            var result = await sender.Send(
                 new CreateGoalCommand(
                     request.LedgerId,
                     request.Name,

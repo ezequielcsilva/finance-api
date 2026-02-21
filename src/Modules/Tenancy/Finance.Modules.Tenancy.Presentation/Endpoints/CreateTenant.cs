@@ -2,6 +2,7 @@ using Finance.Common.Domain;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Tenancy.Application.Tenants.CreateTenant;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class CreateTenant : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("tenants", async (Request request, ICreateTenantHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("tenants", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(new CreateTenantCommand(request.Name), cancellationToken);
+            Result<Guid> result = await sender.Send(new CreateTenantCommand(request.Name), cancellationToken);
 
             return result.Match(
                 id => Results.Ok(new { Id = id }),

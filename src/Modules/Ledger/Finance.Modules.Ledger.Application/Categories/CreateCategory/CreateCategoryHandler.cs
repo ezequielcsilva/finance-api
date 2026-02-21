@@ -1,3 +1,4 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
@@ -6,14 +7,9 @@ using Finance.Modules.Ledger.Domain;
 
 namespace Finance.Modules.Ledger.Application.Categories.CreateCategory;
 
-public interface ICreateCategoryHandler
-{
-    Task<Result<Guid>> Handle(CreateCategoryCommand command, CancellationToken cancellationToken = default);
-}
-
 public sealed record CreateCategoryCommand(string Group, string Name) : ICommand<Guid>;
 
-public sealed class CreateCategoryHandler : ICreateCategoryHandler
+public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryCommand, Guid>
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -26,14 +22,14 @@ public sealed class CreateCategoryHandler : ICreateCategoryHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<Guid>> Handle(CreateCategoryCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateCategoryCommand request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
         var existing = await _categoryRepository.FindByGroupNameAsync(
             tenantId,
-            command.Group,
-            command.Name,
+            request.Group,
+            request.Name,
             cancellationToken);
 
         if (existing is not null)
@@ -41,7 +37,7 @@ public sealed class CreateCategoryHandler : ICreateCategoryHandler
             return Result.Failure<Guid>(new Error("Category.Duplicate", "A category with this group and name already exists", ErrorType.Conflict));
         }
 
-        var category = Category.CreateCustom(tenantId, command.Group, command.Name);
+        var category = Category.CreateCustom(tenantId, request.Group, request.Name);
         await _categoryRepository.AddAsync(category, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

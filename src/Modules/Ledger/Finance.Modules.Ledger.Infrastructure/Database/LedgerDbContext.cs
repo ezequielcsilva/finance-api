@@ -1,4 +1,6 @@
 using Finance.Common.Domain;
+using Finance.Common.Infrastructure.Inbox;
+using Finance.Common.Infrastructure.Outbox;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Domain;
@@ -57,6 +59,10 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Goal> Goals { get; set; }
 
+    internal DbSet<OutboxMessage> OutboxMessages { get; set; }
+
+    internal DbSet<InboxMessage> InboxMessages { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schemas.Ledger);
@@ -75,6 +81,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new AiAdviceLogConfiguration());
         modelBuilder.ApplyConfiguration(new TenantAiAdviceSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GoalConfiguration());
+        modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration(Schemas.Ledger));
+        modelBuilder.ApplyConfiguration(new InboxMessageConfiguration(Schemas.Ledger));
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

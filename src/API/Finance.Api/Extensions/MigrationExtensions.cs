@@ -1,3 +1,4 @@
+using Finance.Common.Infrastructure.Database;
 using Finance.Modules.Analytics.Infrastructure.Database;
 using Finance.Modules.Ledger.Infrastructure.Database;
 using Finance.Modules.Tenancy.Infrastructure.Database;
@@ -14,6 +15,7 @@ internal static class MigrationExtensions
         ApplyMigration<TenancyDbContext>(scope);
         ApplyMigration<LedgerDbContext>(scope);
         ApplyMigration<AnalyticsDbContext>(scope);
+        ApplyMigration<EventLogDbContext>(scope);
     }
 
     private static void ApplyMigration<TDbContext>(IServiceScope scope)

@@ -1,3 +1,5 @@
+using Finance.Common.Application.EventLog;
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
@@ -8,12 +10,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledger.Application.Transactions.CreateTransaction;
 
-public sealed class CreateTransactionHandler : ICreateTransactionHandler
+public sealed class CreateTransactionHandler : ICommandHandler<CreateTransactionCommand, Guid>
 {
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly ICurrentUser _currentUser;
+    private readonly IEventLogWriter _eventLogWriter;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public CreateTransactionHandler(
@@ -21,22 +25,26 @@ public sealed class CreateTransactionHandler : ICreateTransactionHandler
         ICategoryRepository categoryRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
+        ICurrentUser currentUser,
+        IEventLogWriter eventLogWriter,
         IServiceScopeFactory scopeFactory)
     {
         _transactionRepository = transactionRepository;
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _currentUser = currentUser;
+        _eventLogWriter = eventLogWriter;
         _scopeFactory = scopeFactory;
     }
 
-    public async Task<Result<Guid>> Handle(CreateTransactionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateTransactionCommand request, CancellationToken cancellationToken)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        if (command.CategoryId.HasValue)
+        if (request.CategoryId.HasValue)
         {
-            var category = await _categoryRepository.FindByIdAsync(tenantId, command.CategoryId.Value, cancellationToken);
+            var category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken);
             if (category is null)
             {
                 return Result.Failure<Guid>(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -49,14 +57,33 @@ public sealed class CreateTransactionHandler : ICreateTransactionHandler
 
         var transaction = Transaction.Create(
             tenantId,
-            command.AccountId,
-            command.Amount,
-            command.Description,
-            command.OccurredAtUtc,
-            command.CategoryId);
+            request.AccountId,
+            request.Amount,
+            request.Description,
+            request.OccurredAtUtc,
+            request.CategoryId);
 
         await _transactionRepository.AddAsync(transaction, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _eventLogWriter.AppendAsync(new EventLogEntry
+        {
+            TenantId = tenantId,
+            OccurredAtUtc = DateTimeOffset.UtcNow,
+            EventType = "ledger.transaction.created",
+            AggregateType = "Transaction",
+            AggregateId = transaction.Id,
+            ActorUserId = _currentUser.UserId.ToString(),
+            Severity = "Info",
+            Data = new
+            {
+                transactionId = transaction.Id,
+                accountId = request.AccountId,
+                amount = request.Amount,
+                occurredAtUtc = request.OccurredAtUtc,
+                categoryId = request.CategoryId
+            }
+        }, cancellationToken);
 
         _ = Task.Run(async () =>
         {
@@ -67,7 +94,7 @@ public sealed class CreateTransactionHandler : ICreateTransactionHandler
                 await orchestrator.RefreshAlertsForTenantAsync(
                     tenantId,
                     FinancialInsightsTrigger.CreateTransaction,
-                    command.Amount,
+                    request.Amount,
                     CancellationToken.None);
             }
             catch

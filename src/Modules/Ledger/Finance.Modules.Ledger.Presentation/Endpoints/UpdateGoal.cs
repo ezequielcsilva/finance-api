@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Goals.UpdateGoal;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class UpdateGoal : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPatch("goals/{id:guid}", async (Guid id, Request request, IUpdateGoalHandler handler, CancellationToken cancellationToken) =>
+        app.MapPatch("goals/{id:guid}", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await handler.Handle(
+            var result = await sender.Send(
                 new UpdateGoalCommand(
                     id,
                     request.Name,

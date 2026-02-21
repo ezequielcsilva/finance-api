@@ -2,6 +2,7 @@ using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.TransferPlans.CreateTransferPlan;
 using Finance.Modules.Ledger.Domain;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class CreateTransferPlan : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("transfer-plans", async (Request request, ICreateTransferPlanHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("transfer-plans", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateTransferPlanCommand(
                     request.FromLedgerId,
                     request.ToLedgerId,

@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.FinancialInsights.GetAlerts;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetAlerts : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("alerts", async (IGetAlertsHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("alerts", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await handler.Handle(new GetAlertsQuery(), cancellationToken);
+            var result = await sender.Send(new GetAlertsQuery(), cancellationToken);
 
             return result.Match(
                 response => Results.Ok(response),

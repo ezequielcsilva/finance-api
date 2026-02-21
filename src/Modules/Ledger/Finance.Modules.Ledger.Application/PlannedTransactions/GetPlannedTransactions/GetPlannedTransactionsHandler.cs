@@ -1,10 +1,11 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.PlannedTransactions;
 
 namespace Finance.Modules.Ledger.Application.PlannedTransactions.GetPlannedTransactions;
 
-public sealed class GetPlannedTransactionsHandler : IGetPlannedTransactionsHandler
+public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTransactionsQuery, IReadOnlyList<PlannedTransactionResponse>>
 {
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
     private readonly ICurrentTenant _currentTenant;
@@ -15,15 +16,15 @@ public sealed class GetPlannedTransactionsHandler : IGetPlannedTransactionsHandl
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<IReadOnlyList<PlannedTransactionResponse>>> Handle(GetPlannedTransactionsQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<PlannedTransactionResponse>>> Handle(GetPlannedTransactionsQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
         var planned = await _plannedTransactionRepository.GetByTenantLedgerYearMonthAsync(
             tenantId,
-            query.LedgerId,
-            query.Year,
-            query.Month,
+            request.LedgerId,
+            request.Year,
+            request.Month,
             cancellationToken);
 
         var response = planned

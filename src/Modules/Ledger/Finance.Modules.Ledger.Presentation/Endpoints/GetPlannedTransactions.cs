@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.PlannedTransactions.GetPlannedTransactions;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetPlannedTransactions : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("planned-transactions", async (int year, int month, Guid? ledgerId, IGetPlannedTransactionsHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("planned-transactions", async (int year, int month, Guid? ledgerId, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<PlannedTransactionResponse>> result = await handler.Handle(
+            Result<IReadOnlyList<PlannedTransactionResponse>> result = await sender.Send(
                 new GetPlannedTransactionsQuery(year, month, ledgerId),
                 cancellationToken);
 

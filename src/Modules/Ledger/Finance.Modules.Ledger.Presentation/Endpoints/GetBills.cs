@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Bills.GetBills;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class GetBills : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("bills", async (Guid? ledgerId, IGetBillsHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("bills", async (Guid? ledgerId, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<BillResponse>> result = await handler.Handle(
+            Result<IReadOnlyList<BillResponse>> result = await sender.Send(
                 new GetBillsQuery(ledgerId),
                 cancellationToken);
 

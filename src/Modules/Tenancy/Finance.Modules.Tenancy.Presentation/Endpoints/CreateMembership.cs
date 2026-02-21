@@ -2,6 +2,7 @@ using Finance.Common.Domain;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Tenancy.Application.Memberships.CreateMembership;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class CreateMembership : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("memberships", async (Request request, ICreateMembershipHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("memberships", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateMembershipCommand(request.UserId, request.Role),
                 cancellationToken);
 

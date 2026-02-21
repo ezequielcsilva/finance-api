@@ -1,10 +1,11 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Bills;
 
 namespace Finance.Modules.Ledger.Application.Bills.GetBills;
 
-public sealed class GetBillsHandler : IGetBillsHandler
+public sealed class GetBillsHandler : IQueryHandler<GetBillsQuery, IReadOnlyList<BillResponse>>
 {
     private readonly IBillRepository _billRepository;
     private readonly ICurrentTenant _currentTenant;
@@ -15,11 +16,11 @@ public sealed class GetBillsHandler : IGetBillsHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<IReadOnlyList<BillResponse>>> Handle(GetBillsQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<BillResponse>>> Handle(GetBillsQuery request, CancellationToken cancellationToken = default)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
 
-        var bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, query.LedgerId, cancellationToken);
+        var bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, request.LedgerId, cancellationToken);
 
         var response = bills
             .Select(b => new BillResponse(

@@ -1,3 +1,4 @@
+using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
@@ -5,7 +6,7 @@ using Finance.Modules.Ledger.Domain;
 
 namespace Finance.Modules.Ledger.Application.Ledgers.CreateLedger;
 
-public sealed class CreateLedgerHandler : ICreateLedgerHandler
+public sealed class CreateLedgerHandler : ICommandHandler<CreateLedgerCommand, Guid>
 {
     private readonly ILedgerRepository _ledgerRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -18,10 +19,10 @@ public sealed class CreateLedgerHandler : ICreateLedgerHandler
         _currentTenant = currentTenant;
     }
 
-    public async Task<Result<Guid>> Handle(CreateLedgerCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateLedgerCommand request, CancellationToken cancellationToken)
     {
         var tenantId = _currentTenant.GetRequiredTenantId();
-        var ledger = Ledger.Create(tenantId, command.Type, command.Name);
+        var ledger = Ledger.Create(tenantId, request.Type, request.Name);
 
         await _ledgerRepository.AddAsync(ledger, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

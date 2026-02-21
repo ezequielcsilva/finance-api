@@ -2,6 +2,7 @@ using Finance.Common.Domain;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class GetDashboardSummary : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("dashboard/summary", async (IGetDashboardSummaryHandler handler, CancellationToken cancellationToken) =>
+        app.MapGet("dashboard/summary", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<DashboardSummaryResponse> result = await handler.Handle(
+            Result<DashboardSummaryResponse> result = await sender.Send(
                 new GetDashboardSummaryQuery(),
                 cancellationToken);
 

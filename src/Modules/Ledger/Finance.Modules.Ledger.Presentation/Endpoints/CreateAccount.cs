@@ -2,6 +2,7 @@ using Finance.Common.Domain;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,9 @@ internal sealed class CreateAccount : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("accounts", async (Request request, ICreateAccountHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("accounts", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await handler.Handle(
+            Result<Guid> result = await sender.Send(
                 new CreateAccountCommand(request.LedgerId, request.Name, request.AccountNumber),
                 cancellationToken);
 

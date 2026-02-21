@@ -1,6 +1,7 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledger.Application.FinancialInsights.GenerateAdvice;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,9 @@ internal sealed class PostAdviceGenerate : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("advice/generate", async (IGenerateAdviceHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("advice/generate", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await handler.Handle(new GenerateAdviceCommand(), cancellationToken);
+            var result = await sender.Send(new GenerateAdviceCommand(), cancellationToken);
 
             return result.Match(
                 response => Results.Accepted(string.Empty, response),
