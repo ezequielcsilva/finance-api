@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "AD/DrFOSf6s=",
+  "dgSpecHash": "mTPUDe+XFWw=",
   "success": false,
   "projectFilePath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Modules/Ledger/Finance.Modules.Ledger.Presentation/Finance.Modules.Ledger.Presentation.csproj",
   "expectedPackageFiles": [
@@ -8,6 +8,7 @@
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/aspnetcore.healthchecks.uris/8.0.1/aspnetcore.healthchecks.uris.8.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/efcore.namingconventions/10.0.0/efcore.namingconventions.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.aspnetcore.authentication.jwtbearer/10.0.0/microsoft.aspnetcore.authentication.jwtbearer.10.0.0.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.aspnetcore.openapi/10.0.0/microsoft.aspnetcore.openapi.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.entityframeworkcore/10.0.1/microsoft.entityframeworkcore.10.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.entityframeworkcore.abstractions/10.0.1/microsoft.entityframeworkcore.abstractions.10.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.entityframeworkcore.analyzers/10.0.1/microsoft.entityframeworkcore.analyzers.10.0.1.nupkg.sha512",
@@ -18,6 +19,7 @@
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.identitymodel.protocols/8.0.1/microsoft.identitymodel.protocols.8.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.identitymodel.protocols.openidconnect/8.0.1/microsoft.identitymodel.protocols.openidconnect.8.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.identitymodel.tokens/8.0.1/microsoft.identitymodel.tokens.8.0.1.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.openapi/2.0.0/microsoft.openapi.2.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/npgsql/10.0.0/npgsql.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/npgsql.entityframeworkcore.postgresql/10.0.0/npgsql.entityframeworkcore.postgresql.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/sonaranalyzer.csharp/9.24.0.89429/sonaranalyzer.csharp.9.24.0.89429.nupkg.sha512",

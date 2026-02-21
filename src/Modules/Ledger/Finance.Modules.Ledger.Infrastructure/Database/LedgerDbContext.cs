@@ -3,11 +3,14 @@ using Finance.Common.Infrastructure.Tenancy;
 using Finance.Modules.Ledger.Application.Abstractions.Data;
 using Finance.Modules.Ledger.Domain;
 using Finance.Modules.Ledger.Infrastructure.Accounts;
+using Finance.Modules.Ledger.Infrastructure.Bills;
 using Finance.Modules.Ledger.Infrastructure.Categories;
 using Finance.Modules.Ledger.Infrastructure.CategoryBudgets;
 using Finance.Modules.Ledger.Infrastructure.InstallmentPlans;
 using Finance.Modules.Ledger.Infrastructure.InstallmentSettlements;
 using Finance.Modules.Ledger.Infrastructure.Ledgers;
+using Finance.Modules.Ledger.Infrastructure.PlannedTransactions;
+using Finance.Modules.Ledger.Infrastructure.TransferPlans;
 using Finance.Modules.Ledger.Infrastructure.Transactions;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +40,12 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<CategoryBudget> CategoryBudgets { get; set; }
 
+    internal DbSet<Bill> Bills { get; set; }
+
+    internal DbSet<PlannedTransaction> PlannedTransactions { get; set; }
+
+    internal DbSet<TransferPlan> TransferPlans { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schemas.Ledger);
@@ -48,6 +57,9 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new InstallmentPlanConfiguration());
         modelBuilder.ApplyConfiguration(new InstallmentSettlementConfiguration());
         modelBuilder.ApplyConfiguration(new CategoryBudgetConfiguration());
+        modelBuilder.ApplyConfiguration(new BillConfiguration());
+        modelBuilder.ApplyConfiguration(new PlannedTransactionConfiguration());
+        modelBuilder.ApplyConfiguration(new TransferPlanConfiguration());
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

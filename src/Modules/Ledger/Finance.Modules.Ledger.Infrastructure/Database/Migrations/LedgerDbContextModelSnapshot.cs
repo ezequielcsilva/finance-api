@@ -30,6 +30,35 @@ namespace Finance.Modules.Ledger.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AccountType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("account_type")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("account_number");
+
+                    b.Property<int?>("ClosingDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("closing_day");
+
+                    b.Property<decimal?>("CreditLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("credit_limit");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int?>("DueDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("due_day");
+
                     b.Property<Guid>("LedgerId")
                         .HasColumnType("uuid")
                         .HasColumnName("ledger_id");
@@ -40,15 +69,9 @@ namespace Finance.Modules.Ledger.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
-                    b.Property<string>("AccountNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("account_number");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
+                    b.Property<Guid?>("PaymentAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_account_id");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -265,6 +288,132 @@ namespace Finance.Modules.Ledger.Infrastructure.Database.Migrations
                     b.ToTable("ledgers", "ledger");
                 });
 
+            modelBuilder.Entity("Finance.Modules.Ledger.Domain.Bill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DueDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("due_day");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("frequency");
+
+                    b.Property<bool>("IsEssential")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_essential");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ledger_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("PaymentAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_account_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bills");
+
+                    b.HasIndex("PaymentAccountId")
+                        .HasDatabaseName("ix_bills_payment_account_id");
+
+                    b.HasIndex("TenantId", "LedgerId")
+                        .HasDatabaseName("ix_bills_tenant_id_ledger_id");
+
+                    b.ToTable("bills", "ledger");
+                });
+
+            modelBuilder.Entity("Finance.Modules.Ledger.Domain.PlannedTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ledger_id");
+
+                    b.Property<Guid?>("LinkedTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_transaction_id");
+
+                    b.Property<DateOnly>("PlannedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("planned_date");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("source_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_planned_transactions");
+
+                    b.HasIndex("TenantId", "LedgerId", "PlannedDate")
+                        .HasDatabaseName("ix_planned_transactions_tenant_id_ledger_id_planned_date");
+
+                    b.HasIndex("TenantId", "SourceType", "SourceId", "PlannedDate")
+                        .HasDatabaseName("ix_planned_transactions_tenant_id_source_type_source_id_planned_date");
+
+                    b.ToTable("planned_transactions", "ledger");
+                });
+
             modelBuilder.Entity("Finance.Modules.Ledger.Domain.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -328,6 +477,69 @@ namespace Finance.Modules.Ledger.Infrastructure.Database.Migrations
                     b.ToTable("transactions", "ledger");
                 });
 
+            modelBuilder.Entity("Finance.Modules.Ledger.Domain.TransferPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AmountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("amount_type");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DayOfMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_month");
+
+                    b.Property<decimal>("FixedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fixed_amount");
+
+                    b.Property<Guid>("FromLedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_ledger_id");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<string>("RuleType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("rule_type");
+
+                    b.Property<Guid>("ToLedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_ledger_id");
+
+                    b.Property<string>("TransferKind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("transfer_kind");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_transfer_plans");
+
+                    b.HasIndex("TenantId", "FromLedgerId", "ToLedgerId")
+                        .HasDatabaseName("ix_transfer_plans_tenant_id_from_ledger_id_to_ledger_id");
+
+                    b.ToTable("transfer_plans", "ledger");
+                });
+
             modelBuilder.Entity("Finance.Modules.Ledger.Domain.Account", b =>
                 {
                     b.HasOne("Finance.Modules.Ledger.Domain.Ledger", null)
@@ -336,6 +548,16 @@ namespace Finance.Modules.Ledger.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_accounts_ledgers_ledger_id");
+                });
+
+            modelBuilder.Entity("Finance.Modules.Ledger.Domain.Bill", b =>
+                {
+                    b.HasOne("Finance.Modules.Ledger.Domain.Account", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bills_accounts_payment_account_id");
                 });
 
             modelBuilder.Entity("Finance.Modules.Ledger.Domain.CategoryBudget", b =>

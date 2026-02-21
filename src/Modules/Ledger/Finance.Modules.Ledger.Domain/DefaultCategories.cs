@@ -77,6 +77,7 @@ public static class DefaultCategories
         (Transfers, ProLabore),
         (Transfers, Reimbursement),
         (Transfers, Loan),
+        (Transfers, CreditCardPayment),
         (Transfers, Other),
         (Other, Unclassified)
     ];
@@ -150,5 +151,6 @@ public static class DefaultCategories
     public const string ProLabore = "ProLabore";
     public const string Reimbursement = "Reimbursement";
     public const string Loan = "Loan";
+    public const string CreditCardPayment = "CreditCardPayment";
     public const string Unclassified = "Unclassified";
 }

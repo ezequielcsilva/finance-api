@@ -104,11 +104,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -619,11 +622,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -987,11 +993,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -1387,11 +1396,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -1733,6 +1745,11 @@
         "net10.0": {
           "targetAlias": "net10.0",
           "dependencies": {
+            "Microsoft.AspNetCore.OpenApi": {
+              "target": "Package",
+              "version": "[10.0.0, )",
+              "versionCentrallyManaged": true
+            },
             "SonarAnalyzer.CSharp": {
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
@@ -1754,11 +1771,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -2264,11 +2284,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -2634,11 +2657,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -3001,11 +3027,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -3402,11 +3431,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -3772,11 +3804,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -4288,11 +4323,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -4655,11 +4693,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -5056,11 +5097,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -5426,11 +5470,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -5939,11 +5986,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -6306,11 +6356,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -6707,11 +6760,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",
@@ -7077,11 +7133,14 @@
             "Microsoft.Extensions.Hosting": "10.0.0",
             "Microsoft.Extensions.Http": "10.0.0",
             "Microsoft.Extensions.Logging.Abstractions": "10.0.0",
+            "Microsoft.NET.Test.Sdk": "17.12.0",
             "Microsoft.VisualStudio.Azure.Containers.Tools.Targets": "1.20.1",
             "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
+            "NSubstitute": "5.1.0",
             "SonarAnalyzer.CSharp": "9.24.0.89429",
             "Swashbuckle.AspNetCore": "6.5.0",
-            "Ulid": "1.3.3"
+            "Ulid": "1.3.3",
+            "xunit": "2.9.2"
           },
           "imports": [
             "net461",

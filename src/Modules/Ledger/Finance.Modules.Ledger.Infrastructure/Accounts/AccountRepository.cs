@@ -18,4 +18,10 @@ internal sealed class AccountRepository : IAccountRepository
     {
         await _dbContext.Accounts.AddAsync(account, cancellationToken);
     }
+
+    public async Task<Account?> FindByIdAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Accounts
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken);
+    }
 }

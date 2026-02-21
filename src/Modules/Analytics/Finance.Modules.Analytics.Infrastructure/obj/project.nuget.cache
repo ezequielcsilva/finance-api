@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "P99tkSmTG/E=",
+  "dgSpecHash": "afTY9rktIgc=",
   "success": false,
   "projectFilePath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure/Finance.Modules.Analytics.Infrastructure.csproj",
   "expectedPackageFiles": [
@@ -9,6 +9,7 @@
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/efcore.namingconventions/10.0.0/efcore.namingconventions.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/humanizer.core/2.14.1/humanizer.core.2.14.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.aspnetcore.authentication.jwtbearer/10.0.0/microsoft.aspnetcore.authentication.jwtbearer.10.0.0.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.aspnetcore.openapi/10.0.0/microsoft.aspnetcore.openapi.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.build/17.7.2/microsoft.build.17.7.2.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.build.framework/17.14.28/microsoft.build.framework.17.14.28.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.build.tasks.core/17.14.28/microsoft.build.tasks.core.17.14.28.nupkg.sha512",
@@ -51,6 +52,7 @@
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.identitymodel.protocols.openidconnect/8.0.1/microsoft.identitymodel.protocols.openidconnect.8.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.identitymodel.tokens/8.0.1/microsoft.identitymodel.tokens.8.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.net.stringtools/17.14.28/microsoft.net.stringtools.17.14.28.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.openapi/2.0.0/microsoft.openapi.2.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/mono.texttemplating/3.0.0/mono.texttemplating.3.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/newtonsoft.json/13.0.3/newtonsoft.json.13.0.3.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/npgsql/10.0.0/npgsql.10.0.0.nupkg.sha512",

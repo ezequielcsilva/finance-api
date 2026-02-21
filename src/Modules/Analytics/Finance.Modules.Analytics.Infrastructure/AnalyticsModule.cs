@@ -1,5 +1,6 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
+using Finance.Modules.Analytics.Infrastructure.Dashboard;
 using Finance.Modules.Analytics.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -31,6 +32,7 @@ public static class AnalyticsModule
                         .MigrationsHistoryTable(HistoryRepository.DefaultTableName, Database.Schemas.Analytics))
                 .UseSnakeCaseNamingConvention());
 
+        services.AddScoped<IDashboardDataReader, DashboardDataReader>();
         services.AddScoped<IGetDashboardSummaryHandler, GetDashboardSummaryHandler>();
     }
 }

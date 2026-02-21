@@ -43,7 +43,7 @@ public sealed class CreateTransferPjToPfHandler : ICreateTransferPjToPfHandler
 
         if (transferCategory is null)
         {
-            return Result.Failure<Guid>("Categoria de transferência não encontrada");
+            return Result.Failure<Guid>(Error.NotFound("Category.NotFound", "Categoria de transferência não encontrada"));
         }
 
         var transferGroupId = Guid.NewGuid();

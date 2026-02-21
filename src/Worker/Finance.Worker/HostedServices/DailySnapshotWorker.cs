@@ -2,6 +2,10 @@ using Microsoft.Extensions.Hosting;
 
 namespace Finance.Worker.HostedServices;
 
+/// <summary>
+/// Placeholder worker for daily snapshots. Future implementation will persist CashDailySnapshot
+/// using ledger transactions and PlannedTransactions for projections.
+/// </summary>
 public sealed class DailySnapshotWorker : BackgroundService
 {
     private readonly ILogger<DailySnapshotWorker> _logger;

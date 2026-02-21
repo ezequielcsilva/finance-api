@@ -144,6 +144,7 @@
   <data name="Name_Transfers_ProLabore" xml:space="preserve"><value>Pro Labore</value></data>
   <data name="Name_Transfers_Reimbursement" xml:space="preserve"><value>Reimbursement</value></data>
   <data name="Name_Transfers_Loan" xml:space="preserve"><value>Loan</value></data>
+  <data name="Name_Transfers_CreditCardPayment" xml:space="preserve"><value>Credit Card Payment</value></data>
   <data name="Name_Transfers_Other" xml:space="preserve"><value>Other</value></data>
   <data name="Name_Other_Unclassified" xml:space="preserve"><value>Unclassified</value></data>
 </root>

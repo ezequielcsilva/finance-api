@@ -1,0 +1,33 @@
+using Finance.Common.Presentation.Endpoints;
+using Finance.Common.Presentation.Results;
+using Finance.Modules.Ledger.Application.Bills.GetBills;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
+namespace Finance.Modules.Ledger.Presentation.Endpoints;
+
+internal sealed class GetBills : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapGet("bills", async (Guid? ledgerId, IGetBillsHandler handler, CancellationToken cancellationToken) =>
+        {
+            Result<IReadOnlyList<BillResponse>> result = await handler.Handle(
+                new GetBillsQuery(ledgerId),
+                cancellationToken);
+
+            return result.Match(
+                response => Results.Ok(response),
+                ApiResults.Problem);
+        })
+        .WithName("GetBills")
+        .WithSummary("List bills")
+        .WithDescription("Returns all bills for the tenant, optionally filtered by ledger.")
+        .Produces<IReadOnlyList<BillResponse>>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .RequireAuthorization()
+        .WithTags(Tags.Ledger);
+    }
+}

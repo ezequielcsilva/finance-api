@@ -5,22 +5,28 @@ namespace Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
 
 public sealed class GetDashboardSummaryHandler : IGetDashboardSummaryHandler
 {
+    private readonly IDashboardDataReader _dataReader;
     private readonly ICurrentTenant _currentTenant;
 
-    public GetDashboardSummaryHandler(ICurrentTenant currentTenant)
+    public GetDashboardSummaryHandler(IDashboardDataReader dataReader, ICurrentTenant currentTenant)
     {
+        _dataReader = dataReader;
         _currentTenant = currentTenant;
     }
 
     public async Task<Result<DashboardSummaryResponse>> Handle(GetDashboardSummaryQuery query, CancellationToken cancellationToken)
     {
-        await Task.CompletedTask;
-
         var tenantId = _currentTenant.GetRequiredTenantId();
 
+        var data = await _dataReader.ReadAsync(tenantId, cancellationToken);
+
         var response = new DashboardSummaryResponse(
-            Balance: 0m,
-            BurnRate: 0m);
+            Balance: data.TotalBalance,
+            BurnRate: data.BurnRate,
+            TotalObligationsNext30Days: data.TotalObligationsNext30Days,
+            TotalCardEstimateNext30Days: data.TotalCardEstimateNext30Days,
+            ProjectedFreeCash: data.ProjectedFreeCash,
+            LedgerBalances: data.LedgerBalances);
 
         return Result.Success(response);
     }

@@ -18,4 +18,10 @@ internal sealed class LedgerRepository : ILedgerRepository
     {
         await _dbContext.Ledgers.AddAsync(ledger, cancellationToken);
     }
+
+    public async Task<Ledger?> FindByIdAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ledgers
+            .FirstOrDefaultAsync(l => l.TenantId == tenantId && l.Id == ledgerId, cancellationToken);
+    }
 }

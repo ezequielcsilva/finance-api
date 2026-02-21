@@ -33,6 +33,24 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .IsRequired()
             .HasMaxLength(50);
 
+        builder.Property(a => a.AccountType)
+            .HasColumnName("account_type")
+            .HasDefaultValue(AccountType.Checking)
+            .IsRequired();
+
+        builder.Property(a => a.ClosingDay)
+            .HasColumnName("closing_day");
+
+        builder.Property(a => a.DueDay)
+            .HasColumnName("due_day");
+
+        builder.Property(a => a.PaymentAccountId)
+            .HasColumnName("payment_account_id");
+
+        builder.Property(a => a.CreditLimit)
+            .HasColumnName("credit_limit")
+            .HasPrecision(18, 2);
+
         builder.Property(a => a.CreatedAtUtc)
             .HasColumnName("created_at_utc")
             .IsRequired();
