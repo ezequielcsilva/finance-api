@@ -1,0 +1,10 @@
+namespace Finance.Modules.Ledger.Domain;
+
+public static class TransferKind
+{
+    public const string ProfitDistribution = "ProfitDistribution";
+    public const string ProLabore = "ProLabore";
+    public const string Reimbursement = "Reimbursement";
+    public const string Loan = "Loan";
+    public const string Other = "Other";
+}

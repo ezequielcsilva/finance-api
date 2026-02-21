@@ -1,0 +1,40 @@
+using Finance.Modules.Ledger.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Finance.Modules.Ledger.Infrastructure.Accounts;
+
+internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
+{
+    public void Configure(EntityTypeBuilder<Account> builder)
+    {
+        builder.ToTable("accounts");
+
+        builder.HasKey(a => a.Id);
+
+        builder.Property(a => a.Id)
+            .HasColumnName("id");
+
+        builder.Property(a => a.TenantId)
+            .HasColumnName("tenant_id")
+            .IsRequired();
+
+        builder.Property(a => a.LedgerId)
+            .HasColumnName("ledger_id")
+            .IsRequired();
+
+        builder.Property(a => a.Name)
+            .HasColumnName("name")
+            .IsRequired()
+            .HasMaxLength(200);
+
+        builder.Property(a => a.AccountNumber)
+            .HasColumnName("account_number")
+            .IsRequired()
+            .HasMaxLength(50);
+
+        builder.Property(a => a.CreatedAtUtc)
+            .HasColumnName("created_at_utc")
+            .IsRequired();
+    }
+}

@@ -1,0 +1,78 @@
+using Finance.Common.Domain;
+using Finance.Common.Infrastructure.Tenancy;
+using Finance.Modules.Ledger.Application.Abstractions.Data;
+using Finance.Modules.Ledger.Domain;
+using Finance.Modules.Ledger.Infrastructure.Accounts;
+using Finance.Modules.Ledger.Infrastructure.Categories;
+using Finance.Modules.Ledger.Infrastructure.CategoryBudgets;
+using Finance.Modules.Ledger.Infrastructure.InstallmentPlans;
+using Finance.Modules.Ledger.Infrastructure.InstallmentSettlements;
+using Finance.Modules.Ledger.Infrastructure.Ledgers;
+using Finance.Modules.Ledger.Infrastructure.Transactions;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Modules.Ledger.Infrastructure.Database;
+
+public sealed class LedgerDbContext : DbContext, IUnitOfWork
+{
+    private readonly ICurrentTenant _currentTenant;
+
+    public LedgerDbContext(DbContextOptions<LedgerDbContext> options, ICurrentTenant currentTenant)
+        : base(options)
+    {
+        _currentTenant = currentTenant;
+    }
+
+    internal DbSet<Ledger> Ledgers { get; set; }
+
+    internal DbSet<Account> Accounts { get; set; }
+
+    internal DbSet<Transaction> Transactions { get; set; }
+
+    internal DbSet<Category> Categories { get; set; }
+
+    internal DbSet<InstallmentPlan> InstallmentPlans { get; set; }
+
+    internal DbSet<InstallmentSettlement> InstallmentSettlements { get; set; }
+
+    internal DbSet<CategoryBudget> CategoryBudgets { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schemas.Ledger);
+
+        modelBuilder.ApplyConfiguration(new LedgerConfiguration());
+        modelBuilder.ApplyConfiguration(new AccountConfiguration());
+        modelBuilder.ApplyConfiguration(new CategoryConfiguration());
+        modelBuilder.ApplyConfiguration(new TransactionConfiguration());
+        modelBuilder.ApplyConfiguration(new InstallmentPlanConfiguration());
+        modelBuilder.ApplyConfiguration(new InstallmentSettlementConfiguration());
+        modelBuilder.ApplyConfiguration(new CategoryBudgetConfiguration());
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var tenantId = _currentTenant.TenantId;
+
+        if (tenantId.HasValue)
+        {
+            foreach (var entry in ChangeTracker.Entries<ITenantEntity>())
+            {
+                if (entry.State == EntityState.Added)
+                {
+                    var tenantIdProperty = entry.Entity.GetType().GetProperty("TenantId");
+                    if (tenantIdProperty != null && tenantIdProperty.PropertyType == typeof(Guid))
+                    {
+                        var currentValue = (Guid)tenantIdProperty.GetValue(entry.Entity)!;
+                        if (currentValue == Guid.Empty)
+                        {
+                            tenantIdProperty.SetValue(entry.Entity, tenantId.Value);
+                        }
+                    }
+                }
+            }
+        }
+
+        return base.SaveChangesAsync(cancellationToken);
+    }
+}

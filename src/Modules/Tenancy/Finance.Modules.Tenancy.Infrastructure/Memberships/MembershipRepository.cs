@@ -1,0 +1,27 @@
+using Finance.Modules.Tenancy.Application.Memberships.CreateMembership;
+using Finance.Modules.Tenancy.Domain;
+using Finance.Modules.Tenancy.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Modules.Tenancy.Infrastructure.Memberships;
+
+internal sealed class MembershipRepository : IMembershipRepository
+{
+    private readonly TenancyDbContext _dbContext;
+
+    public MembershipRepository(TenancyDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<Membership?> FindByTenantAndUserAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Memberships
+            .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == userId, cancellationToken);
+    }
+
+    public async Task AddAsync(Membership membership, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.Memberships.AddAsync(membership, cancellationToken);
+    }
+}

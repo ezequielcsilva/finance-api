@@ -1,0 +1,31 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/API/Finance.Api/Finance.Api.csproj" />
+    <Project Path="src/Common/Finance.Common.Application/Finance.Common.Application.csproj" />
+    <Project Path="src/Common/Finance.Common.Domain/Finance.Common.Domain.csproj" />
+    <Project Path="src/Common/Finance.Common.Infrastructure/Finance.Common.Infrastructure.csproj" />
+    <Project Path="src/Common/Finance.Common.Presentation/Finance.Common.Presentation.csproj" />
+    <Project Path="src/Common/Finance.Common.Resources/Finance.Common.Resources.csproj" />
+    <Project Path="src/Modules/Tenancy/Finance.Modules.Tenancy.Application/Finance.Modules.Tenancy.Application.csproj" />
+    <Project Path="src/Modules/Tenancy/Finance.Modules.Tenancy.Domain/Finance.Modules.Tenancy.Domain.csproj" />
+    <Project Path="src/Modules/Tenancy/Finance.Modules.Tenancy.Infrastructure/Finance.Modules.Tenancy.Infrastructure.csproj" />
+    <Project Path="src/Modules/Tenancy/Finance.Modules.Tenancy.Presentation/Finance.Modules.Tenancy.Presentation.csproj" />
+    <Project Path="src/Modules/Ledger/Finance.Modules.Ledger.Application/Finance.Modules.Ledger.Application.csproj" />
+    <Project Path="src/Modules/Ledger/Finance.Modules.Ledger.Domain/Finance.Modules.Ledger.Domain.csproj" />
+    <Project Path="src/Modules/Ledger/Finance.Modules.Ledger.Infrastructure/Finance.Modules.Ledger.Infrastructure.csproj" />
+    <Project Path="src/Modules/Ledger/Finance.Modules.Ledger.Presentation/Finance.Modules.Ledger.Presentation.csproj" />
+    <Project Path="src/Modules/Analytics/Finance.Modules.Analytics.Application/Finance.Modules.Analytics.Application.csproj" />
+    <Project Path="src/Modules/Analytics/Finance.Modules.Analytics.Domain/Finance.Modules.Analytics.Domain.csproj" />
+    <Project Path="src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure/Finance.Modules.Analytics.Infrastructure.csproj" />
+    <Project Path="src/Modules/Analytics/Finance.Modules.Analytics.Presentation/Finance.Modules.Analytics.Presentation.csproj" />
+    <Project Path="src/Worker/Finance.Worker/Finance.Worker.csproj" />
+  </Folder>
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
+</Solution>

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" msdata:Ordinal="5" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Group_Income" xml:space="preserve"><value>Income</value></data>
+  <data name="Group_Housing" xml:space="preserve"><value>Housing</value></data>
+  <data name="Group_Utilities" xml:space="preserve"><value>Utilities</value></data>
+  <data name="Group_Transportation" xml:space="preserve"><value>Transportation</value></data>
+  <data name="Group_Food" xml:space="preserve"><value>Food</value></data>
+  <data name="Group_Health" xml:space="preserve"><value>Health</value></data>
+  <data name="Group_Insurance" xml:space="preserve"><value>Insurance</value></data>
+  <data name="Group_Debt" xml:space="preserve"><value>Debt</value></data>
+  <data name="Group_SavingsInvesting" xml:space="preserve"><value>Savings &amp; Investing</value></data>
+  <data name="Group_Education" xml:space="preserve"><value>Education</value></data>
+  <data name="Group_Entertainment" xml:space="preserve"><value>Entertainment</value></data>
+  <data name="Group_PersonalCare" xml:space="preserve"><value>Personal Care</value></data>
+  <data name="Group_GiftsDonations" xml:space="preserve"><value>Gifts &amp; Donations</value></data>
+  <data name="Group_Taxes" xml:space="preserve"><value>Taxes</value></data>
+  <data name="Group_Fees" xml:space="preserve"><value>Fees</value></data>
+  <data name="Group_Transfers" xml:space="preserve"><value>Transfers</value></data>
+  <data name="Group_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Income_Salary" xml:space="preserve"><value>Salary</value></data>
+  <data name="Name_Income_Bonus" xml:space="preserve"><value>Bonus</value></data>
+  <data name="Name_Income_Freelance" xml:space="preserve"><value>Freelance</value></data>
+  <data name="Name_Income_InvestmentReturns" xml:space="preserve"><value>Investment Returns</value></data>
+  <data name="Name_Income_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Housing_Rent" xml:space="preserve"><value>Rent</value></data>
+  <data name="Name_Housing_Mortgage" xml:space="preserve"><value>Mortgage</value></data>
+  <data name="Name_Housing_PropertyTax" xml:space="preserve"><value>Property Tax</value></data>
+  <data name="Name_Housing_Repairs" xml:space="preserve"><value>Repairs</value></data>
+  <data name="Name_Housing_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Utilities_Electricity" xml:space="preserve"><value>Electricity</value></data>
+  <data name="Name_Utilities_Water" xml:space="preserve"><value>Water</value></data>
+  <data name="Name_Utilities_Gas" xml:space="preserve"><value>Gas</value></data>
+  <data name="Name_Utilities_Internet" xml:space="preserve"><value>Internet</value></data>
+  <data name="Name_Utilities_Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Name_Utilities_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Transportation_Fuel" xml:space="preserve"><value>Fuel</value></data>
+  <data name="Name_Transportation_PublicTransit" xml:space="preserve"><value>Public Transit</value></data>
+  <data name="Name_Transportation_CarPayment" xml:space="preserve"><value>Car Payment</value></data>
+  <data name="Name_Transportation_Maintenance" xml:space="preserve"><value>Maintenance</value></data>
+  <data name="Name_Transportation_Tolls" xml:space="preserve"><value>Tolls</value></data>
+  <data name="Name_Transportation_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Food_Groceries" xml:space="preserve"><value>Groceries</value></data>
+  <data name="Name_Food_Restaurants" xml:space="preserve"><value>Restaurants</value></data>
+  <data name="Name_Food_Delivery" xml:space="preserve"><value>Delivery</value></data>
+  <data name="Name_Food_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Health_Doctor" xml:space="preserve"><value>Doctor</value></data>
+  <data name="Name_Health_Pharmacy" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="Name_Health_Insurance" xml:space="preserve"><value>Health Insurance</value></data>
+  <data name="Name_Health_Gym" xml:space="preserve"><value>Gym</value></data>
+  <data name="Name_Health_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Insurance_Health" xml:space="preserve"><value>Health</value></data>
+  <data name="Name_Insurance_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Name_Insurance_Life" xml:space="preserve"><value>Life</value></data>
+  <data name="Name_Insurance_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Name_Insurance_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Debt_CreditCard" xml:space="preserve"><value>Credit Card</value></data>
+  <data name="Name_Debt_StudentLoan" xml:space="preserve"><value>Student Loan</value></data>
+  <data name="Name_Debt_PersonalLoan" xml:space="preserve"><value>Personal Loan</value></data>
+  <data name="Name_Debt_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_SavingsInvesting_EmergencyFund" xml:space="preserve"><value>Emergency Fund</value></data>
+  <data name="Name_SavingsInvesting_Retirement" xml:space="preserve"><value>Retirement</value></data>
+  <data name="Name_SavingsInvesting_Investments" xml:space="preserve"><value>Investments</value></data>
+  <data name="Name_SavingsInvesting_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Education_Tuition" xml:space="preserve"><value>Tuition</value></data>
+  <data name="Name_Education_Books" xml:space="preserve"><value>Books</value></data>
+  <data name="Name_Education_Courses" xml:space="preserve"><value>Courses</value></data>
+  <data name="Name_Education_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Entertainment_Streaming" xml:space="preserve"><value>Streaming</value></data>
+  <data name="Name_Entertainment_Games" xml:space="preserve"><value>Games</value></data>
+  <data name="Name_Entertainment_Events" xml:space="preserve"><value>Events</value></data>
+  <data name="Name_Entertainment_Hobbies" xml:space="preserve"><value>Hobbies</value></data>
+  <data name="Name_Entertainment_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_PersonalCare_Haircut" xml:space="preserve"><value>Haircut</value></data>
+  <data name="Name_PersonalCare_Toiletries" xml:space="preserve"><value>Toiletries</value></data>
+  <data name="Name_PersonalCare_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_GiftsDonations_Gifts" xml:space="preserve"><value>Gifts</value></data>
+  <data name="Name_GiftsDonations_Charity" xml:space="preserve"><value>Charity</value></data>
+  <data name="Name_GiftsDonations_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Taxes_IncomeTax" xml:space="preserve"><value>Income Tax</value></data>
+  <data name="Name_Taxes_PropertyTax" xml:space="preserve"><value>Property Tax</value></data>
+  <data name="Name_Taxes_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Fees_BankFees" xml:space="preserve"><value>Bank Fees</value></data>
+  <data name="Name_Fees_LateFees" xml:space="preserve"><value>Late Fees</value></data>
+  <data name="Name_Fees_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Transfers_ProfitDistribution" xml:space="preserve"><value>Profit Distribution</value></data>
+  <data name="Name_Transfers_ProLabore" xml:space="preserve"><value>Pro Labore</value></data>
+  <data name="Name_Transfers_Reimbursement" xml:space="preserve"><value>Reimbursement</value></data>
+  <data name="Name_Transfers_Loan" xml:space="preserve"><value>Loan</value></data>
+  <data name="Name_Transfers_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Name_Other_Unclassified" xml:space="preserve"><value>Unclassified</value></data>
+</root>

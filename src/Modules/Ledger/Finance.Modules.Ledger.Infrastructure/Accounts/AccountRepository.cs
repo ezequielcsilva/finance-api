@@ -1,0 +1,21 @@
+using Finance.Modules.Ledger.Application.Accounts.CreateAccount;
+using Finance.Modules.Ledger.Domain;
+using Finance.Modules.Ledger.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Modules.Ledger.Infrastructure.Accounts;
+
+internal sealed class AccountRepository : IAccountRepository
+{
+    private readonly LedgerDbContext _dbContext;
+
+    public AccountRepository(LedgerDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task AddAsync(Account account, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.Accounts.AddAsync(account, cancellationToken);
+    }
+}

@@ -1,0 +1,1 @@
+/Users/ezequiel/Documents/Projetos/finance/backend/obj/Debug/docker-compose.dcproj.CoreCompileInputs.cache
