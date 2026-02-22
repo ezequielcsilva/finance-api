@@ -8,4 +8,4 @@ builder.Services.AddHostedService<DailySnapshotWorker>();
 
 IHost host = builder.Build();
 
-host.Run();
+await host.RunAsync();

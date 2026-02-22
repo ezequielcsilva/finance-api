@@ -9,8 +9,19 @@ internal sealed class LedgerDesignTimeDbContextFactory : IDesignTimeDbContextFac
 {
     public LedgerDbContext CreateDbContext(string[] args)
     {
+        // Resolve API project path: from Infrastructure bin/Debug/net10.0 go up to src then API/Finance.Api
+        string basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "API", "Finance.Api"));
+        if (!Directory.Exists(basePath))
+        {
+            string cwd = Directory.GetCurrentDirectory();
+            // When dotnet ef runs with --startup-project, current dir is often the API project
+            basePath = File.Exists(Path.Combine(cwd, "appsettings.json"))
+                ? cwd
+                : Path.Combine(cwd, "src", "API", "Finance.Api");
+        }
+
         IConfiguration configuration = new ConfigurationBuilder()
-            .SetBasePath(Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "..", "API", "Finance.Api"))
+            .SetBasePath(basePath)
             .AddJsonFile("appsettings.json", optional: false)
             .AddJsonFile("appsettings.Development.json", optional: true)
             .AddEnvironmentVariables()

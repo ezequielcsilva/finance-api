@@ -1,7 +1,6 @@
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-// Postgres - database "Database" para que WithReference injete ConnectionStrings__Database
-IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("postgres")
+IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("finance-db")
     .WithPgAdmin()
     .AddDatabase("Database", "finance");
 
@@ -9,11 +8,31 @@ IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("postg
 IResourceBuilder<SeqResource> seq = builder.AddSeq("seq")
     .WithDataVolume("seq-data");
 
-// API (usa path pois AppHost pode ser buildado isoladamente)
+// Keycloak (identity) - porta 18080 como no docker-compose; realm importado de .files
+builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.5.1")
+    .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
+    .WithArgs("start-dev", "--import-realm")
+    .WithEnvironment("KEYCLOAK_ADMIN", "admin")
+    .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", "admin")
+    .WithEnvironment("KC_HEALTH_ENABLED", "true")
+    .WithBindMount("../../../.files", "/opt/keycloak/data/import", isReadOnly: true);
+
+// Jaeger (tracing OTLP)
+IResourceBuilder<ContainerResource> jaeger = builder.AddContainer("jaeger", "jaegertracing/all-in-one", "latest")
+    .WithHttpEndpoint(port: 16686, targetPort: 16686, name: "ui")
+    .WithEndpoint(port: 4317, targetPort: 4317, name: "otlp-grpc")
+    .WithEndpoint(port: 4318, targetPort: 4318, name: "otlp-http")
+    .WithEnvironment("COLLECTOR_OTLP_ENABLED", "true");
+
+// API - referências injetam connection string e Seq; Keycloak/Jaeger via env vars
 builder.AddProject("finance-api", "../../API/Finance.Api/Finance.Api.csproj")
     .WithReference(postgres)
     .WithReference(seq)
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-    .WithEnvironment("Serilog__WriteTo__1__Args__ServerUrl", seq.GetEndpoint("http"));
+    .WithEnvironment("Serilog__WriteTo__1__Args__ServerUrl", seq.GetEndpoint("http"))
+    .WithEnvironment("Authentication__MetadataAddress", "http://localhost:18080/realms/finance/.well-known/openid-configuration")
+    .WithEnvironment("Authentication__TokenValidationParameters__ValidIssuers__0", "http://localhost:18080/realms/finance")
+    .WithEnvironment("Authentication__Audience", "finance-api")
+    .WithEnvironment("OpenTelemetry__OtlpEndpoint", jaeger.GetEndpoint("otlp-grpc"));
 
-builder.Build().Run();
+await builder.Build().RunAsync();

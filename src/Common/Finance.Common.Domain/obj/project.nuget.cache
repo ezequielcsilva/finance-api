@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "LcoGRW6N7JI=",
+  "dgSpecHash": "o+ra3u/X2ws=",
   "success": true,
   "projectFilePath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Domain/Finance.Common.Domain.csproj",
   "expectedPackageFiles": [
-    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/sonaranalyzer.csharp/9.24.0.89429/sonaranalyzer.csharp.9.24.0.89429.nupkg.sha512",
-    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/ulid/1.3.3/ulid.1.3.3.nupkg.sha512"
+    "/Users/ezequiel/.nuget/packages/sonaranalyzer.csharp/10.19.0.132793/sonaranalyzer.csharp.10.19.0.132793.nupkg.sha512",
+    "/Users/ezequiel/.nuget/packages/ulid/1.3.3/ulid.1.3.3.nupkg.sha512"
   ],
   "logs": []
 }

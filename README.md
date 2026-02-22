@@ -44,14 +44,14 @@ Isso sobe:
 
 ### Opção 2: Aspire AppHost
 
-Para desenvolvimento local com discovery automático de recursos:
+Para desenvolvimento local com orquestração via .NET Aspire (usa Aspire.AppHost.Sdk 13, sem workload):
 
 ```bash
 cd src/Hosts/Finance.AppHost
 dotnet run
 ```
 
-O AppHost sobe Postgres, PgAdmin, Seq e a API com configurações injetadas automaticamente.
+O AppHost sobe Postgres, PgAdmin, Seq e a API com configurações injetadas automaticamente (Dashboard Aspire, tracing, etc.).
 
 ### Verificar serviços
 

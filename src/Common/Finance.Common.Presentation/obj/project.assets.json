@@ -66,7 +66,7 @@
           }
         }
       },
-      "SonarAnalyzer.CSharp/9.24.0.89429": {
+      "SonarAnalyzer.CSharp/10.19.0.132793": {
         "type": "package"
       },
       "Ulid/1.3.3": {
@@ -164,21 +164,20 @@
         "microsoft.openapi.nuspec"
       ]
     },
-    "SonarAnalyzer.CSharp/9.24.0.89429": {
-      "sha512": "Ozk4LVpLNHhd+mmYKiG/WYtUUBZFknpkRy5JwTq4YfmT2wPA16vev5s/42urrN27ZV+01Kb5aYKJt3EI+5jPdw==",
+    "SonarAnalyzer.CSharp/10.19.0.132793": {
+      "sha512": "vDQSFE+KU5pXfVNzz4R4CA0ZGuLO35Sn+a7z2nyV9EM/nHsvl+WFGZ61Uk9eTdbhta1YXzqCMXB2B+6dn6ykVA==",
       "type": "package",
-      "path": "sonaranalyzer.csharp/9.24.0.89429",
+      "path": "sonaranalyzer.csharp/10.19.0.132793",
       "hasTools": true,
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "analyzers/Google.Protobuf.dll",
-        "analyzers/SonarAnalyzer.CFG.dll",
         "analyzers/SonarAnalyzer.CSharp.dll",
-        "analyzers/SonarAnalyzer.dll",
         "images/sonarsource_64.png",
-        "license/THIRD-PARTY-NOTICES.txt",
-        "sonaranalyzer.csharp.9.24.0.89429.nupkg.sha512",
+        "licenses/LICENSE.txt",
+        "licenses/THIRD_PARTY_LICENSES/Google.Protobuf-LICENSE.txt",
+        "licenses/THIRD_PARTY_LICENSES/StyleCop.Analyzers-LICENSE.txt",
+        "sonaranalyzer.csharp.10.19.0.132793.nupkg.sha512",
         "sonaranalyzer.csharp.nuspec",
         "tools/install.ps1",
         "tools/uninstall.ps1"
@@ -217,11 +216,11 @@
       "Finance.Common.Domain >= 1.0.0",
       "MediatR >= 12.2.0",
       "Microsoft.AspNetCore.OpenApi >= 10.0.0",
-      "SonarAnalyzer.CSharp >= 9.24.0.89429"
+      "SonarAnalyzer.CSharp >= 10.19.0.132793"
     ]
   },
   "packageFolders": {
-    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget": {}
+    "/Users/ezequiel/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
@@ -229,7 +228,7 @@
       "projectUniqueName": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Presentation/Finance.Common.Presentation.csproj",
       "projectName": "Finance.Common.Presentation",
       "projectPath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Presentation/Finance.Common.Presentation.csproj",
-      "packagesPath": "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget",
+      "packagesPath": "/Users/ezequiel/.nuget/packages/",
       "outputPath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Presentation/obj/",
       "projectStyle": "PackageReference",
       "centralPackageVersionsManagementEnabled": true,
@@ -283,14 +282,13 @@
             "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
             "suppressParent": "All",
             "target": "Package",
-            "version": "[9.24.0.89429, )",
+            "version": "[10.19.0.132793, )",
             "versionCentrallyManaged": true
           }
         },
         "centralPackageVersions": {
-          "Aspire.Hosting.AppHost": "9.5.2",
-          "Aspire.Hosting.PostgreSQL": "9.5.2",
-          "Aspire.Hosting.Seq": "9.5.2",
+          "Aspire.Hosting.PostgreSQL": "13.1.1",
+          "Aspire.Hosting.Seq": "13.1.1",
           "AspNetCore.HealthChecks.NpgSql": "8.0.1",
           "AspNetCore.HealthChecks.Redis": "8.0.1",
           "AspNetCore.HealthChecks.UI.Client": "8.0.1",
@@ -333,7 +331,7 @@
           "Quartz.Extensions.Hosting": "3.8.1",
           "Serilog.AspNetCore": "8.0.3",
           "Serilog.Sinks.Seq": "7.0.1",
-          "SonarAnalyzer.CSharp": "9.24.0.89429",
+          "SonarAnalyzer.CSharp": "10.19.0.132793",
           "StackExchange.Redis": "2.8.16",
           "Swashbuckle.AspNetCore": "10.1.4",
           "Testcontainers.PostgreSql": "4.10.0",

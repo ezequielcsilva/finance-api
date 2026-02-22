@@ -13,6 +13,15 @@ internal static class SwaggerExtensions
                 Description = "Finance API built using the modular monolith architecture."
             });
 
+            options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
+            {
+                Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+                Name = "Authorization",
+                In = Microsoft.OpenApi.ParameterLocation.Header,
+                Type = Microsoft.OpenApi.SecuritySchemeType.Http,
+                Scheme = "bearer"
+            });
+
             options.CustomSchemaIds(t => t.FullName?.Replace("+", "."));
         });
 
