@@ -5,6 +5,7 @@ using Finance.Common.Infrastructure.Outbox;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
+using Finance.Modules.Ledgers.Application.Accounts.GetAccounts;
 using Finance.Modules.Ledgers.Application.Bills;
 using Finance.Modules.Ledgers.Application.Categories;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
@@ -118,6 +119,7 @@ public static class LedgerModule
 
         services.AddScoped<ILedgerRepository, LedgerRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IAccountWithBalanceReader, AccountWithBalanceReader>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategorySeeder, CategorySeeder>();

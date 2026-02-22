@@ -19,8 +19,9 @@ public sealed class GetDashboardSummaryHandlerTests
                 TotalBalance: 10000m,
                 BurnRate: 500m,
                 TotalObligationsNext30Days: 2000m,
+                TotalPlannedIncomesNext30Days: 500m,
                 TotalCardEstimateNext30Days: 0m,
-                ProjectedFreeCash: 8000m,
+                ProjectedFreeCash: 8500m,
                 LedgerBalances: []));
 
         var currentTenant = Substitute.For<ICurrentTenant>();
@@ -35,6 +36,6 @@ public sealed class GetDashboardSummaryHandlerTests
         result.Value.BurnRate.Should().Be(500m);
         result.Value.TotalObligationsNext30Days.Should().Be(2000m);
         result.Value.TotalCardEstimateNext30Days.Should().Be(0m);
-        result.Value.ProjectedFreeCash.Should().Be(8000m);
+        result.Value.ProjectedFreeCash.Should().Be(8500m);
     }
 }

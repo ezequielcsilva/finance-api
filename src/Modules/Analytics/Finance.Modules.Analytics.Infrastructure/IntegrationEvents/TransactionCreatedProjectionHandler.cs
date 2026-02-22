@@ -33,6 +33,7 @@ internal sealed class TransactionCreatedProjectionHandler(
                 integrationEvent.TenantId,
                 integrationEvent.LedgerId,
                 integrationEvent.LedgerName,
+                integrationEvent.LedgerType,
                 integrationEvent.Amount);
             dbContext.LedgerBalanceSnapshots.Add(newSnapshot);
         }

@@ -13,6 +13,7 @@ internal sealed class LedgerBalanceSnapshotConfiguration : IEntityTypeConfigurat
         builder.HasKey(x => new { x.TenantId, x.LedgerId });
 
         builder.Property(x => x.LedgerName).IsRequired().HasMaxLength(500);
+        builder.Property(x => x.LedgerType).HasDefaultValue(0);
         builder.Property(x => x.Balance).HasPrecision(18, 2);
     }
 }

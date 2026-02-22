@@ -11,6 +11,7 @@ public sealed record DashboardDataDto(
     decimal TotalBalance,
     decimal BurnRate,
     decimal TotalObligationsNext30Days,
+    decimal? TotalPlannedIncomesNext30Days,
     decimal TotalCardEstimateNext30Days,
     decimal ProjectedFreeCash,
     IReadOnlyList<LedgerBalanceDto> LedgerBalances);

@@ -29,6 +29,7 @@ internal sealed class LedgerCreatedProjectionHandler(
                 integrationEvent.TenantId,
                 integrationEvent.LedgerId,
                 integrationEvent.LedgerName,
+                integrationEvent.LedgerType,
                 0m);
             dbContext.LedgerBalanceSnapshots.Add(snapshot);
             await dbContext.SaveChangesAsync(cancellationToken);

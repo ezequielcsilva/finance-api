@@ -29,6 +29,7 @@ internal sealed class TransactionCreatedDomainEventHandler(
             : null;
         Guid ledgerId = account?.LedgerId ?? Guid.Empty;
         string ledgerName = ledger?.Name ?? string.Empty;
+        int ledgerType = ledger is not null ? (int)ledger.Type : 0;
 
         var integrationEvent = new TransactionCreatedIntegrationEvent(
             transaction.TenantId,
@@ -36,6 +37,7 @@ internal sealed class TransactionCreatedDomainEventHandler(
             transaction.AccountId,
             ledgerId,
             ledgerName,
+            ledgerType,
             transaction.Amount,
             transaction.OccurredAtUtc);
 

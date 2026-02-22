@@ -8,6 +8,15 @@ IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("finan
 IResourceBuilder<SeqResource> seq = builder.AddSeq("seq")
     .WithDataVolume("seq-data");
 
+// Redis (cache distribuído) - ConnectionStrings:Cache
+IResourceBuilder<RedisResource> redis = builder.AddRedis("Cache")
+    .WithDataVolume("redis-data");
+
+// RabbitMQ (MassTransit) - ConnectionStrings:RabbitMQ
+IResourceBuilder<RabbitMQServerResource> rabbitMq = builder.AddRabbitMQ("RabbitMQ")
+    .WithManagementPlugin()
+    .WithDataVolume("rabbitmq-data");
+
 // Keycloak (identity) - porta 18080 como no docker-compose; realm importado de .files
 builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.5.1")
     .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
@@ -24,10 +33,12 @@ IResourceBuilder<ContainerResource> jaeger = builder.AddContainer("jaeger", "jae
     .WithEndpoint(port: 4318, targetPort: 4318, name: "otlp-http")
     .WithEnvironment("COLLECTOR_OTLP_ENABLED", "true");
 
-// API - referências injetam connection string e Seq; Keycloak/Jaeger via env vars
+// API - referências injetam connection strings; Keycloak/Jaeger via env vars
 builder.AddProject("finance-api", "../../API/Finance.Api/Finance.Api.csproj")
     .WithReference(postgres)
     .WithReference(seq)
+    .WithReference(redis)
+    .WithReference(rabbitMq)
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("Serilog__WriteTo__1__Args__ServerUrl", seq.GetEndpoint("http"))
     .WithEnvironment("Authentication__MetadataAddress", "http://localhost:18080/realms/finance/.well-known/openid-configuration")

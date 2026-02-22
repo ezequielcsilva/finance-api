@@ -32,6 +32,6 @@ internal sealed class TenantCreatedIntegrationEventHandler(
         await ledgerRepository.AddAsync(ledger, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await eventBus.PublishAsync(new LedgerCreatedIntegrationEvent(integrationEvent.TenantId, ledger.Id, defaultLedgerName), cancellationToken);
+        await eventBus.PublishAsync(new LedgerCreatedIntegrationEvent(integrationEvent.TenantId, ledger.Id, defaultLedgerName, (int)LedgerType.PF), cancellationToken);
     }
 }

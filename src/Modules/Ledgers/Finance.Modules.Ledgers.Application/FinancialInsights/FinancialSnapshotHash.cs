@@ -23,7 +23,7 @@ public static class FinancialSnapshotHash
 
         foreach (LedgerBalanceDto? lb in snapshot.LedgerBalances.OrderBy(x => x.LedgerId))
         {
-            parts.Add($"{lb.LedgerId}:{Math.Round(lb.Balance, 2).ToString(CultureInfo.InvariantCulture)}");
+            parts.Add($"{lb.LedgerId}:{lb.LedgerType}:{Math.Round(lb.Balance, 2).ToString(CultureInfo.InvariantCulture)}");
         }
 
         foreach (PlannedObligationDto? o in snapshot.PlannedObligations30d.OrderBy(x => x.PlannedDate).ThenBy(x => x.Amount))

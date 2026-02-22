@@ -10,6 +10,8 @@ using Finance.Modules.Analytics.Application;
 using Finance.Modules.Analytics.Infrastructure;
 using Finance.Modules.Ledgers.Application;
 using Finance.Modules.Ledgers.Infrastructure;
+using Finance.Modules.Receivables.Application;
+using Finance.Modules.Receivables.Infrastructure;
 using Finance.Modules.Tenants.Application;
 using Finance.Modules.Tenants.Infrastructure;
 using HealthChecks.UI.Client;
@@ -31,7 +33,8 @@ Assembly[] moduleApplicationAssemblies =
 [
     Finance.Modules.Tenants.Application.AssemblyReference.Assembly,
     Finance.Modules.Ledgers.Application.AssemblyReference.Assembly,
-    Finance.Modules.Analytics.Application.AssemblyReference.Assembly
+    Finance.Modules.Analytics.Application.AssemblyReference.Assembly,
+    Finance.Modules.Receivables.Application.AssemblyReference.Assembly
 ];
 
 builder.Services.AddApplication(moduleApplicationAssemblies);
@@ -54,6 +57,8 @@ builder.Services.AddTenantsModule(builder.Configuration);
 builder.Services.AddLedgerModule(builder.Configuration);
 
 builder.Services.AddAnalyticsModule(builder.Configuration);
+
+builder.Services.AddReceivablesModule(builder.Configuration);
 
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 

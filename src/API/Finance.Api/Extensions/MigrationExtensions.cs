@@ -1,6 +1,7 @@
 using Finance.Common.Infrastructure.Database;
 using Finance.Modules.Analytics.Infrastructure.Database;
 using Finance.Modules.Ledgers.Infrastructure.Database;
+using Finance.Modules.Receivables.Infrastructure.Database;
 using Finance.Modules.Tenants.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
@@ -17,6 +18,7 @@ internal static class MigrationExtensions
         ApplyMigration<TenancyDbContext>(scope, env);
         ApplyMigration<LedgerDbContext>(scope, env);
         ApplyMigration<AnalyticsDbContext>(scope, env);
+        ApplyMigration<ReceivablesDbContext>(scope, env);
         ApplyMigration<EventLogDbContext>(scope, env);
     }
 

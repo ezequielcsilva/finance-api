@@ -25,6 +25,7 @@ public sealed class GetDashboardSummaryHandler : IQueryHandler<GetDashboardSumma
             Balance: data.TotalBalance,
             BurnRate: data.BurnRate,
             TotalObligationsNext30Days: data.TotalObligationsNext30Days,
+            TotalPlannedIncomesNext30Days: data.TotalPlannedIncomesNext30Days,
             TotalCardEstimateNext30Days: data.TotalCardEstimateNext30Days,
             ProjectedFreeCash: data.ProjectedFreeCash,
             LedgerBalances: data.LedgerBalances);

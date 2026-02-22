@@ -32,6 +32,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         decimal obligations30d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
         decimal obligations60d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(60), cancellationToken);
         decimal obligations90d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(90), cancellationToken);
+        decimal plannedIncomes30d = await GetPlannedIncomesInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
 
         List<PlannedObligationDto> plannedObligations30d = await GetPlannedObligationsAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
         List<BillDueDto> bills = await GetBillsAsync(connection, tenantId, cancellationToken);
@@ -40,7 +41,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         List<GoalDto> goals = await GetGoalsAsync(connection, tenantId, cancellationToken);
 
         decimal monthlyCommitment = ComputeMonthlyCommitment(bills, goals, transferPlanMonthly);
-        decimal projectedFreeCash30d = totalBalance - obligations30d - creditCards.Sum(c => c.CurrentBalance);
+        decimal projectedFreeCash30d = totalBalance + plannedIncomes30d - obligations30d - creditCards.Sum(c => c.CurrentBalance);
 
         return new FinancialSnapshot(
             TenantId: tenantId,
@@ -68,12 +69,13 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         await using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT l.id, l.name,
-                COALESCE(SUM(t.amount), 0) as balance
+                COALESCE(SUM(t.amount), 0) as balance,
+                l.type as ledger_type
             FROM ledger.ledgers l
             LEFT JOIN ledger.accounts a ON a.ledger_id = l.id AND a.tenant_id = @tenantId
             LEFT JOIN ledger.transactions t ON t.account_id = a.id AND t.tenant_id = @tenantId
             WHERE l.tenant_id = @tenantId
-            GROUP BY l.id, l.name";
+            GROUP BY l.id, l.name, l.type";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
         await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -82,7 +84,8 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             results.Add(new LedgerBalanceDto(
                 reader.GetGuid(0),
                 reader.GetString(1),
-                reader.GetDecimal(2)));
+                reader.GetDecimal(2),
+                reader.GetInt32(3)));
         }
 
         return results;
@@ -104,6 +107,30 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             AND planned_date <= @endDate
             AND status = 'Planned'
             AND amount < 0";
+        cmd.Parameters.AddWithValue("@tenantId", tenantId);
+        cmd.Parameters.AddWithValue("@startDate", startDate);
+        cmd.Parameters.AddWithValue("@endDate", endDate);
+
+        object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+        return result is DBNull or null ? 0m : Convert.ToDecimal(result, CultureInfo.InvariantCulture);
+    }
+
+    private static async Task<decimal> GetPlannedIncomesInRangeAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken)
+    {
+        await using NpgsqlCommand cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+            SELECT COALESCE(SUM(amount), 0)
+            FROM ledger.planned_transactions
+            WHERE tenant_id = @tenantId
+            AND planned_date >= @startDate
+            AND planned_date <= @endDate
+            AND status = 'Planned'
+            AND amount > 0";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         cmd.Parameters.AddWithValue("@startDate", startDate);
         cmd.Parameters.AddWithValue("@endDate", endDate);

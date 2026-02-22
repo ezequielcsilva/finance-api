@@ -34,6 +34,12 @@
     <Project Path="src/Modules/Ledgers/Finance.Modules.Ledgers.Presentation/Finance.Modules.Ledgers.Presentation.csproj" />
     <Project Path="src/Modules/Ledgers/Finance.Modules.Ledgers.UnitTests/Finance.Modules.Ledgers.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Receivables/">
+    <Project Path="src/Modules/Receivables/Finance.Modules.Receivables.Application/Finance.Modules.Receivables.Application.csproj" />
+    <Project Path="src/Modules/Receivables/Finance.Modules.Receivables.Domain/Finance.Modules.Receivables.Domain.csproj" />
+    <Project Path="src/Modules/Receivables/Finance.Modules.Receivables.Infrastructure/Finance.Modules.Receivables.Infrastructure.csproj" />
+    <Project Path="src/Modules/Receivables/Finance.Modules.Receivables.Presentation/Finance.Modules.Receivables.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Tenants/">
     <Project Path="src/Modules/Tenants/Finance.Modules.Tenants.Application/Finance.Modules.Tenants.Application.csproj" />
     <Project Path="src/Modules/Tenants/Finance.Modules.Tenants.Domain/Finance.Modules.Tenants.Domain.csproj" />

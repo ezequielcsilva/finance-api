@@ -36,7 +36,7 @@ public sealed class CreateLedgerHandler : ICommandHandler<CreateLedgerCommand, G
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _eventBus.PublishAsync(
-            new LedgerCreatedIntegrationEvent(tenantId, ledger.Id, request.Name),
+            new LedgerCreatedIntegrationEvent(tenantId, ledger.Id, request.Name, (int)request.Type),
             cancellationToken);
 
         return Result.Success(ledger.Id);

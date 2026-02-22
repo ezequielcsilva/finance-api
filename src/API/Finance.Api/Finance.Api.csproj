@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ledgers\Finance.Modules.Ledgers.Infrastructure\Finance.Modules.Ledgers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Receivables\Finance.Modules.Receivables.Infrastructure\Finance.Modules.Receivables.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Tenants\Finance.Modules.Tenants.Application\Finance.Modules.Tenants.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Tenants\Finance.Modules.Tenants.Infrastructure\Finance.Modules.Tenants.Infrastructure.csproj" />
   </ItemGroup>
