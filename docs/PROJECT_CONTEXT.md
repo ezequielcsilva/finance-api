@@ -47,11 +47,12 @@ src/
 
 ## 2. Multi-tenant
 
-- **Claim:** `tenant_id` (CustomClaims.TenantId).
-- **Extração:** `ClaimsPrincipalExtensions.GetTenantId()`, `ICurrentTenant.GetRequiredTenantId()`.
-- **Middleware:** `TenantRequirementMiddleware` bloqueia endpoints sem `tenant_id` exceto os com `AllowWithoutTenantAttribute`.
-- **Persistência:** `SaveChangesAsync` em cada DbContext seta `TenantId` em inserts para `ITenantEntity`. **HasQueryFilter** aplicado a todas as entidades `ITenantEntity` (Ledgers, Tenants/Membership, Analytics) — quando `tenant_id` está ausente no claim, queries retornam 0 linhas.
-- **Endpoints:** nenhum aceita `TenantId` no body; todos obtêm do token.
+- **Header:** `X-Tenant-Id` enviado pelo cliente (ex.: Angular após login/bootstrap).
+- **Resolução:** `TenantContextMiddleware` lê o header, valida membership (ou bypass para platform-admin) e seta `IScopedTenantContext`.
+- **Extração:** `ICurrentTenant.GetRequiredTenantId()` — obtém do ScopedTenantContext setado pelo middleware.
+- **Middleware:** `TenantContextMiddleware` — se endpoint não tem `AllowWithoutTenantAttribute`, exige `X-Tenant-Id` e valida membership; platform-admin pode acessar qualquer tenant.
+- **Persistência:** `SaveChangesAsync` em cada DbContext seta `TenantId` em inserts para `ITenantEntity`. **HasQueryFilter** aplicado a todas as entidades `ITenantEntity`.
+- **Regra:** Tenant nunca vem do body; sempre do header validado.
 
 ## 3. Autenticação e autorização
 

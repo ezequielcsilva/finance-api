@@ -2,10 +2,12 @@ namespace Finance.Api.Middleware;
 
 internal static class MiddlewareExtensions
 {
-    internal static IApplicationBuilder UseTenantRequirement(this IApplicationBuilder app)
+    /// <summary>
+    /// Resolves tenant from X-Tenant-Id header, validates membership (or allows platform-admin),
+    /// and sets IScopedTenantContext. Must run after UseAuthentication and before UseAuthorization.
+    /// </summary>
+    internal static IApplicationBuilder UseTenantContext(this IApplicationBuilder app)
     {
-        app.UseMiddleware<TenantRequirementMiddleware>();
-
-        return app;
+        return app.UseMiddleware<TenantContextMiddleware>();
     }
 }

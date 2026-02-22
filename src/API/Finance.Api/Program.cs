@@ -91,9 +91,9 @@ app.UseExceptionHandler();
 
 app.UseAuthentication();
 
-app.UseAuthorization();
+app.UseTenantContext();
 
-app.UseTenantRequirement();
+app.UseAuthorization();
 
 app.MapEndpoints();
 
