@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 
 namespace Finance.Common.Infrastructure.Database;
@@ -8,7 +9,7 @@ internal sealed class EventLogDesignTimeDbContextFactory : IDesignTimeDbContextF
 {
     public EventLogDbContext CreateDbContext(string[] args)
     {
-        var basePath = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "src", "API", "Finance.Api");
+        string basePath = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "src", "API", "Finance.Api");
         IConfiguration configuration = new ConfigurationBuilder()
             .SetBasePath(basePath)
             .AddJsonFile("appsettings.json", optional: false)
@@ -16,7 +17,7 @@ internal sealed class EventLogDesignTimeDbContextFactory : IDesignTimeDbContextF
             .AddEnvironmentVariables()
             .Build();
 
-        var connectionString = configuration.GetConnectionString("Database")
+        string connectionString = configuration.GetConnectionString("Database")
             ?? "Host=localhost;Database=finance;Username=postgres;Password=postgres";
 
         var optionsBuilder = new DbContextOptionsBuilder<EventLogDbContext>();

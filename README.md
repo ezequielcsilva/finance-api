@@ -15,19 +15,21 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 
 - **Host**: `src/API/Finance.Api` - Compõe todos os módulos
 - **Common**: Infraestrutura compartilhada (Domain, Application, Infrastructure, Presentation)
-- **Modules**: Módulos independentes (Tenancy, Ledger, Analytics)
+- **Modules**: Módulos independentes (Tenants, Ledgers, Analytics)
   - Cada módulo tem: Domain, Application, Infrastructure, Presentation
   - Cada módulo tem seu próprio schema no Postgres
-  - Boundaries fortes: nenhum módulo acessa DbContext de outro
+  - Comunicação entre módulos via Integration Events (read-model do Analytics em schema `analytics`)
+
+## Documentação
+
+- [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, integração (fonte única de verdade para prompts).
+- [Referência de arquitetura (Evently)](docs/REFERENCE_ARCHITECTURE.md) — padrões, camadas, CQRS, Integration Events.
 
 ## Como subir o ambiente
 
-### Pré-requisitos
+### Opção 1: Docker Compose
 
-- Docker e Docker Compose instalados
-- .NET 10 SDK (para desenvolvimento local)
-
-### Subir os serviços
+Pré-requisitos: Docker, Docker Compose e .NET 10 SDK.
 
 ```bash
 docker compose up -d
@@ -37,6 +39,19 @@ Isso sobe:
 - **Postgres** na porta 5432
 - **Keycloak** na porta 18080 (admin console: http://localhost:18080)
 - **Finance API** nas portas 5000 (HTTP) e 5001 (HTTPS)
+- **Seq** na porta 5341 (logs: http://localhost:5341)
+- **Jaeger** na porta 16686 (tracing UI: http://localhost:16686)
+
+### Opção 2: Aspire AppHost
+
+Para desenvolvimento local com discovery automático de recursos:
+
+```bash
+cd src/Hosts/Finance.AppHost
+dotnet run
+```
+
+O AppHost sobe Postgres, PgAdmin, Seq e a API com configurações injetadas automaticamente.
 
 ### Verificar serviços
 
@@ -349,8 +364,7 @@ Response (placeholder):
 ## Multi-tenancy
 
 - **TenantId obrigatório**: Todas as entidades (exceto `Tenant`) têm `TenantId` obrigatório
-- **Query Filter**: Cada DbContext filtra automaticamente por `TenantId` do token
-- **Interceptor**: `SaveChangesAsync` seta `TenantId` automaticamente em inserts
+- **Isolamento**: `HasQueryFilter` em entidades `ITenantEntity`; `SaveChangesAsync` seta `TenantId` em inserts
 - **Middleware**: Endpoints que requerem tenant retornam 403 se não houver `tenant_id` no token
 - **Exceção**: `POST /tenants` não requer tenant_id (bootstrap)
 
@@ -361,11 +375,11 @@ As migrations são aplicadas automaticamente em Development ao iniciar a API.
 Para criar novas migrations:
 
 ```bash
-# Tenancy
-dotnet ef migrations add NomeDaMigration --project src/Modules/Tenancy/Finance.Modules.Tenancy.Infrastructure --startup-project src/API/Finance.Api --context TenancyDbContext
+# Tenants
+dotnet ef migrations add NomeDaMigration --project src/Modules/Tenants/Finance.Modules.Tenants.Infrastructure --startup-project src/API/Finance.Api --context TenancyDbContext
 
-# Ledger
-dotnet ef migrations add NomeDaMigration --project src/Modules/Ledger/Finance.Modules.Ledger.Infrastructure --startup-project src/API/Finance.Api --context LedgerDbContext --output-dir Database/Migrations
+# Ledgers
+dotnet ef migrations add NomeDaMigration --project src/Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure --startup-project src/API/Finance.Api --context LedgerDbContext --output-dir Database/Migrations
 
 # Analytics
 dotnet ef migrations add NomeDaMigration --project src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure --startup-project src/API/Finance.Api --context AnalyticsDbContext

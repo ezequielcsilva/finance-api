@@ -1,0 +1,57 @@
+# Build
+[Dd]ebug/
+[Rr]elease/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.userosscache
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.meta
+project.lock.json
+project.fragment.lock.json
+artifacts/
+[Dd]ebugPublic/
+[Rr]eleasePublic/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]uild/
+
+# .NET
+.nuget/
+packages/
+*.nupkg
+*.snupkg
+*.vspscc
+*.vssscc
+.build/
+PublishScripts/
+
+# Rider
+.idea/
+*.sln.iml
+
+# Visual Studio
+.vs/
+*.csproj.user
+*.vcxproj.user
+
+# User secrets
+secrets.json
+*.userprefs
+
+# Docker
+.containers/
+
+# OS
+.DS_Store
+Thumbs.db

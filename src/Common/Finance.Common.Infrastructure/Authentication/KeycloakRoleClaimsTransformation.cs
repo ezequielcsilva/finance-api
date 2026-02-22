@@ -14,18 +14,21 @@ internal sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
 
         var claimsIdentity = new ClaimsIdentity();
 
-        var realmAccessClaim = identity.FindFirst("realm_access");
+        Claim? realmAccessClaim = identity.FindFirst("realm_access");
         if (realmAccessClaim?.Value != null)
         {
             try
             {
-                var realmAccess = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(realmAccessClaim.Value);
-                if (realmAccess?.TryGetValue("roles", out var roles) == true && roles is System.Text.Json.JsonElement rolesElement)
+                Dictionary<string, object>? realmAccess = System.Text.Json.JsonSerializer
+                    .Deserialize<Dictionary<string, object>>(realmAccessClaim.Value);
+
+                if (realmAccess?.TryGetValue("roles", out object? roles) == true &&
+                    roles is System.Text.Json.JsonElement rolesElement)
                 {
-                    foreach (var role in rolesElement.EnumerateArray())
+                    foreach (System.Text.Json.JsonElement role in rolesElement.EnumerateArray())
                     {
-                        var roleValue = role.GetString();
-                        if (!string.IsNullOrEmpty(roleValue) && !identity.IsInRole(roleValue))
+                        string? roleValue = role.GetString();
+                        if (roleValue is { Length: > 0 } && !principal.IsInRole(roleValue))
                         {
                             claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, roleValue));
                         }

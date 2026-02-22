@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Tenants.Domain\Finance.Modules.Tenants.Domain.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Tenants.IntegrationEvents\Finance.Modules.Tenants.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
+  </ItemGroup>
+
+</Project>

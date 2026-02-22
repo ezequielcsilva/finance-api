@@ -25,7 +25,7 @@ internal sealed class CashDailySnapshotConfiguration : IEntityTypeConfiguration<
 
         builder.Property(s => s.Date)
             .HasColumnName("date")
-            .HasConversion<DateOnly, DateOnlyConverter>()
+            .HasConversion(new DateOnlyConverter())
             .IsRequired();
 
         builder.Property(s => s.Balance)

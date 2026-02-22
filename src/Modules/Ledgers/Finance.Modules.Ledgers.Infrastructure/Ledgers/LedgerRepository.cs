@@ -1,0 +1,33 @@
+using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
+using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Modules.Ledgers.Infrastructure.Ledgers;
+
+internal sealed class LedgerRepository : ILedgerRepository
+{
+    private readonly LedgerDbContext _dbContext;
+
+    public LedgerRepository(LedgerDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task AddAsync(Ledger ledger, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.Ledgers.AddAsync(ledger, cancellationToken);
+    }
+
+    public async Task<Ledger?> FindByIdAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ledgers
+            .FirstOrDefaultAsync(l => l.TenantId == tenantId && l.Id == ledgerId, cancellationToken);
+    }
+
+    public async Task<Ledger?> GetFirstForTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ledgers
+            .FirstOrDefaultAsync(l => l.TenantId == tenantId, cancellationToken);
+    }
+}

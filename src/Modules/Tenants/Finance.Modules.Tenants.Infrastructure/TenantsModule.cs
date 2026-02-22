@@ -1,0 +1,43 @@
+using Finance.Common.Presentation.Endpoints;
+using Finance.Modules.Tenants.Application.Abstractions.Data;
+using Finance.Modules.Tenants.Application.Memberships.CreateMembership;
+using Finance.Modules.Tenants.Application.Tenants.CreateTenant;
+using Finance.Modules.Tenants.Infrastructure.Database;
+using Finance.Modules.Tenants.Infrastructure.Memberships;
+using Finance.Modules.Tenants.Infrastructure.Tenants;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Finance.Modules.Tenants.Infrastructure;
+
+public static class TenantsModule
+{
+    public static IServiceCollection AddTenantsModule(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddInfrastructure(configuration);
+
+        services.AddEndpoints(Presentation.AssemblyReference.Assembly);
+
+        return services;
+    }
+
+    private static void AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<TenancyDbContext>((sp, options) =>
+            options
+                .UseNpgsql(
+                    configuration.GetConnectionString("Database"),
+                    npgsqlOptions => npgsqlOptions
+                        .MigrationsHistoryTable(HistoryRepository.DefaultTableName, Database.Schemas.Tenancy))
+                .UseSnakeCaseNamingConvention());
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TenancyDbContext>());
+
+        services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<IMembershipRepository, MembershipRepository>();
+    }
+}

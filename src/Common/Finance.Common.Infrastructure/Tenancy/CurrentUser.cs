@@ -1,16 +1,10 @@
 using System.Security.Claims;
 using Finance.Common.Application.Exceptions;
+using Finance.Common.Application.Tenancy;
 using Finance.Common.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Http;
 
 namespace Finance.Common.Infrastructure.Tenancy;
-
-public interface ICurrentUser
-{
-    Guid UserId { get; }
-
-    string? Email { get; }
-}
 
 internal sealed class CurrentUser : ICurrentUser
 {

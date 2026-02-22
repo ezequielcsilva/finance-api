@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\API\Finance.Api\Finance.Api.csproj" />
+    <ProjectReference Include="..\..\src\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
+    <ProjectReference Include="..\..\src\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Application\Finance.Modules.Tenants.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Domain\Finance.Modules.Tenants.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Infrastructure\Finance.Modules.Tenants.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Presentation\Finance.Modules.Tenants.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.IntegrationEvents\Finance.Modules.Tenants.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Application\Finance.Modules.Ledgers.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Domain\Finance.Modules.Ledgers.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Infrastructure\Finance.Modules.Ledgers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Presentation\Finance.Modules.Ledgers.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.IntegrationEvents\Finance.Modules.Ledgers.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Application\Finance.Modules.Analytics.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Domain\Finance.Modules.Analytics.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Presentation\Finance.Modules.Analytics.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

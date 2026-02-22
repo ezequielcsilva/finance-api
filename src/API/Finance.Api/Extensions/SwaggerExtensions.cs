@@ -1,5 +1,3 @@
-using Microsoft.OpenApi.Models;
-
 namespace Finance.Api.Extensions;
 
 internal static class SwaggerExtensions
@@ -8,7 +6,7 @@ internal static class SwaggerExtensions
     {
         services.AddSwaggerGen(options =>
         {
-            options.SwaggerDoc("v1", new OpenApiInfo
+            options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
             {
                 Title = "Finance API",
                 Version = "v1",

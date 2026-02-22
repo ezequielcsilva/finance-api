@@ -21,7 +21,7 @@ internal sealed class EfCoreEventLogQuery : IEventLogQuery
         DateTimeOffset? sinceUtc = null,
         CancellationToken ct = default)
     {
-        var query = _dbContext.EventLog
+        IQueryable<EventLogEntity> query = _dbContext.EventLog
             .AsNoTracking()
             .Where(e => e.TenantId == tenantId);
 
@@ -35,7 +35,7 @@ internal sealed class EfCoreEventLogQuery : IEventLogQuery
             query = query.Where(e => e.OccurredAtUtc >= sinceUtc.Value);
         }
 
-        var entities = await query
+        List<EventLogEntity> entities = await query
             .OrderByDescending(e => e.OccurredAtUtc)
             .Take(limit)
             .ToListAsync(ct);

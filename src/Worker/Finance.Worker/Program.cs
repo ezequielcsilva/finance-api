@@ -1,7 +1,9 @@
+using Finance.Common.Infrastructure;
 using Finance.Worker.HostedServices;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
+builder.Services.AddClock();
 builder.Services.AddHostedService<DailySnapshotWorker>();
 
 IHost host = builder.Build();

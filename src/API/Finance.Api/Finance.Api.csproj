@@ -4,13 +4,14 @@
     <UserSecretsId>3b84b6cf-9038-4c95-a541-5f348d9c2511</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerfileContext>..\..</DockerfileContext>
-    <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Seq" />
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
     <PackageReference Include="AspNetCore.HealthChecks.Redis" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -21,8 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Ledger\Finance.Modules.Ledger.Infrastructure\Finance.Modules.Ledger.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Tenancy\Finance.Modules.Tenancy.Infrastructure\Finance.Modules.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ledgers\Finance.Modules.Ledgers.Infrastructure\Finance.Modules.Ledgers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Tenants\Finance.Modules.Tenants.Infrastructure\Finance.Modules.Tenants.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

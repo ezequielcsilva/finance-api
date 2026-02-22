@@ -1,26 +1,31 @@
+using Finance.Common.Application.Caching;
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Data;
+using Finance.Common.Application.EventBus;
 using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Localization;
 using Finance.Common.Infrastructure.Authentication;
+using Finance.Common.Infrastructure.Caching;
 using Finance.Common.Infrastructure.Data;
 using Finance.Common.Infrastructure.Database;
+using Finance.Common.Infrastructure.EventBus;
 using Finance.Common.Infrastructure.EventLog;
 using Finance.Common.Infrastructure.Outbox;
+using Finance.Common.Application.Tenancy;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Common.Resources;
+using MassTransit;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Finance.Common.Application.Caching;
-using Finance.Common.Application.EventBus;
-using Finance.Common.Infrastructure.Caching;
-using Finance.Common.Infrastructure.EventBus;
-using MassTransit;
-using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using StackExchange.Redis;
 
 namespace Finance.Common.Infrastructure;
@@ -30,7 +35,7 @@ public static class InfrastructureConfiguration
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
-        params Action<IMassTransitRegistrationConfigurator>[] configureConsumers)
+        params Action<IBusRegistrationConfigurator>[] configureConsumers)
     {
         services.AddAuthenticationInternal();
 
@@ -64,12 +69,12 @@ public static class InfrastructureConfiguration
         }
 
         services.TryAddSingleton<ICacheService, CacheService>();
-        services.TryAddSingleton<IEventBus, EventBus>();
+        services.TryAddSingleton<IEventBus, Finance.Common.Infrastructure.EventBus.EventBus>();
 
         string? rabbitMqConnectionString = configuration.GetConnectionString("RabbitMQ");
         services.AddMassTransit(configure =>
         {
-            foreach (Action<IMassTransitRegistrationConfigurator> configureConsumersAction in configureConsumers)
+            foreach (Action<IBusRegistrationConfigurator> configureConsumersAction in configureConsumers)
             {
                 configureConsumersAction(configure);
             }
@@ -105,12 +110,58 @@ public static class InfrastructureConfiguration
         services.TryAddScoped<IEventLogWriter, EfCoreEventLogWriter>();
         services.TryAddScoped<IEventLogQuery, EfCoreEventLogQuery>();
 
+        services.AddScoped<IScopedTenantContext, ScopedTenantContext>();
         services.TryAddScoped<ICurrentTenant, CurrentTenant>();
         services.TryAddScoped<ICurrentUser, CurrentUser>();
         services.TryAddScoped<ICategoryLocalization, CategoryLocalizationService>();
 
         services.AddTransient<IClaimsTransformation, KeycloakRoleClaimsTransformation>();
 
+        AddOpenTelemetry(services, configuration);
+
+        return services;
+    }
+
+    private static void AddOpenTelemetry(IServiceCollection services, IConfiguration configuration)
+    {
+        string? otlpEndpoint = configuration["OpenTelemetry:OtlpEndpoint"]
+            ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
+
+        services.AddOpenTelemetry()
+            .ConfigureResource(r => r.AddService(
+                serviceName: "Finance.Api",
+                serviceVersion: typeof(InfrastructureConfiguration).Assembly.GetName().Version?.ToString() ?? "1.0.0"))
+            .WithTracing(tracing =>
+            {
+                tracing
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddEntityFrameworkCoreInstrumentation()
+                    .AddNpgsql()
+                    .AddSource("MassTransit");
+                if (!string.IsNullOrEmpty(otlpEndpoint))
+                {
+                    tracing.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+                }
+            })
+            .WithMetrics(metrics =>
+            {
+                metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddRuntimeInstrumentation();
+                if (!string.IsNullOrEmpty(otlpEndpoint))
+                {
+                    metrics.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+                }
+            });
+    }
+
+    /// <summary>
+    /// Registers IDateTimeProvider for use in workers or tests when full infrastructure is not needed.
+    /// </summary>
+    public static IServiceCollection AddClock(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IDateTimeProvider, Clock.DateTimeProvider>();
         return services;
     }
 }

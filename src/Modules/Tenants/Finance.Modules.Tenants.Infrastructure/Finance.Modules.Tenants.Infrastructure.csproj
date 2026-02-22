@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Tenants.Application\Finance.Modules.Tenants.Application.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Tenants.Presentation\Finance.Modules.Tenants.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

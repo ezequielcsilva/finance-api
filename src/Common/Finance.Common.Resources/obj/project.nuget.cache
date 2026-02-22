@@ -1,22 +1,17 @@
 {
   "version": 2,
-  "dgSpecHash": "tGzyiDKefgE=",
-  "success": false,
+  "dgSpecHash": "5VI3nRIaqUU=",
+  "success": true,
   "projectFilePath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Resources/Finance.Common.Resources.csproj",
   "expectedPackageFiles": [
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/fluentvalidation/11.10.0/fluentvalidation.11.10.0.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/fluentvalidation.dependencyinjectionextensions/11.10.0/fluentvalidation.dependencyinjectionextensions.11.10.0.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/mediatr/12.2.0/mediatr.12.2.0.nupkg.sha512",
+    "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/mediatr.contracts/2.0.1/mediatr.contracts.2.0.1.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.extensions.dependencyinjection.abstractions/10.0.0/microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/microsoft.extensions.logging.abstractions/10.0.0/microsoft.extensions.logging.abstractions.10.0.0.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/sonaranalyzer.csharp/9.24.0.89429/sonaranalyzer.csharp.9.24.0.89429.nupkg.sha512",
     "/var/folders/hz/6syft_r10810scxch3wjy95r0000gn/T/cursor-sandbox-cache/1b807239bc419ab9d539ca3cde20976a/nuget/ulid/1.3.3/ulid.1.3.3.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1900",
-      "level": "Error",
-      "message": "Warning As Error: Error occurred while getting package vulnerability data: Access to the path '/Users/ezequiel/.local/share/NuGet/http-cache/670c1461c29885f9aa22c281d8b7da90845b38e4$ps:_api.nuget.org_v3_index.json/vuln_index.dat-new' is denied.",
-      "projectPath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Resources/Finance.Common.Resources.csproj",
-      "filePath": "/Users/ezequiel/Documents/Projetos/finance/finance-api/src/Common/Finance.Common.Resources/Finance.Common.Resources.csproj",
-      "targetGraphs": []
-    }
-  ]
+  "logs": []
 }

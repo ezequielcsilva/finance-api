@@ -1,3 +1,5 @@
+using Finance.Common.Application.Shared;
+
 namespace Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
 
 public interface IDashboardDataReader

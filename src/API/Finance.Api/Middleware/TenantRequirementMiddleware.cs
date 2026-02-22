@@ -15,13 +15,13 @@ internal sealed class TenantRequirementMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var endpoint = context.GetEndpoint();
+        Endpoint? endpoint = context.GetEndpoint();
 
-        if (endpoint != null && 
+        if (endpoint != null &&
             context.User.Identity?.IsAuthenticated == true &&
             !endpoint.Metadata.GetMetadata<AllowWithoutTenantAttribute>()?.AllowWithoutTenant == true)
         {
-            var tenantId = context.User.GetTenantId();
+            Guid? tenantId = context.User.GetTenantId();
 
             if (tenantId == null)
             {

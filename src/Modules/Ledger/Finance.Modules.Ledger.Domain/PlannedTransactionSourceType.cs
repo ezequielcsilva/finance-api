@@ -1,9 +1,0 @@
-namespace Finance.Modules.Ledger.Domain;
-
-public static class PlannedTransactionSourceType
-{
-    public const string Bill = "Bill";
-    public const string Manual = "Manual";
-    public const string TransferPlan = "TransferPlan";
-    public const string CardEstimate = "CardEstimate";
-}

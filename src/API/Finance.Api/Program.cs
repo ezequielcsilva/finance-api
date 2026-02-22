@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Finance.Api.Extensions;
 using Finance.Api.Middleware;
 using Finance.Common.Application;
@@ -7,17 +8,18 @@ using Finance.Common.Infrastructure.Configuration;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Analytics.Application;
 using Finance.Modules.Analytics.Infrastructure;
-using Finance.Modules.Ledger.Application;
-using Finance.Modules.Ledger.Infrastructure;
-using Finance.Modules.Tenancy.Application;
-using Finance.Modules.Tenancy.Infrastructure;
+using Finance.Modules.Ledgers.Application;
+using Finance.Modules.Ledgers.Infrastructure;
+using Finance.Modules.Tenants.Application;
+using Finance.Modules.Tenants.Infrastructure;
 using HealthChecks.UI.Client;
-using AspNetCore.HealthChecks.NpgSql;
-using AspNetCore.HealthChecks.Redis;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
+using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, config) => config.ReadFrom.Configuration(context.Configuration));
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -27,8 +29,8 @@ builder.Services.AddSwaggerDocumentation();
 
 Assembly[] moduleApplicationAssemblies =
 [
-    Finance.Modules.Tenancy.Application.AssemblyReference.Assembly,
-    Finance.Modules.Ledger.Application.AssemblyReference.Assembly,
+    Finance.Modules.Tenants.Application.AssemblyReference.Assembly,
+    Finance.Modules.Ledgers.Application.AssemblyReference.Assembly,
     Finance.Modules.Analytics.Application.AssemblyReference.Assembly
 ];
 
@@ -36,20 +38,18 @@ builder.Services.AddApplication(moduleApplicationAssemblies);
 
 string databaseConnectionString = builder.Configuration.GetConnectionStringOrThrow("Database");
 
-builder.Services.AddInfrastructure(builder.Configuration, LedgerModule.ConfigureConsumers);
+builder.Services.AddInfrastructure(builder.Configuration, LedgerModule.ConfigureConsumers, AnalyticsModule.ConfigureConsumers);
 
-var healthChecksBuilder = builder.Services.AddHealthChecks()
-    .AddNpgSql(databaseConnectionString);
-
-string? redisConnectionString = builder.Configuration.GetConnectionString("Cache");
-if (!string.IsNullOrEmpty(redisConnectionString))
+IHealthChecksBuilder hc = builder.Services.AddHealthChecks().AddNpgSql(databaseConnectionString);
+if (builder.Configuration.GetConnectionString("Cache") is string redis && redis.Length > 0)
 {
-    healthChecksBuilder.AddRedis(redisConnectionString);
+    hc.AddRedis(redis);
 }
 
-builder.Configuration.AddModuleConfiguration(["tenancy", "ledger", "analytics"]);
 
-builder.Services.AddTenancyModule(builder.Configuration);
+builder.Configuration.AddModuleConfiguration(["tenants", "ledger", "analytics"]);
+
+builder.Services.AddTenantsModule(builder.Configuration);
 
 builder.Services.AddLedgerModule(builder.Configuration);
 
@@ -61,7 +61,7 @@ builder.Services.AddLocalization();
 
 WebApplication app = builder.Build();
 
-var supportedCultures = new[] { new CultureInfo("pt-BR"), new CultureInfo("en-US") };
+CultureInfo[] supportedCultures = new[] { new CultureInfo("pt-BR"), new CultureInfo("en-US") };
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new RequestCulture("pt-BR"),
@@ -69,10 +69,13 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = supportedCultures
 });
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "IntegrationTest")
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
 
     app.ApplyMigrations();
 }
@@ -81,6 +84,8 @@ app.MapHealthChecks("health", new HealthCheckOptions
 {
     ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
 });
+
+app.UseSerilogRequestLogging();
 
 app.UseExceptionHandler();
 

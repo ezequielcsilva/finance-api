@@ -1,0 +1,12 @@
+---
+description: Contexto do projeto Finance API para IA
+alwaysApply: true
+---
+
+# Finance API — contexto
+
+- Stack: .NET 10, EF Core + Postgres, Keycloak, Docker Compose, Serilog, Seq, OpenTelemetry.
+- Arquitetura: Modular Monolith (padrão Evently). Módulos: Tenants, Ledgers, Analytics.
+- Estrutura: src/API, src/Common, src/Modules/{Tenants,Ledgers,Analytics}, src/Hosts/Finance.AppHost (Aspire), tests/{ArchitectureTests,IntegrationTests}.
+- Multi-tenant via claim tenant_id; HasQueryFilter em entidades ITenantEntity.
+- Detalhes: docs/PROJECT_CONTEXT.md e docs/REFERENCE_ARCHITECTURE.md.

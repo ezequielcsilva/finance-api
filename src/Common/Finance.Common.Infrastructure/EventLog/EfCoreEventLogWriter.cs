@@ -21,7 +21,7 @@ internal sealed class EfCoreEventLogWriter : IEventLogWriter
     {
         try
         {
-            var dataJson = entry.Data is string s
+            string dataJson = entry.Data is string s
                 ? s
                 : JsonSerializer.Serialize(entry.Data);
 

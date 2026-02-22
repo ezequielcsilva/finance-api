@@ -1,5 +1,5 @@
 using Finance.Common.Application.EventLog;
-using Finance.Common.Infrastructure.Tenancy;
+using Finance.Common.Application.Tenancy;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -20,10 +20,10 @@ internal sealed class GetRecentEvents : IEndpoint
             DateTimeOffset? sinceUtc,
             CancellationToken cancellationToken) =>
         {
-            var tenantId = currentTenant.GetRequiredTenantId();
-            var effectiveLimit = Math.Clamp(limit ?? 200, 1, 500);
+            Guid tenantId = currentTenant.GetRequiredTenantId();
+            int effectiveLimit = Math.Clamp(limit ?? 200, 1, 500);
 
-            var events = await query.GetRecentAsync(
+            IReadOnlyList<EventLogEntry> events = await query.GetRecentAsync(
                 tenantId,
                 effectiveLimit,
                 string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim(),
@@ -41,7 +41,7 @@ internal sealed class GetRecentEvents : IEndpoint
                 e.ActorUserId,
                 e.Severity,
                 e.CorrelationId,
-                Data = e.Data
+                e.Data
             }));
         })
         .WithName("GetRecentEvents")

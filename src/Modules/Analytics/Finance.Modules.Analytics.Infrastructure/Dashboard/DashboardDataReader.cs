@@ -1,30 +1,45 @@
+using Finance.Common.Application.Clock;
+using Finance.Common.Application.Shared;
 using Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
-using Microsoft.Extensions.Configuration;
-using Npgsql;
+using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Modules.Analytics.Infrastructure.Dashboard;
 
 internal sealed class DashboardDataReader : IDashboardDataReader
 {
-    private readonly string _connectionString;
+    private readonly Analytics.Infrastructure.Database.AnalyticsDbContext _dbContext;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public DashboardDataReader(IConfiguration configuration)
+    public DashboardDataReader(
+        Analytics.Infrastructure.Database.AnalyticsDbContext dbContext,
+        IDateTimeProvider dateTimeProvider)
     {
-        _connectionString = configuration.GetConnectionString("Database")
-            ?? throw new InvalidOperationException("Database connection string is required");
+        _dbContext = dbContext;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<DashboardDataDto> ReadAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
-        await using var connection = new NpgsqlConnection(_connectionString);
-        await connection.OpenAsync(cancellationToken);
+        List<LedgerBalanceDto> ledgerBalances = await _dbContext.LedgerBalanceSnapshots
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new LedgerBalanceDto(x.LedgerId, x.LedgerName, x.Balance))
+            .ToListAsync(cancellationToken);
 
-        var ledgerBalances = await GetLedgerBalancesAsync(connection, tenantId, cancellationToken);
-        var totalBalance = ledgerBalances.Sum(b => b.Balance);
-        var obligations = await GetObligationsNext30DaysAsync(connection, tenantId, cancellationToken);
-        var cardEstimate = 0m;
+        decimal totalBalance = ledgerBalances.Sum(b => b.Balance);
 
-        var projectedFreeCash = totalBalance - obligations - cardEstimate;
+        var today = DateOnly.FromDateTime(_dateTimeProvider.UtcNow);
+        DateOnly endDate = today.AddDays(30);
+
+        decimal obligations = await _dbContext.ObligationSnapshots
+            .Where(x => x.TenantId == tenantId
+                && x.PlannedDate >= today
+                && x.PlannedDate <= endDate
+                && x.Status == "Planned"
+                && x.Amount < 0)
+            .SumAsync(x => Math.Abs(x.Amount), cancellationToken);
+
+        decimal cardEstimate = 0m;
+        decimal projectedFreeCash = totalBalance - obligations - cardEstimate;
 
         return new DashboardDataDto(
             TotalBalance: totalBalance,
@@ -33,60 +48,5 @@ internal sealed class DashboardDataReader : IDashboardDataReader
             TotalCardEstimateNext30Days: cardEstimate,
             ProjectedFreeCash: projectedFreeCash,
             LedgerBalances: ledgerBalances);
-    }
-
-    private static async Task<List<LedgerBalanceDto>> GetLedgerBalancesAsync(
-        NpgsqlConnection connection,
-        Guid tenantId,
-        CancellationToken cancellationToken)
-    {
-        var results = new List<LedgerBalanceDto>();
-
-        await using var ledgerCmd = connection.CreateCommand();
-        ledgerCmd.CommandText = @"
-            SELECT l.id, l.name,
-                COALESCE(SUM(t.amount), 0) as balance
-            FROM ledger.ledgers l
-            LEFT JOIN ledger.accounts a ON a.ledger_id = l.id AND a.tenant_id = @tenantId
-            LEFT JOIN ledger.transactions t ON t.account_id = a.id AND t.tenant_id = @tenantId
-            WHERE l.tenant_id = @tenantId
-            GROUP BY l.id, l.name";
-        ledgerCmd.Parameters.AddWithValue("@tenantId", tenantId);
-
-        await using var reader = await ledgerCmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            results.Add(new LedgerBalanceDto(
-                reader.GetGuid(0),
-                reader.GetString(1),
-                reader.GetDecimal(2)));
-        }
-
-        return results;
-    }
-
-    private static async Task<decimal> GetObligationsNext30DaysAsync(
-        NpgsqlConnection connection,
-        Guid tenantId,
-        CancellationToken cancellationToken)
-    {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var endDate = today.AddDays(30);
-
-        await using var cmd = connection.CreateCommand();
-        cmd.CommandText = @"
-            SELECT COALESCE(SUM(ABS(amount)), 0)
-            FROM ledger.planned_transactions
-            WHERE tenant_id = @tenantId
-            AND planned_date >= @startDate
-            AND planned_date <= @endDate
-            AND status = 'Planned'
-            AND amount < 0";
-        cmd.Parameters.AddWithValue("@tenantId", tenantId);
-        cmd.Parameters.AddWithValue("@startDate", today);
-        cmd.Parameters.AddWithValue("@endDate", endDate);
-
-        var result = await cmd.ExecuteScalarAsync(cancellationToken);
-        return result is DBNull or null ? 0m : Convert.ToDecimal(result);
     }
 }

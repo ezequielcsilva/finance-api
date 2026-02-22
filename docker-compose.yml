@@ -13,10 +13,13 @@ services:
     depends_on:
       - finance.database
       - finance.identity
+      - finance.seq
+      - finance.jaeger
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTPS_PORTS=8081
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://finance.jaeger:4317
 
   finance.database:
     image: postgres:17
@@ -45,3 +48,21 @@ services:
       - 18080:8080
       - 9000:9000
     user: root
+
+  finance.seq:
+    image: datalust/seq:latest
+    container_name: Finance.Seq
+    ports:
+      - 5341:80
+    environment:
+      - ACCEPT_EULA=Y
+
+  finance.jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: Finance.Jaeger
+    ports:
+      - 4317:4317
+      - 4318:4318
+      - 16686:16686
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
