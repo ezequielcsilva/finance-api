@@ -81,7 +81,7 @@ src/
 
 - **Serilog:** logs em `appsettings.json`; em Development sink Seq (URL injetada pelo AppHost ou http://finance.seq:80 no docker-compose).
 - **OpenTelemetry:** tracing (ASP.NET Core, HttpClient, EF Core, Npgsql, MassTransit) e métricas; export OTLP para Jaeger quando configurado.
-- **AppHost (Aspire):** `src/Hosts/Finance.AppHost` — Postgres, PgAdmin, Seq, API com connection strings e Seq injetados automaticamente. Alternativa ao docker-compose para dev local.
+- **AppHost (Aspire):** `src/Hosts/Finance.AppHost` — Aspire 13 com Aspire.AppHost.Sdk; Postgres, PgAdmin, Seq e API com connection strings injetadas automaticamente (sem workload).
 
 ## 8. Pontos de atenção (evolução)
 

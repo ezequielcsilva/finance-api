@@ -97,6 +97,6 @@ app.UseTenantRequirement();
 
 app.MapEndpoints();
 
-app.Run();
+await app.RunAsync();
 
 public partial class Program;

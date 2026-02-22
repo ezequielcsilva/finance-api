@@ -1,6 +1,6 @@
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-// Postgres - database "Database" para que WithReference injete ConnectionStrings__Database
+// Postgres - AddDatabase("Database") faz Aspire injetar ConnectionStrings__Database
 IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("postgres")
     .WithPgAdmin()
     .AddDatabase("Database", "finance");
@@ -9,11 +9,11 @@ IResourceBuilder<PostgresDatabaseResource> postgres = builder.AddPostgres("postg
 IResourceBuilder<SeqResource> seq = builder.AddSeq("seq")
     .WithDataVolume("seq-data");
 
-// API (usa path pois AppHost pode ser buildado isoladamente)
+// API - WithReference injeta connection string e URL do Seq automaticamente
 builder.AddProject("finance-api", "../../API/Finance.Api/Finance.Api.csproj")
     .WithReference(postgres)
     .WithReference(seq)
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithEnvironment("Serilog__WriteTo__1__Args__ServerUrl", seq.GetEndpoint("http"));
 
-builder.Build().Run();
+await builder.Build().RunAsync();

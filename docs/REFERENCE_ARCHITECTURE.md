@@ -234,4 +234,4 @@ Este projeto Finance segue a referência Evently com algumas adaptações:
 - **Integration Events:** Tenants publica `TenantCreatedIntegrationEvent`; Ledgers publica `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent` etc. Handlers em `IDomainEventHandler<>` e `IIntegrationEventHandler<>` com idempotência.
 - **Migrations:** Tenants, Ledgers, Analytics e Common com migrations versionadas; `ApplyMigrations()` em Development/IntegrationTest.
 - **Testes:** `tests/Finance.ArchitectureTests` (NetArchTest), `tests/Finance.IntegrationTests` (WebApplicationFactory + Testcontainers).
-- **AppHost:** Aspire em `src/Hosts/Finance.AppHost` com Postgres, PgAdmin, Seq e API.
+- **AppHost:** .NET Aspire 13 com Aspire.AppHost.Sdk em `src/Hosts/Finance.AppHost` (Postgres, PgAdmin, Seq, API).
