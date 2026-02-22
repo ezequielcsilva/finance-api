@@ -75,22 +75,16 @@ O realm `finance` é importado automaticamente ao subir o Keycloak via `--import
   - Username: `admin`
   - Password: `admin`
 
-### Usuários de teste
+### Usuário de dev (export)
 
-1. **admin** (platform-admin)
-   - Username: `admin`
-   - Password: `admin123`
-   - Role: `platform-admin`
+Apenas **um** usuário vem no export do realm (dono da plataforma):
 
-2. **tenant-admin** (tenant-admin)
-   - Username: `tenant-admin`
-   - Password: `tenant-admin123`
-   - Role: `tenant-admin`
+- **admin** (platform-admin)
+  - Username: `admin`
+  - Password: `admin123`
+  - Role: `platform-admin`
 
-3. **tenant-user** (tenant-user)
-   - Username: `tenant-user`
-   - Password: `tenant-user123`
-   - Role: `tenant-user`
+Para testar roles `tenant-admin` e `tenant-user`, crie usuários manualmente no Admin Console e atribua as realm roles correspondentes.
 
 ### Obter token (Password Grant - apenas em dev)
 
@@ -104,7 +98,7 @@ curl -X POST "http://localhost:18080/realms/finance/protocol/openid-connect/toke
   -d "username=admin" \
   -d "password=admin123"
 
-# Token para tenant-admin
+# Token para tenant-admin (crie o usuário no Keycloak antes)
 curl -X POST "http://localhost:18080/realms/finance/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "client_id=finance-api" \
@@ -113,6 +107,8 @@ curl -X POST "http://localhost:18080/realms/finance/protocol/openid-connect/toke
   -d "username=tenant-admin" \
   -d "password=tenant-admin123"
 ```
+
+**Nota**: O client `finance-web` tem um audience mapper que adiciona `finance-api` ao token. Quando o Angular usar OIDC Authorization Code + PKCE com `finance-web`, o token incluirá a audience correta para a API.
 
 O token retornado terá o formato:
 ```json
@@ -136,11 +132,23 @@ curl -X GET "http://localhost:5000/debug/token" \
 
 Retorna: `user.Identity.Name`, `iss`, `aud`, `azp`, `sub`, roles extraídas e claims brutas (`realm_access`, `resource_access`).
 
-**Importante**: Para usar os endpoints que requerem tenant, você precisa:
-1. Criar um tenant primeiro (POST /tenants - requer role platform-admin)
-2. Criar uma membership vinculando o user ao tenant (POST /memberships)
-3. Atualizar o atributo `tenant_id` do usuário no Keycloak (via admin console ou API)
-4. Obter um novo token (o claim `tenant_id` virá no token)
+### Fluxo após login (bootstrap + X-Tenant-Id)
+
+1. Obtenha o token (password grant ou, no futuro, OIDC via Angular).
+2. Chame `POST /me/bootstrap` (idempotente) para criar tenant/membership/subscription no primeiro login:
+   ```bash
+   curl -X POST "http://localhost:5000/me/bootstrap" \
+     -H "Authorization: Bearer $TOKEN"
+   ```
+   Retorna `tenantId`, `plan` e `featureFlags`.
+3. Passe o header `X-Tenant-Id` em todas as requisições subsequentes:
+   ```bash
+   curl -X GET "http://localhost:5000/dashboard/summary" \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "X-Tenant-Id: $TENANT_ID"
+   ```
+
+**Importante**: Para usuários comuns (não platform-admin), use `POST /me/bootstrap` no primeiro login. Para platform-admin, use `POST /tenants` para criar tenants e `POST /memberships` para vincular usuários. O tenant é passado via header `X-Tenant-Id`, não via claim.
 
 ## Endpoints
 
@@ -172,11 +180,22 @@ Response:
 }
 ```
 
-### 2. Criar Membership
+### 2. Bootstrap (primeiro login)
+
+**POST** `/me/bootstrap`
+
+Idempotente. Cria UserProfile, Tenant default, Membership (owner) e Subscription (Free) se o usuário não tiver tenant. Retorna `tenantId`, `plan`, `featureFlags`. Chame após o login; depois envie `X-Tenant-Id` nas requisições.
+
+```bash
+curl -X POST "http://localhost:5000/me/bootstrap" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### 3. Criar Membership
 
 **POST** `/memberships`
 
-Vincula um usuário (sub) a um tenant. Idempotente. O tenant_id é obtido do token.
+Vincula um usuário (sub) ao tenant atual. Requer header `X-Tenant-Id` e role `tenant-admin` ou `platform-admin`.
 
 ```bash
 curl -X POST "http://localhost:5000/memberships" \
@@ -188,13 +207,11 @@ curl -X POST "http://localhost:5000/memberships" \
   }'
 ```
 
-**Nota**: Após criar a membership, você precisa atualizar o atributo `tenant_id` do usuário no Keycloak para que o claim apareça no token.
-
-### 3. Criar Ledger
+### 4. Criar Ledger
 
 **POST** `/ledgers`
 
-Requires: tenant_id no token (obtido automaticamente do token)
+Requires: header `X-Tenant-Id`
 
 ```bash
 curl -X POST "http://localhost:5000/ledgers" \
@@ -210,7 +227,7 @@ Tipos:
 - `0` = PJ
 - `1` = PF
 
-### 4. Criar Account
+### 5. Criar Account
 
 **POST** `/accounts`
 
@@ -227,7 +244,7 @@ curl -X POST "http://localhost:5000/accounts" \
   }'
 ```
 
-### 5. Categorias
+### 6. Categorias
 
 As categorias são **por tenant**. No primeiro `GET /categories`, o sistema faz um **seed lazy** das categorias default (boas práticas de educação financeira). Você pode criar categorias custom e editar/arquivar apenas as que não são de sistema.
 
@@ -283,7 +300,7 @@ curl -X PATCH "http://localhost:5000/categories/guid-da-categoria" \
   }'
 ```
 
-### 6. Criar Transaction
+### 7. Criar Transaction
 
 **POST** `/transactions`
 
@@ -302,7 +319,7 @@ curl -X POST "http://localhost:5000/transactions" \
   }'
 ```
 
-### 7. Reclassificar Transaction
+### 8. Reclassificar Transaction
 
 **PUT** `/transactions/{id}/category`
 
@@ -319,7 +336,7 @@ curl -X PUT "http://localhost:5000/transactions/guid-da-transacao/category" \
 
 Para remover a categoria: `"categoryId": null`.
 
-### 8. Criar Transfer PJ -> PF
+### 9. Criar Transfer PJ -> PF
 
 **POST** `/transfers/pj-to-pf`
 
@@ -355,11 +372,22 @@ Response:
 }
 ```
 
-### 9. Dashboard Summary
+### 10. Dashboard Admin (PlatformAdmin)
+
+**GET** `/dashboard/admin`
+
+Requer role `platform-admin`. Não requer tenant. Demonstra RBAC.
+
+```bash
+curl -X GET "http://localhost:5000/dashboard/admin" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### 11. Dashboard Summary (tenant)
 
 **GET** `/dashboard/summary`
 
-Requires: tenant_id no token (obtido automaticamente do token)
+Requires: header `X-Tenant-Id`
 
 ```bash
 curl -X GET "http://localhost:5000/dashboard/summary" \
@@ -376,10 +404,10 @@ Response (placeholder):
 
 ## Multi-tenancy
 
-- **TenantId obrigatório**: Todas as entidades (exceto `Tenant`) têm `TenantId` obrigatório
-- **Isolamento**: `HasQueryFilter` em entidades `ITenantEntity`; `SaveChangesAsync` seta `TenantId` em inserts
-- **Middleware**: Endpoints que requerem tenant retornam 403 se não houver `tenant_id` no token
-- **Exceção**: `POST /tenants` não requer tenant_id (bootstrap)
+- **Header X-Tenant-Id**: O cliente (Angular) envia o tenant no header. Resolvido via `TenantContextMiddleware` (valida membership; platform-admin pode acessar qualquer tenant).
+- **TenantId obrigatório**: Todas as entidades (exceto `Tenant`) têm `TenantId` obrigatório.
+- **Isolamento**: `HasQueryFilter` em entidades `ITenantEntity`; `SaveChangesAsync` seta `TenantId` em inserts.
+- **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin` e `GET /debug/token` usam `AllowWithoutTenant`.
 
 ## Migrations
 

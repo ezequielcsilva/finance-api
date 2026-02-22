@@ -78,6 +78,33 @@
         "clientRole": false,
         "containerId": "c49566ab-d506-4134-8107-6fccfc32dee2",
         "attributes": {}
+      },
+      {
+        "id": "a1b2c3d4-1111-2222-3333-444455556666",
+        "name": "platform-admin",
+        "description": "Platform administrator - full access",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c49566ab-d506-4134-8107-6fccfc32dee2",
+        "attributes": {}
+      },
+      {
+        "id": "a1b2c3d4-2222-3333-4444-555566667777",
+        "name": "tenant-admin",
+        "description": "Tenant administrator",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c49566ab-d506-4134-8107-6fccfc32dee2",
+        "attributes": {}
+      },
+      {
+        "id": "a1b2c3d4-3333-4444-5555-666677778888",
+        "name": "tenant-user",
+        "description": "Tenant user",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c49566ab-d506-4134-8107-6fccfc32dee2",
+        "attributes": {}
       }
     ],
     "client": {
@@ -436,6 +463,29 @@
   "webAuthnPolicyPasswordlessAcceptableAaguids": [],
   "webAuthnPolicyPasswordlessExtraOrigins": [],
   "users": [
+    {
+      "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+      "username": "admin",
+      "email": "admin@finance.local",
+      "emailVerified": true,
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "enabled": true,
+      "totp": false,
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["platform-admin", "default-roles-finance"],
+      "clientRoles": {},
+      "notBefore": 0,
+      "groups": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ]
+    },
     {
       "id": "e6fc0a9a-c466-43b7-93df-ff40eb3c0540",
       "username": "service-account-finance-api",
@@ -821,6 +871,20 @@
         "phone",
         "offline_access",
         "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "id": "c1d2e3f4-5555-6666-7777-888899990000",
+          "name": "audience finance-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "finance-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
       ]
     },
     {
