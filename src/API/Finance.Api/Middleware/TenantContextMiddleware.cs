@@ -34,7 +34,7 @@ internal sealed class TenantContextMiddleware
 
         if (allowWithoutTenant)
         {
-            if (context.Request.Headers.TryGetValue(TenantIdHeaderName, out var value) &&
+            if (context.Request.Headers.TryGetValue(TenantIdHeaderName, out Microsoft.Extensions.Primitives.StringValues value) &&
                 Guid.TryParse(value, out Guid parsedTenantId))
             {
                 scopedTenantContext.Set(parsedTenantId);
@@ -50,7 +50,7 @@ internal sealed class TenantContextMiddleware
             return;
         }
 
-        if (!context.Request.Headers.TryGetValue(TenantIdHeaderName, out var tenantIdHeader) ||
+        if (!context.Request.Headers.TryGetValue(TenantIdHeaderName, out Microsoft.Extensions.Primitives.StringValues tenantIdHeader) ||
             !Guid.TryParse(tenantIdHeader, out Guid tenantId))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;

@@ -27,6 +27,17 @@ internal sealed class MembershipRepository : IMembershipRepository
             .AnyAsync(m => m.TenantId == tenantId && m.UserId == userId, cancellationToken);
     }
 
+    public async Task<Guid?> GetFirstTenantIdForUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        Membership? first = await _dbContext.Memberships
+            .IgnoreQueryFilters()
+            .Where(m => m.UserId == userId)
+            .OrderBy(m => m.CreatedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return first?.TenantId;
+    }
+
     public async Task AddAsync(Membership membership, CancellationToken cancellationToken = default)
     {
         await _dbContext.Memberships.AddAsync(membership, cancellationToken);

@@ -38,7 +38,7 @@ internal sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
         return Task.FromResult(principal);
     }
 
-    private static void AddRealmRoles(ClaimsPrincipal principal, ClaimsIdentity identity, HashSet<string> collectedRoles)
+    private static void AddRealmRoles(ClaimsIdentity identity, HashSet<string> collectedRoles)
     {
         Claim? realmAccessClaim = identity.FindFirst("realm_access");
         if (realmAccessClaim?.Value == null)
@@ -49,9 +49,9 @@ internal sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(realmAccessClaim.Value);
-            if (doc.RootElement.TryGetProperty("roles", out var rolesElement))
+            if (doc.RootElement.TryGetProperty("roles", out System.Text.Json.JsonElement rolesElement))
             {
-                foreach (var role in rolesElement.EnumerateArray())
+                foreach (System.Text.Json.JsonElement role in rolesElement.EnumerateArray())
                 {
                     string? roleValue = role.GetString();
                     if (roleValue is { Length: > 0 })
@@ -77,7 +77,7 @@ internal sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
 
         try
         {
-            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(resourceAccessClaim.Value);
+            using var doc = System.Text.Json.JsonDocument.Parse(resourceAccessClaim.Value);
             foreach (System.Text.Json.JsonProperty clientProp in doc.RootElement.EnumerateObject())
             {
                 if (clientProp.Value.TryGetProperty("roles", out System.Text.Json.JsonElement rolesElement))

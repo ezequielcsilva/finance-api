@@ -32,7 +32,7 @@ internal sealed class DebugToken : IEndpoint
                 }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
-            var user = context.User;
+            ClaimsPrincipal user = context.User;
             var roles = user.Claims
                 .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles")
                 .Select(c => c.Value)

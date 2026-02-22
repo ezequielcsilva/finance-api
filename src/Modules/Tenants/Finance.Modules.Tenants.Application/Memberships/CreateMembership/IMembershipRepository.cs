@@ -8,5 +8,7 @@ public interface IMembershipRepository
 
     Task<bool> ExistsInTenantAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default);
 
+    Task<Guid?> GetFirstTenantIdForUserAsync(Guid userId, CancellationToken cancellationToken = default);
+
     Task AddAsync(Membership membership, CancellationToken cancellationToken = default);
 }

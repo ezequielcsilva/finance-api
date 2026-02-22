@@ -1,10 +1,16 @@
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Tenants.Application.Abstractions.Data;
+using Finance.Modules.Tenants.Application.Me;
 using Finance.Modules.Tenants.Application.Memberships.CreateMembership;
+using Finance.Modules.Tenants.Application.Subscriptions;
 using Finance.Modules.Tenants.Application.Tenants.CreateTenant;
+using Finance.Modules.Tenants.Application.UserProfiles;
 using Finance.Modules.Tenants.Infrastructure.Database;
+using Finance.Modules.Tenants.Infrastructure.Me;
 using Finance.Modules.Tenants.Infrastructure.Memberships;
+using Finance.Modules.Tenants.Infrastructure.Subscriptions;
 using Finance.Modules.Tenants.Infrastructure.Tenants;
+using Finance.Modules.Tenants.Infrastructure.UserProfiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
@@ -39,5 +45,8 @@ public static class TenantsModule
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<IBootstrapService, BootstrapService>();
     }
 }

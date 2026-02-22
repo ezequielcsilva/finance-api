@@ -4,7 +4,9 @@ using Finance.Common.Application.Tenancy;
 using Finance.Modules.Tenants.Application.Abstractions.Data;
 using Finance.Modules.Tenants.Domain;
 using Finance.Modules.Tenants.Infrastructure.Memberships;
+using Finance.Modules.Tenants.Infrastructure.Subscriptions;
 using Finance.Modules.Tenants.Infrastructure.Tenants;
+using Finance.Modules.Tenants.Infrastructure.UserProfiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -24,14 +26,21 @@ public sealed class TenancyDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Membership> Memberships { get; set; }
 
+    internal DbSet<UserProfile> UserProfiles { get; set; }
+
+    internal DbSet<Subscription> Subscriptions { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schemas.Tenancy);
 
         modelBuilder.ApplyConfiguration(new TenantConfiguration());
         modelBuilder.ApplyConfiguration(new MembershipConfiguration());
+        modelBuilder.ApplyConfiguration(new UserProfileConfiguration());
+        modelBuilder.ApplyConfiguration(new SubscriptionConfiguration());
 
         modelBuilder.Entity<Membership>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
+        modelBuilder.Entity<Subscription>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
