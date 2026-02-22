@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Finance.Modules.Tenants.Infrastructure.Database.Migrations
-{
-    /// <inheritdoc />
-    public partial class AddUserProfileAndSubscription : Migration
+namespace Finance.Modules.Tenants.Infrastructure.Database.Migrations;
+
+/// <inheritdoc />
+public partial class AddUserProfileAndSubscription : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -69,4 +69,3 @@ namespace Finance.Modules.Tenants.Infrastructure.Database.Migrations
                 schema: "tenancy");
         }
     }
-}

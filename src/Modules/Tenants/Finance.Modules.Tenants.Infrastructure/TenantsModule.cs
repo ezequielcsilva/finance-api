@@ -1,3 +1,4 @@
+using Finance.Common.Application.Features;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Tenants.Application.Abstractions.Data;
 using Finance.Modules.Tenants.Application.Me;
@@ -6,6 +7,7 @@ using Finance.Modules.Tenants.Application.Subscriptions;
 using Finance.Modules.Tenants.Application.Tenants.CreateTenant;
 using Finance.Modules.Tenants.Application.UserProfiles;
 using Finance.Modules.Tenants.Infrastructure.Database;
+using Finance.Modules.Tenants.Infrastructure.Features;
 using Finance.Modules.Tenants.Infrastructure.Me;
 using Finance.Modules.Tenants.Infrastructure.Memberships;
 using Finance.Modules.Tenants.Infrastructure.Subscriptions;
@@ -48,5 +50,6 @@ public static class TenantsModule
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IBootstrapService, BootstrapService>();
+        services.AddScoped<IFeatureChecker, FeatureChecker>();
     }
 }

@@ -1,3 +1,4 @@
+using Finance.Common.Application.Features;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
@@ -14,8 +15,18 @@ internal sealed class PostAdviceGenerate : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("advice/generate", async (ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("advice/generate", async (IFeatureChecker featureChecker, ISender sender, CancellationToken cancellationToken) =>
         {
+            if (!await featureChecker.IsAllowedAsync(FeatureNames.Advice, cancellationToken))
+            {
+                return Results.Json(new
+                {
+                    Title = "Feature not available",
+                    Status = StatusCodes.Status403Forbidden,
+                    Detail = featureChecker.GetDeniedMessage(FeatureNames.Advice)
+                }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
             Result<GenerateAdviceResponse> result = await sender.Send(new GenerateAdviceCommand(), cancellationToken);
 
             return result.Match(
@@ -27,6 +38,7 @@ internal sealed class PostAdviceGenerate : IEndpoint
         .WithDescription("Triggers AI advice generation for the tenant. Returns 202 Accepted. Advice is processed in background.")
         .Produces<GenerateAdviceResponse>(StatusCodes.Status202Accepted)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
