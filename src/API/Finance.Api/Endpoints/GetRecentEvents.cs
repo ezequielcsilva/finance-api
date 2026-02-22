@@ -1,5 +1,6 @@
 using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -50,7 +51,7 @@ internal sealed class GetRecentEvents : IEndpoint
         .Produces<object>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags("Events");
     }
 }

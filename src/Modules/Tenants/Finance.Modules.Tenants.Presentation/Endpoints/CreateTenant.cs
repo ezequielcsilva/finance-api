@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Tenants.Application.Tenants.CreateTenant;
@@ -29,7 +30,7 @@ internal sealed class CreateTenant : IEndpoint
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
-        .RequireAuthorization(policy => policy.RequireRole("platform-admin"))
+        .RequireAuthorization(AuthorizationPolicies.PlatformAdmin)
         .WithMetadata(new AllowWithoutTenantAttribute { AllowWithoutTenant = true })
         .WithTags(Tags.Tenants);
     }

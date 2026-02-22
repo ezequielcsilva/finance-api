@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Finance.Common.Infrastructure.Authentication;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -70,7 +71,7 @@ internal sealed class DebugToken : IEndpoint
         .Produces<object>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status404NotFound)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithMetadata(new AllowWithoutTenantAttribute { AllowWithoutTenant = true })
         .WithTags("Debug");
     }

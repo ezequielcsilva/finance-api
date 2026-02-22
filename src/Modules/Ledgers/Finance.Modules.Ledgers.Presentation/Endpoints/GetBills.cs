@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Bills.GetBills;
@@ -28,7 +29,7 @@ internal sealed class GetBills : IEndpoint
         .WithDescription("Returns all bills for the tenant, optionally filtered by ledger.")
         .Produces<IReadOnlyList<BillResponse>>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

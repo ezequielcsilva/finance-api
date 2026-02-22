@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Tenants.Application.Memberships.CreateMembership;
@@ -31,7 +32,7 @@ internal sealed class CreateMembership : IEndpoint
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantAdmin)
         .WithTags(Tags.Tenants);
     }
 

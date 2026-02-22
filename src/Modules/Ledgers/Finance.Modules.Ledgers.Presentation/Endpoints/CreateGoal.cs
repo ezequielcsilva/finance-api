@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Goals.CreateGoal;
@@ -35,7 +36,7 @@ internal sealed class CreateGoal : IEndpoint
         .Produces<object>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 

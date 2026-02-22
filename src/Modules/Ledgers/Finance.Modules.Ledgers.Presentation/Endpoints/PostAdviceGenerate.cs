@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.FinancialInsights.GenerateAdvice;
@@ -26,7 +27,7 @@ internal sealed class PostAdviceGenerate : IEndpoint
         .WithDescription("Triggers AI advice generation for the tenant. Returns 202 Accepted. Advice is processed in background.")
         .Produces<GenerateAdviceResponse>(StatusCodes.Status202Accepted)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
@@ -29,7 +30,7 @@ internal sealed class GeneratePlannedTransactionsMonth : IEndpoint
         .Produces<GenerateMonthResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

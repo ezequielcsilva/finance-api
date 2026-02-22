@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Goals.GetGoals;
@@ -26,7 +27,7 @@ internal sealed class GetGoals : IEndpoint
         .WithDescription("Returns all goals for the tenant.")
         .Produces<GetGoalsResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

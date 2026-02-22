@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Finance.Common.Application\Finance.Common.Application.csproj" />
+    <ProjectReference Include="..\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
     <ProjectReference Include="..\Finance.Common.Resources\Finance.Common.Resources.csproj" />
   </ItemGroup>
 

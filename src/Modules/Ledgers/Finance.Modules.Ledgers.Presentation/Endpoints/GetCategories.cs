@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Categories.GetCategories;
@@ -28,7 +29,7 @@ internal sealed class GetCategories : IEndpoint
         .WithDescription("Returns system and custom categories. Use Accept-Language for localization (pt-BR, en-US). The includeArchived parameter includes archived categories.")
         .Produces<IReadOnlyList<CategoryResponse>>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

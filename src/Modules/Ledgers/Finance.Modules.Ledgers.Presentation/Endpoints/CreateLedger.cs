@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
@@ -31,7 +32,7 @@ internal sealed class CreateLedger : IEndpoint
         .Produces<object>(StatusCodes.Status200OK, contentType: "application/json")
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 

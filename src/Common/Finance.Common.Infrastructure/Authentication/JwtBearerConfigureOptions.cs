@@ -12,6 +12,7 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
     public void Configure(JwtBearerOptions options)
     {
         configuration.GetSection(ConfigurationSectionName).Bind(options);
+        options.TokenValidationParameters.RoleClaimType = KeycloakRoleClaimsTransformation.RoleClaimType;
     }
 
     public void Configure(string? name, JwtBearerOptions options)

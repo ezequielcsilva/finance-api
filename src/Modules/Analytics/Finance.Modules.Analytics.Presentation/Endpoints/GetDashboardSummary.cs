@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary;
@@ -29,7 +30,7 @@ internal sealed class GetDashboardSummary : IEndpoint
         .WithDescription("Returns aggregated tenant indicators: balance, income/expense totals, etc.")
         .Produces<DashboardSummaryResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Analytics);
     }
 }

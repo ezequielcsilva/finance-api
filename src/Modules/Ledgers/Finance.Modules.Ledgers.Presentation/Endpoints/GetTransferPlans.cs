@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.TransferPlans.GetTransferPlans;
@@ -28,7 +29,7 @@ internal sealed class GetTransferPlans : IEndpoint
         .WithDescription("Returns all transfer plans for the tenant.")
         .Produces<IReadOnlyList<TransferPlanResponse>>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }

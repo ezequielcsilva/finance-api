@@ -1,3 +1,4 @@
+using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.FinancialInsights.GetAlerts;
@@ -26,7 +27,7 @@ internal sealed class GetAlerts : IEndpoint
         .WithDescription("Returns deterministic financial alerts for the current tenant.")
         .Produces<GetAlertsResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization()
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);
     }
 }
