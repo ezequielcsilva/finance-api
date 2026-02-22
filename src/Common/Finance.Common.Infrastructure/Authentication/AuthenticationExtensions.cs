@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Common.Infrastructure.Authentication;
@@ -8,7 +9,8 @@ internal static class AuthenticationExtensions
     {
         services.AddAuthorization();
 
-        services.AddAuthentication().AddJwtBearer();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
 
         services.AddHttpContextAccessor();
 

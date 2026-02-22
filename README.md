@@ -123,6 +123,19 @@ O token retornado terá o formato:
 }
 ```
 
+### Debug token (Development)
+
+Para diagnosticar 401 ou claims, use o endpoint `GET /debug/token` (disponível apenas em Development/IntegrationTest):
+
+```bash
+TOKEN="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."  # cole o access_token do Keycloak
+
+curl -X GET "http://localhost:5000/debug/token" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Retorna: `user.Identity.Name`, `iss`, `aud`, `azp`, `sub`, roles extraídas e claims brutas (`realm_access`, `resource_access`).
+
 **Importante**: Para usar os endpoints que requerem tenant, você precisa:
 1. Criar um tenant primeiro (POST /tenants - requer role platform-admin)
 2. Criar uma membership vinculando o user ao tenant (POST /memberships)
