@@ -5,7 +5,9 @@ using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Localization;
+using Finance.Common.Application.Auth;
 using Finance.Common.Infrastructure.Authentication;
+using Finance.Common.Infrastructure.Auth;
 using Finance.Common.Infrastructure.Caching;
 using Finance.Common.Infrastructure.Idempotency;
 using Finance.Common.Infrastructure.Data;
@@ -40,6 +42,8 @@ public static class InfrastructureConfiguration
         params Action<IBusRegistrationConfigurator>[] configureConsumers)
     {
         services.AddAuthenticationInternal();
+        services.AddHttpClient();
+        services.TryAddScoped<IOAuthTokenExchangeService, KeycloakTokenExchangeService>();
 
         string databaseConnectionString = configuration.GetConnectionString("Database")
             ?? throw new InvalidOperationException("Database connection string is required");
