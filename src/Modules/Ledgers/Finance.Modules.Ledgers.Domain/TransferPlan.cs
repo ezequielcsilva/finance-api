@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.TransferPlans;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -77,5 +78,42 @@ public sealed class TransferPlan : Entity, ITenantEntity
             fixedAmount,
             transferKind,
             isEnabled);
+    }
+
+    public void Update(
+        int? dayOfMonth = null,
+        string? amountType = null,
+        decimal? fixedAmount = null,
+        bool? isEnabled = null)
+    {
+        if (dayOfMonth.HasValue)
+        {
+            DayOfMonth = dayOfMonth.Value;
+        }
+
+        if (amountType is not null)
+        {
+            AmountType = amountType;
+        }
+
+        if (fixedAmount.HasValue)
+        {
+            FixedAmount = fixedAmount.Value;
+        }
+
+        if (isEnabled.HasValue)
+        {
+            IsEnabled = isEnabled.Value;
+        }
+    }
+
+    public void RaiseUpdated(Guid initiatorUserId)
+    {
+        Raise(new TransferPlanUpdatedDomainEvent(this, initiatorUserId));
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new TransferPlanDeletedDomainEvent(this, initiatorUserId));
     }
 }

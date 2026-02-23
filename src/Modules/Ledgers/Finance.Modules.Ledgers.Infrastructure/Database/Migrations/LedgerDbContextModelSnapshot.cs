@@ -429,6 +429,43 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                     b.ToTable("category_budgets", "ledger");
                 });
 
+            modelBuilder.Entity("Finance.Modules.Ledgers.Domain.CostCenters.CostCenter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cost_centers");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cost_centers_tenant_id_code");
+
+                    b.ToTable("cost_centers", "ledger");
+                });
+
             modelBuilder.Entity("Finance.Modules.Ledgers.Domain.Goal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -586,6 +623,55 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                     b.ToTable("ledgers", "ledger");
                 });
 
+            modelBuilder.Entity("Finance.Modules.Ledgers.Domain.LedgerPeriods.LedgerPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ledger_id");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ledger_periods");
+
+                    b.HasIndex("TenantId", "LedgerId", "Year", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_periods_tenant_id_ledger_id_year_month");
+
+                    b.ToTable("ledger_periods", "ledger");
+                });
+
             modelBuilder.Entity("Finance.Modules.Ledgers.Domain.PlannedTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -644,6 +730,63 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_planned_transactions_tenant_id_source_type_source_id_planne");
 
                     b.ToTable("planned_transactions", "ledger");
+                });
+
+            modelBuilder.Entity("Finance.Modules.Ledgers.Domain.Reconciliation.ReconciliationDiscrepancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime>("DetectedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detected_at_utc");
+
+                    b.Property<int>("DiscrepancyType")
+                        .HasColumnType("integer")
+                        .HasColumnName("discrepancy_type");
+
+                    b.Property<DateOnly>("OccurredDate")
+                        .HasColumnType("date")
+                        .HasColumnName("occurred_date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TransactionIdsJson")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("transaction_ids_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reconciliation_discrepancies");
+
+                    b.HasIndex("TenantId", "AccountId", "DetectedAtUtc")
+                        .HasDatabaseName("ix_reconciliation_discrepancies_tenant_id_account_id_detected_");
+
+                    b.ToTable("reconciliation_discrepancies", "ledger");
                 });
 
             modelBuilder.Entity("Finance.Modules.Ledgers.Domain.TenantAiAdviceSettings", b =>
@@ -711,6 +854,10 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("CostCenterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_center_id");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -728,6 +875,11 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                     b.Property<Guid?>("ReversalOfTransactionId")
                         .HasColumnType("uuid")
                         .HasColumnName("reversal_of_transaction_id");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tags");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -747,6 +899,9 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_transactions_category_id");
+
+                    b.HasIndex("CostCenterId")
+                        .HasDatabaseName("ix_transactions_cost_center_id");
 
                     b.ToTable("transactions", "ledger");
                 });
@@ -851,6 +1006,12 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_transactions_categories_category_id");
+
+                    b.HasOne("Finance.Modules.Ledgers.Domain.CostCenters.CostCenter", null)
+                        .WithMany()
+                        .HasForeignKey("CostCenterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_transactions_cost_centers_cost_center_id");
                 });
 #pragma warning restore 612, 618
         }

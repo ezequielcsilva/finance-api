@@ -17,6 +17,7 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
     private readonly ILedgerRepository _ledgerRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly ICurrentUser _currentUser;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public CreateBillHandler(
@@ -25,6 +26,7 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
         ILedgerRepository ledgerRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
+        ICurrentUser currentUser,
         IServiceScopeFactory scopeFactory)
     {
         _billRepository = billRepository;
@@ -32,6 +34,7 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
         _ledgerRepository = ledgerRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _currentUser = currentUser;
         _scopeFactory = scopeFactory;
     }
 
@@ -70,7 +73,8 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
             request.Frequency,
             request.Category,
             request.IsEssential,
-            request.PaymentAccountId);
+            request.PaymentAccountId,
+            _currentUser.UserId);
 
         await _billRepository.AddAsync(bill, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

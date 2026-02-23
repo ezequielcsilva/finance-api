@@ -12,3 +12,11 @@ public abstract record DomainEvent : IDomainEvent
 
     public DateTime OccurredOnUtc { get; }
 }
+
+/// <summary>
+/// Marca domain events que possuem identificador do usuário que iniciou a operação. Pode ser nulo em eventos disparados por jobs ou importação.
+/// </summary>
+public interface IInitiatorDomainEvent
+{
+    Guid? InitiatorUserId { get; }
+}

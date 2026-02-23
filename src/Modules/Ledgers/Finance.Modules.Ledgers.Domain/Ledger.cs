@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -30,5 +31,25 @@ public sealed class Ledger : Entity, ITenantEntity
     public static Ledger Create(Guid tenantId, LedgerType type, string name)
     {
         return new Ledger(Guid.NewGuid(), tenantId, type, name);
+    }
+
+    public void UpdateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("Ledger name is required", nameof(name));
+        }
+
+        Name = name.Trim();
+    }
+
+    public void RaiseUpdated(Guid initiatorUserId)
+    {
+        Raise(new LedgerUpdatedDomainEvent(this, initiatorUserId));
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new LedgerDeletedDomainEvent(this, initiatorUserId));
     }
 }

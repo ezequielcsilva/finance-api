@@ -65,7 +65,8 @@ public sealed class Bill : Entity, ITenantEntity
         BillFrequency frequency,
         string category,
         bool isEssential,
-        Guid paymentAccountId)
+        Guid paymentAccountId,
+        Guid? initiatorUserId = null)
     {
         var bill = new Bill(
             Guid.NewGuid(),
@@ -79,8 +80,63 @@ public sealed class Bill : Entity, ITenantEntity
             isEssential,
             paymentAccountId);
 
-        bill.Raise(new BillCreatedDomainEvent(bill));
+        bill.Raise(new BillCreatedDomainEvent(bill, initiatorUserId));
 
         return bill;
+    }
+
+    public void RaiseUpdated(Guid initiatorUserId)
+    {
+        Raise(new BillUpdatedDomainEvent(this, initiatorUserId));
+    }
+
+    public void Update(
+        string? name = null,
+        decimal? amount = null,
+        int? dueDay = null,
+        BillFrequency? frequency = null,
+        string? category = null,
+        bool? isEssential = null,
+        Guid? paymentAccountId = null)
+    {
+        if (name is not null)
+        {
+            Name = name;
+        }
+
+        if (amount.HasValue)
+        {
+            Amount = amount.Value;
+        }
+
+        if (dueDay.HasValue)
+        {
+            DueDay = dueDay.Value;
+        }
+
+        if (frequency.HasValue)
+        {
+            Frequency = frequency.Value;
+        }
+
+        if (category is not null)
+        {
+            Category = category;
+        }
+
+        if (isEssential.HasValue)
+        {
+            IsEssential = isEssential.Value;
+        }
+
+        if (paymentAccountId.HasValue)
+        {
+            PaymentAccountId = paymentAccountId.Value;
+        }
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new BillDeletedDomainEvent(this, initiatorUserId));
     }
 }

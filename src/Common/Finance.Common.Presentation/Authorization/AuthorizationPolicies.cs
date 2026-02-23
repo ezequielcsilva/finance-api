@@ -1,7 +1,10 @@
+using Finance.Common.Application.Authorization;
+
 namespace Finance.Common.Presentation.Authorization;
 
 /// <summary>
 /// Named authorization policies and role constants.
+/// Para RBAC fino, use as constantes de <see cref="Permissions"/> como policy name.
 /// </summary>
 public static class AuthorizationPolicies
 {

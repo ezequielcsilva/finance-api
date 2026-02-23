@@ -1,4 +1,5 @@
 using Finance.Common.Application.Caching;
+using Finance.Common.Application.Idempotency;
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
@@ -6,6 +7,7 @@ using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Localization;
 using Finance.Common.Infrastructure.Authentication;
 using Finance.Common.Infrastructure.Caching;
+using Finance.Common.Infrastructure.Idempotency;
 using Finance.Common.Infrastructure.Data;
 using Finance.Common.Infrastructure.Database;
 using Finance.Common.Infrastructure.EventBus;
@@ -69,6 +71,7 @@ public static class InfrastructureConfiguration
         }
 
         services.TryAddSingleton<ICacheService, CacheService>();
+        services.TryAddSingleton<IIdempotencyService, IdempotencyService>();
         services.TryAddSingleton<IEventBus, Finance.Common.Infrastructure.EventBus.EventBus>();
 
         string? rabbitMqConnectionString = configuration.GetConnectionString("RabbitMQ");
@@ -147,6 +150,8 @@ public static class InfrastructureConfiguration
             .WithMetrics(metrics =>
             {
                 metrics
+                    .AddMeter("Finance.Operacional")
+                    .AddMeter("Finance.FinancialInsights")
                     .AddAspNetCoreInstrumentation()
                     .AddRuntimeInstrumentation();
                 if (!string.IsNullOrEmpty(otlpEndpoint))

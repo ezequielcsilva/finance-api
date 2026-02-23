@@ -5,15 +5,21 @@ using Finance.Common.Infrastructure.Outbox;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.CostCenters;
 using Finance.Modules.Ledgers.Infrastructure.Accounts;
 using Finance.Modules.Ledgers.Infrastructure.Advice;
 using Finance.Modules.Ledgers.Infrastructure.Alerts;
 using Finance.Modules.Ledgers.Infrastructure.Bills;
 using Finance.Modules.Ledgers.Infrastructure.Categories;
 using Finance.Modules.Ledgers.Infrastructure.CategoryBudgets;
+using Finance.Modules.Ledgers.Infrastructure.CostCenters;
 using Finance.Modules.Ledgers.Infrastructure.Goals;
 using Finance.Modules.Ledgers.Infrastructure.InstallmentPlans;
 using Finance.Modules.Ledgers.Infrastructure.InstallmentSettlements;
+using Finance.Modules.Ledgers.Domain.LedgerPeriods;
+using Finance.Modules.Ledgers.Domain.Reconciliation;
+using Finance.Modules.Ledgers.Infrastructure.LedgerPeriods;
+using Finance.Modules.Ledgers.Infrastructure.Reconciliation;
 using Finance.Modules.Ledgers.Infrastructure.Ledgers;
 using Finance.Modules.Ledgers.Infrastructure.PlannedTransactions;
 using Finance.Modules.Ledgers.Infrastructure.Transactions;
@@ -41,6 +47,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Category> Categories { get; set; }
 
+    internal DbSet<CostCenter> CostCenters { get; set; }
+
     internal DbSet<InstallmentPlan> InstallmentPlans { get; set; }
 
     internal DbSet<InstallmentSettlement> InstallmentSettlements { get; set; }
@@ -61,6 +69,10 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Goal> Goals { get; set; }
 
+    internal DbSet<LedgerPeriod> LedgerPeriods { get; set; }
+
+    internal DbSet<ReconciliationDiscrepancy> ReconciliationDiscrepancies { get; set; }
+
     internal DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     internal DbSet<InboxMessage> InboxMessages { get; set; }
@@ -72,6 +84,7 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new LedgerConfiguration());
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new CategoryConfiguration());
+        modelBuilder.ApplyConfiguration(new CostCenterConfiguration());
         modelBuilder.ApplyConfiguration(new TransactionConfiguration());
         modelBuilder.ApplyConfiguration(new InstallmentPlanConfiguration());
         modelBuilder.ApplyConfiguration(new InstallmentSettlementConfiguration());
@@ -83,6 +96,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new AiAdviceLogConfiguration());
         modelBuilder.ApplyConfiguration(new TenantAiAdviceSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GoalConfiguration());
+        modelBuilder.ApplyConfiguration(new LedgerPeriodConfiguration());
+        modelBuilder.ApplyConfiguration(new ReconciliationDiscrepancyConfiguration());
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration(Schemas.Ledger));
         modelBuilder.ApplyConfiguration(new InboxMessageConfiguration(Schemas.Ledger));
 
@@ -95,6 +110,7 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<Account>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Transaction>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Category>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
+        modelBuilder.Entity<CostCenter>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<InstallmentPlan>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<CategoryBudget>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Bill>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
@@ -104,6 +120,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<AiAdviceLog>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<TenantAiAdviceSettings>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Goal>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
+        modelBuilder.Entity<LedgerPeriod>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
+        modelBuilder.Entity<ReconciliationDiscrepancy>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

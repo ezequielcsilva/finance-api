@@ -15,14 +15,26 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 
 - **Host**: `src/API/Finance.Api` - Compõe todos os módulos
 - **Common**: Infraestrutura compartilhada (Domain, Application, Infrastructure, Presentation)
-- **Modules**: Módulos independentes (Tenants, Ledgers, Analytics)
+- **Modules**: Módulos independentes (Tenants, Ledgers, Analytics, Receivables, Products)
   - Cada módulo tem: Domain, Application, Infrastructure, Presentation
   - Cada módulo tem seu próprio schema no Postgres
   - Comunicação entre módulos via Integration Events (read-model do Analytics em schema `analytics`)
 
+### Funcionalidades implementadas (v1.22)
+
+- **CRUD completo:** Ledgers, Accounts, Transactions, Bills, Goals, Transfer Plans, Categories, Customers, Receivables, Products, Sales, CategoryBudgets, InstallmentPlans, CostCenters
+- **Versionamento:** prefixo `/api/v1` em todas as rotas
+- **Auditoria:** Domain Events → Outbox → EventLog (auditoria operacional e 401/403)
+- **RBAC:** Permissões granulares (memberships:manage, periods:close/reopen, lgpd:anonymize)
+- **LGPD:** Retenção de event_log, trilha de acesso a dados sensíveis, anonimização (customers, user profiles)
+- **Webhooks:** Eventos para integrações (plano Business)
+- **Rate limiting:** Por tenant/plano (Free 60, Pro 200, Business 500 req/min)
+- **Exportação:** CSV de transações, reconciliação de divergências, fechamento de períodos
+
 ## Documentação
 
-- [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, integração (fonte única de verdade para prompts).
+- [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, RBAC, LGPD, webhooks (fonte única de verdade para prompts).
+- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.22, cobertura funcional.
 - [Referência de arquitetura (Evently)](docs/REFERENCE_ARCHITECTURE.md) — padrões, camadas, CQRS, Integration Events.
 
 ## Como subir o ambiente
@@ -193,12 +205,12 @@ curl -X POST "http://localhost:5000/me/bootstrap" \
 
 ### 3. Criar Membership
 
-**POST** `/memberships`
+**POST** `/api/v1/memberships`
 
-Vincula um usuário (sub) ao tenant atual. Requer header `X-Tenant-Id` e role `tenant-admin` ou `platform-admin`.
+Vincula um usuário (sub) ao tenant atual. Requer header `X-Tenant-Id` e permissão `memberships:manage` (tenant-admin ou platform-admin).
 
 ```bash
-curl -X POST "http://localhost:5000/memberships" \
+curl -X POST "http://localhost:5000/api/v1/memberships" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -402,12 +414,13 @@ Response (placeholder):
 }
 ```
 
-## Multi-tenancy
+## Multi-tenancy e autorização
 
 - **Header X-Tenant-Id**: O cliente (Angular) envia o tenant no header. Resolvido via `TenantContextMiddleware` (valida membership; platform-admin pode acessar qualquer tenant).
 - **TenantId obrigatório**: Todas as entidades (exceto `Tenant`) têm `TenantId` obrigatório.
 - **Isolamento**: `HasQueryFilter` em entidades `ITenantEntity`; `SaveChangesAsync` seta `TenantId` em inserts.
-- **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin` e `GET /debug/token` usam `AllowWithoutTenant`.
+- **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile` e `GET /debug/token` usam `AllowWithoutTenant`.
+- **RBAC**: `tenant-admin` e `platform-admin` têm permissões completas; `tenant-user` não pode gerenciar memberships nem fechar/reabrir períodos. `lgpd:anonymize` para anonimização LGPD.
 
 ## Migrations
 
@@ -442,8 +455,11 @@ dotnet run
 
 ## Estrutura de Schemas
 
-- **tenancy**: `tenants`, `memberships`
-- **ledger**: `ledgers`, `accounts`, `categories`, `transactions`
+- **tenancy**: `tenants`, `memberships`, `user_profiles`, `subscriptions`, `webhook_subscriptions`, `webhook_deliveries`
+- **ledger**: `ledgers`, `accounts`, `categories`, `transactions`, `bills`, `goals`, `cost_centers`, `ledger_periods`, `reconciliation_discrepancies`, `category_budgets`, `installment_plans`, etc.
+- **receivables**: `customers`, `receivables`, `receivable_payments`
+- **products**: `products`, `sales`, `sale_items`
 - **analytics**: `cash_daily_snapshots`
+- **common**: `event_log` (auditoria e trilha LGPD)
 
-Cada módulo tem seu próprio schema e migrations separadas.
+Cada módulo tem seu próprio schema e migrations separadas. Consulte [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) para detalhes.

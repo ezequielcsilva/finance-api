@@ -30,4 +30,19 @@ public sealed class Customer : Entity, ITenantEntity
 
         return new Customer(Guid.NewGuid(), tenantId, name.Trim());
     }
+
+    public void UpdateName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("Customer name is required", nameof(name));
+        }
+
+        Name = name.Trim();
+    }
+
+    /// <summary>
+    /// Anonimiza dados pessoais do cliente (LGPD). Mantém o registro para integridade referencial.
+    /// </summary>
+    public void Anonymize() => Name = "Cliente anonimizado";
 }

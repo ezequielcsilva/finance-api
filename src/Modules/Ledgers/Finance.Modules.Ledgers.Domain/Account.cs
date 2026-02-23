@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.Accounts;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -91,5 +92,54 @@ public sealed class Account : Entity, ITenantEntity
             dueDay,
             paymentAccountId,
             creditLimit);
+    }
+
+    public void Update(
+        string? name = null,
+        string? accountNumber = null,
+        int? closingDay = null,
+        int? dueDay = null,
+        Guid? paymentAccountId = null,
+        decimal? creditLimit = null)
+    {
+        if (name is not null)
+        {
+            Name = name;
+        }
+
+        if (accountNumber is not null)
+        {
+            AccountNumber = accountNumber;
+        }
+
+        if (closingDay.HasValue)
+        {
+            ClosingDay = closingDay;
+        }
+
+        if (dueDay.HasValue)
+        {
+            DueDay = dueDay;
+        }
+
+        if (paymentAccountId.HasValue)
+        {
+            PaymentAccountId = paymentAccountId;
+        }
+
+        if (creditLimit.HasValue)
+        {
+            CreditLimit = creditLimit;
+        }
+    }
+
+    public void RaiseUpdated(Guid initiatorUserId)
+    {
+        Raise(new AccountUpdatedDomainEvent(this, initiatorUserId));
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new AccountDeletedDomainEvent(this, initiatorUserId));
     }
 }

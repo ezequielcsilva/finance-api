@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
   <ItemGroup>
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Quartz.Extensions.Hosting" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
@@ -16,6 +23,7 @@
     <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+    <ProjectReference Include="..\..\Ledgers\Finance.Modules.Ledgers.IntegrationEvents\Finance.Modules.Ledgers.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>

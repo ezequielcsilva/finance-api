@@ -14,4 +14,5 @@ public interface IReceivableRepository
         DateOnly? dueFrom,
         DateOnly? dueTo,
         CancellationToken cancellationToken = default);
+    Task<bool> ExistsByCustomerAsync(Guid tenantId, Guid customerId, CancellationToken cancellationToken = default);
 }

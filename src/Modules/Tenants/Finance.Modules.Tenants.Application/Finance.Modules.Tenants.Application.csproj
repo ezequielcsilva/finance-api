@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Finance.Modules.Tenants.Domain\Finance.Modules.Tenants.Domain.csproj" />
     <ProjectReference Include="..\Finance.Modules.Tenants.IntegrationEvents\Finance.Modules.Tenants.IntegrationEvents.csproj" />

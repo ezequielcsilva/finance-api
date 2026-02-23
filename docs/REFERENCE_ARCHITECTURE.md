@@ -132,7 +132,8 @@ Além disso, cada módulo expõe **ConfigureConsumers(IRegistrationConfigurator)
 - **Entity:** base com lista de **IDomainEvent**, **Raise(domainEvent)**, **ClearDomainEvents()**.
 - **IDomainEvent:** Id, OccurredOnUtc.
 - **DomainEvent:** classe base abstrata com Id e OccurredOnUtc.
-- Entidades disparam eventos com **Raise(new MeuDomainEvent(...))**; o dispatching é feito na infra (Outbox + ProcessOutboxJob).
+- **IInitiatorDomainEvent:** interface para eventos auditáveis; propriedade `InitiatorUserId` (Guid?) identifica o usuário que iniciou a operação.
+- Entidades disparam eventos com **Raise(new MeuDomainEvent(...))**; o dispatching é feito na infra (Outbox + ProcessOutboxJob). `AuditDomainEventHandler` persiste em EventLog os eventos que implementam `IInitiatorDomainEvent`.
 
 ---
 
@@ -227,11 +228,14 @@ Use este documento como **fonte única de verdade** para decisões de arquitetur
 Este projeto Finance segue a referência Evently com algumas adaptações:
 
 - **Stack:** .NET 10 (não .NET 8); Serilog, Seq, OpenTelemetry configurados (docker-compose e AppHost Aspire).
-- **Módulos:** Tenants, Ledgers, Analytics (estrutura `Finance.Modules.{Nome}.{Layer}`).
+- **Módulos:** Tenants, Ledgers, Analytics, Receivables, Products (estrutura `Finance.Modules.{Nome}.{Layer}`).
 - **Layering:** `ICurrentTenant` e `ICurrentUser` em `Finance.Common.Application`; implementações em Infrastructure.
-- **Query Filter:** `HasQueryFilter` em entidades `ITenantEntity` (LedgersDbContext, TenancyDbContext, AnalyticsDbContext).
+- **Query Filter:** `HasQueryFilter` em entidades `ITenantEntity` (LedgersDbContext, TenancyDbContext, AnalyticsDbContext, ReceivablesDbContext, ProductsDbContext).
+- **RBAC granular:** `Permissions` em Common.Application; `IPermissionChecker`, `PermissionAuthorizationHandler`; políticas para `memberships:manage`, `periods:close`, `periods:reopen`, `lgpd:anonymize`. tenant-user excluído de membros e fechamento de período.
+- **LGPD:** Job `LgpdRetentionJob` purga `event_log` antigo; `LgpdDataAccessAuditMiddleware` registra `lgpd.data_access`; endpoints de anonimização para Customer e UserProfile.
+- **Webhooks:** `WebhookSubscription`, `WebhookDelivery`; eventos transaction.created, bill.created, etc.; assinatura HMAC-SHA256; rotação de segredo.
 - **Boundaries:** Analytics isolado; read-model em schema `analytics` alimentado por Integration Events do Ledger.
 - **Integration Events:** Tenants publica `TenantCreatedIntegrationEvent`; Ledgers publica `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent` etc. Handlers em `IDomainEventHandler<>` e `IIntegrationEventHandler<>` com idempotência.
-- **Migrations:** Tenants, Ledgers, Analytics e Common com migrations versionadas; `ApplyMigrations()` em Development/IntegrationTest.
+- **Migrations:** Tenants, Ledgers, Analytics, Receivables, Products e Common com migrations versionadas; `ApplyMigrations()` em Development/IntegrationTest.
 - **Testes:** `tests/Finance.ArchitectureTests` (NetArchTest), `tests/Finance.IntegrationTests` (WebApplicationFactory + Testcontainers).
 - **AppHost:** .NET Aspire 13 com Aspire.AppHost.Sdk em `src/Hosts/Finance.AppHost` (Postgres, PgAdmin, Seq, API).

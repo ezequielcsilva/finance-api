@@ -1,4 +1,3 @@
-using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
@@ -17,7 +16,6 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _currentUser;
-    private readonly IEventLogWriter _eventLogWriter;
 
     public CreateTransferPjToPfHandler(
         ITransactionRepository transactionRepository,
@@ -25,8 +23,7 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
         ICategorySeeder categorySeeder,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
-        ICurrentUser currentUser,
-        IEventLogWriter eventLogWriter)
+        ICurrentUser currentUser)
     {
         _transactionRepository = transactionRepository;
         _categoryRepository = categoryRepository;
@@ -34,7 +31,6 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _currentUser = currentUser;
-        _eventLogWriter = eventLogWriter;
     }
 
     public async Task<Result<Guid>> Handle(CreateTransferPjToPfCommand request, CancellationToken cancellationToken)
@@ -56,6 +52,7 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
 
         var transferGroupId = Guid.NewGuid();
 
+        Guid actorUserId = _currentUser.UserId;
         var pjTransaction = Transaction.CreateTransfer(
             tenantId,
             request.PjAccountId,
@@ -64,7 +61,8 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
             request.OccurredAtUtc,
             transferGroupId,
             request.TransferKind,
-            transferCategory.Id);
+            transferCategory.Id,
+            actorUserId);
 
         var pfTransaction = Transaction.CreateTransfer(
             tenantId,
@@ -74,31 +72,12 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
             request.OccurredAtUtc,
             transferGroupId,
             request.TransferKind,
-            transferCategory.Id);
+            transferCategory.Id,
+            actorUserId);
 
         await _transactionRepository.AddAsync(pjTransaction, cancellationToken);
         await _transactionRepository.AddAsync(pfTransaction, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _eventLogWriter.AppendAsync(new EventLogEntry
-        {
-            TenantId = tenantId,
-            OccurredAtUtc = DateTimeOffset.UtcNow,
-            EventType = "ledger.transfer.created",
-            AggregateType = "Transfer",
-            AggregateId = transferGroupId,
-            ActorUserId = _currentUser.UserId.ToString(),
-            Severity = "Info",
-            Data = new
-            {
-                transferGroupId,
-                pjAccountId = request.PjAccountId,
-                pfAccountId = request.PfAccountId,
-                amount = request.Amount,
-                occurredAtUtc = request.OccurredAtUtc,
-                kind = request.TransferKind
-            }
-        }, cancellationToken);
 
         return Result.Success(transferGroupId);
     }

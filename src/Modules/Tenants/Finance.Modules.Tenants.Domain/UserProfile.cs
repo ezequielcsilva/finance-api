@@ -28,4 +28,9 @@ public sealed class UserProfile : Entity
     {
         return new UserProfile(Guid.NewGuid(), userId, email);
     }
+
+    /// <summary>
+    /// Anonimiza dados pessoais do perfil (LGPD). Remove o e-mail.
+    /// </summary>
+    public void Anonymize() => Email = null;
 }

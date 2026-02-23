@@ -66,4 +66,10 @@ internal sealed class ReceivableRepository : IReceivableRepository
 
         return await query.OrderByDescending(r => r.DueDate).ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> ExistsByCustomerAsync(Guid tenantId, Guid customerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Receivables
+            .AnyAsync(r => r.TenantId == tenantId && r.CustomerId == customerId, cancellationToken);
+    }
 }

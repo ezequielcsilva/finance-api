@@ -38,4 +38,9 @@ internal sealed class LedgerRepository : ILedgerRepository
             .OrderBy(l => l.Name)
             .ToListAsync(cancellationToken);
     }
+
+    public void Remove(Ledger ledger)
+    {
+        _dbContext.Ledgers.Remove(ledger);
+    }
 }

@@ -6,6 +6,7 @@ public interface ITransactionRepository
 {
     Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default);
     Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default);
+    Task<bool> ExistsByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByAccountAndDateRangeAsync(
         Guid tenantId,
         Guid accountId,
@@ -14,4 +15,20 @@ public interface ITransactionRepository
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    Task<int> CountByTenantAndMonthAsync(Guid tenantId, int year, int month, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica se já existe transação com mesma conta, data, valor e descrição (para matching/deduplicação no import).
+    /// Exclui transferências e estornos.
+    /// </summary>
+    Task<bool> ExistsMatchingAsync(
+        Guid tenantId,
+        Guid accountId,
+        DateOnly occurredDate,
+        decimal amount,
+        string description,
+        CancellationToken cancellationToken = default);
+
+    void Remove(Transaction transaction);
 }

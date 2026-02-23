@@ -17,7 +17,9 @@ src/
 │   └── Finance.Common.Resources
 ├── Modules/
 │   ├── Tenants/                 # Tenants, Memberships
-│   ├── Ledgers/                 # Ledgers, Accounts, Transactions, Bills, Categories, Goals, Alerts, etc.
+│   ├── Ledgers/                 # Ledgers, Accounts, Transactions, Bills, Categories, Goals, CategoryBudgets, InstallmentPlans, Alerts, etc.
+│   ├── Receivables/             # Customers, Receivables
+│   ├── Products/                 # Products (SKU, price, stock, category), Sales (venda com itens, receivable a prazo)
 │   └── Analytics/               # Dashboard, CashDailySnapshot
 ├── Hosts/Finance.AppHost        # Aspire (Postgres, PgAdmin, Seq, API)
 └── Worker/Finance.Worker        # DailySnapshotWorker (placeholder)
@@ -25,12 +27,14 @@ src/
 
 ### Módulos — responsabilidades e schemas
 
-| Módulo   | DbContext      | Schema    | Entidades principais                                       |
-|----------|----------------|----------|------------------------------------------------------------|
-| Tenants  | TenancyDbContext | tenancy  | Tenant, Membership                                         |
-| Ledgers  | LedgerDbContext  | ledger   | Ledger, Account, Transaction, Bill, Category, Goal, Alert, etc. |
-| Analytics| AnalyticsDbContext| analytics| CashDailySnapshot                                          |
-| Common   | EventLogDbContext | common   | EventLog (auditoria)                                       |
+| Módulo   | DbContext         | Schema     | Entidades principais                                       |
+|----------|-------------------|-----------|------------------------------------------------------------|
+| Tenants  | TenancyDbContext  | tenancy   | Tenant, Membership, UserProfile, Subscription, WebhookSubscription, WebhookDelivery |
+| Ledgers  | LedgerDbContext   | ledger    | Ledger, Account, Transaction, Bill, Category, CostCenter, Goal, CategoryBudget, InstallmentPlan, LedgerPeriod, ReconciliationDiscrepancy, Alert, etc. |
+| Receivables | ReceivablesDbContext | receivables | Customer, Receivable, ReceivablePayment                     |
+| Products  | ProductsDbContext   | products   | Product (Name, SKU, Price, StockQuantity, Category), Sale, SaleItem          |
+| Analytics| AnalyticsDbContext| analytics | CashDailySnapshot                                          |
+| Common   | EventLogDbContext | common    | EventLog (auditoria, auth.401/403, lgpd.data_access)      |
 
 ### Endpoints — como são mapeados
 
@@ -38,11 +42,18 @@ src/
 - Descoberta por assembly via `AddEndpoints(assembly)` e `MapEndpoints()`.
 - Padrão: endpoint recebe Request, `ISender` (MediatR), chama `sender.Send(command/query)`, retorna `result.Match(Results.Ok, ApiResults.Problem)`.
 - Todos requerem `.RequireAuthorization()` exceto `/health` e `/swagger`.
+- **Versionamento:** todas as rotas sob prefixo `/api/v1` (ex.: `POST /api/v1/transactions`).
 
 **Endpoints principais:**
-- Tenants: `POST /tenants` (platform-admin, sem tenant), `POST /memberships`
-- Ledgers: `POST /ledgers`, `POST /accounts`, `POST /transactions`, `POST /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `POST /goals`, `GET /goals`, `PATCH /goals/{id}`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /advice/generate`, etc.
-- Analytics: `GET /dashboard/summary`
+- Metrics: `GET /api/v1/metrics/usage` (uso por plano: transações/mês, limites, percentual)
+- Export: `GET /api/v1/export/transactions` (CSV por período/conta/ledger)
+- Reconciliation: `GET /api/v1/reconciliation/discrepancies` (divergências detectadas pelo job)
+- Ledger periods: `POST /ledgers/{id}/periods/{year}/{month}/close`, `/reopen` (fechamento mensal)
+- Tenants: `POST /tenants` (platform-admin, sem tenant), `POST /memberships` (memberships:manage), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin)
+- Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET`/`POST`/`PATCH`/`DELETE /accounts`, `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans`, `POST /installment-plans/{id}/settlements`, etc.
+- Receivables: `GET`/`POST`/`PATCH`/`DELETE /customers`, `POST /lgpd/customers/{id}/anonymize`, `GET`/`POST /receivables`, `POST /receivables/{id}/cancel`, `POST /receivables/{id}/payments`, `GET /receivables/aging`
+- Products: `GET`/`POST`/`PATCH`/`DELETE /products`, `POST /sales`, `GET /sales`
+- Analytics: `GET /dashboard/summary`, `GET /dashboard/admin`
 - API: `GET /events/recent`
 
 ## 2. Multi-tenant
@@ -59,6 +70,7 @@ src/
 - JWT Bearer com config em `Authentication` (Authority via ValidIssuers, Audience).
 - Keycloak para OIDC; roles de realm mapeadas via `KeycloakRoleClaimsTransformation`.
 - Roles: `platform-admin`, `tenant-admin`, `tenant-user`.
+- **RBAC granular:** `Permissions` em `Finance.Common.Application` (ex.: `memberships:manage`, `periods:close`, `periods:reopen`, `lgpd:anonymize`). `tenant-user` não tem `MembershipsManage`, `PeriodsClose`, `PeriodsReopen`; `tenant-admin` e `platform-admin` têm todas as permissões de tenant. Endpoints protegidos por permissão: `CreateMembership`, `CloseLedgerPeriod`, `ReopenLedgerPeriod`, `AnonymizeCustomer`.
 - `POST /tenants` exige `platform-admin` e `AllowWithoutTenant`.
 
 ## 4. Integração entre módulos
@@ -70,6 +82,8 @@ src/
 ## 5. Outbox / Inbox
 
 - **Outbox:** domain events persistidos via `InsertOutboxMessagesInterceptor`; job Quartz `ProcessOutboxJob` no Ledger; handlers em `IDomainEventHandler<>` publicam integration events.
+- **Auditoria:** domain events auditáveis implementam `IInitiatorDomainEvent` (propriedade `InitiatorUserId`); `AuditDomainEventHandler` persiste em `event_log` (schema `common`). Fluxo: entidade levanta evento → SaveChanges → Interceptor grava no outbox → ProcessOutboxJob despacha → AuditDomainEventHandler grava no EventLog.
+- **Trilha de segurança:** `SecurityAuditMiddleware` persiste `auth.401` e `auth.403` em `event_log`. `LgpdDataAccessAuditMiddleware` persiste `lgpd.data_access` para acesso a customers, receivables e `/me` (dados sensíveis).
 - **Inbox:** MassTransit consumer grava no Inbox; job `ProcessInboxJob`/`ProcessAnalyticsInboxJob` processa; handlers em `IIntegrationEventHandler<>`.
 
 ## 6. Configuração
@@ -89,5 +103,9 @@ src/
 - **Migrations:** Tenants, Ledgers, Analytics e Common têm migrations versionadas. `ApplyMigrations()` roda em Development/IntegrationTest.
 - **Boundaries:** Analytics isolado; read-model em schema `analytics` alimentado por Integration Events.
 - **Layering:** `ICurrentTenant` e `ICurrentUser` em `Finance.Common.Application`; implementações em Infrastructure.
-- **Stub AI:** `StubAiAdviceProvider` em uso; produção exige provedor HTTP (TODO explícito no código).
+- **Advice:** `HttpAiAdviceProvider` quando `AiProviderBaseUrl` e `AiProviderApiKey` configurados (OpenAI-compatible API); caso contrário usa `StubAiAdviceProvider`.
+- **Idempotência:** header `Idempotency-Key` em `POST /transactions` e `POST /transfers/pj-to-pf`; `IIdempotencyService` (Redis) evita execução duplicada.
+- **Rate limiting:** `PartitionedRateLimiter` por tenant (header `X-Tenant-Id`); limites por plano: Free 60, Pro 200, Business 500 req/min; `/health` e `/swagger` excluídos; endpoints sensíveis (import, webhooks, advice, tenants, memberships, transfers) com limites mais restritivos; 429 ao exceder.
+- **Webhooks:** `POST`/`GET`/`DELETE /webhooks`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/rotate-secret`; feature `Webhooks` no plano Business; eventos transaction.created, bill.created, ledger.created, tenant.created, planned_transaction.scheduled; assinatura HMAC-SHA256; retries com backoff exponencial.
+- **LGPD:** Job `LgpdRetentionJob` (03:00) purga `event_log` antigo (`Lgpd:EventLogRetentionMonths`, padrão 24). Trilha de acesso a dados sensíveis (`lgpd.data_access`). Anonimização: `POST /lgpd/customers/{id}/anonymize` (lgpd:anonymize), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin).
 - **Testes:** ArchitectureTests (NetArchTest) e IntegrationTests (WebApplicationFactory + Testcontainers) em `tests/`.

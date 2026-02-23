@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -98,5 +99,10 @@ public sealed class Goal : Entity, ITenantEntity
         {
             IsActive = isActive.Value;
         }
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new GoalDeletedDomainEvent(this, initiatorUserId));
     }
 }

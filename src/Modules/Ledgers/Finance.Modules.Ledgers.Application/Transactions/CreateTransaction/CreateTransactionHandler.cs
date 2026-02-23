@@ -1,11 +1,14 @@
-using Finance.Common.Application.EventLog;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
+using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Categories;
+using Finance.Modules.Ledgers.Application.CostCenters;
+using Finance.Modules.Ledgers.Application.LedgerPeriods;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.CostCenters;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
@@ -13,34 +16,60 @@ namespace Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 public sealed class CreateTransactionHandler : ICommandHandler<CreateTransactionCommand, Guid>
 {
     private readonly ITransactionRepository _transactionRepository;
+    private readonly IAccountRepository _accountRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly ICostCenterRepository _costCenterRepository;
+    private readonly ILedgerPeriodRepository _ledgerPeriodRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _currentUser;
-    private readonly IEventLogWriter _eventLogWriter;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public CreateTransactionHandler(
         ITransactionRepository transactionRepository,
+        IAccountRepository accountRepository,
         ICategoryRepository categoryRepository,
+        ICostCenterRepository costCenterRepository,
+        ILedgerPeriodRepository ledgerPeriodRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
         ICurrentUser currentUser,
-        IEventLogWriter eventLogWriter,
         IServiceScopeFactory scopeFactory)
     {
         _transactionRepository = transactionRepository;
+        _accountRepository = accountRepository;
         _categoryRepository = categoryRepository;
+        _costCenterRepository = costCenterRepository;
+        _ledgerPeriodRepository = ledgerPeriodRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _currentUser = currentUser;
-        _eventLogWriter = eventLogWriter;
         _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<Guid>> Handle(CreateTransactionCommand request, CancellationToken cancellationToken)
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
+
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        if (account is null)
+        {
+            return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Account not found"));
+        }
+
+        bool periodClosed = await _ledgerPeriodRepository.IsPeriodClosedAsync(
+            tenantId,
+            account.LedgerId,
+            request.OccurredAtUtc.Year,
+            request.OccurredAtUtc.Month,
+            cancellationToken);
+        if (periodClosed)
+        {
+            return Result.Failure<Guid>(new Error(
+                "LedgerPeriod.Closed",
+                "Cannot add transactions to a closed period. Reopen the period to make changes.",
+                ErrorType.Conflict));
+        }
 
         if (request.CategoryId.HasValue)
         {
@@ -55,35 +84,34 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
             }
         }
 
+        if (request.CostCenterId.HasValue)
+        {
+            CostCenter? costCenter = await _costCenterRepository.FindByIdAsync(tenantId, request.CostCenterId.Value, cancellationToken);
+            if (costCenter is null)
+            {
+                return Result.Failure<Guid>(Error.NotFound("CostCenter.NotFound", "Cost center not found"));
+            }
+        }
+
+        string? tags = string.IsNullOrWhiteSpace(request.Tags) ? null : request.Tags.Trim();
+        if (tags?.Length > 200)
+        {
+            tags = tags[..200];
+        }
+
         var transaction = Transaction.Create(
             tenantId,
             request.AccountId,
             request.Amount,
             request.Description,
             request.OccurredAtUtc,
-            request.CategoryId);
+            request.CategoryId,
+            request.CostCenterId,
+            tags,
+            _currentUser.UserId);
 
         await _transactionRepository.AddAsync(transaction, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _eventLogWriter.AppendAsync(new EventLogEntry
-        {
-            TenantId = tenantId,
-            OccurredAtUtc = DateTimeOffset.UtcNow,
-            EventType = "ledger.transaction.created",
-            AggregateType = "Transaction",
-            AggregateId = transaction.Id,
-            ActorUserId = _currentUser.UserId.ToString(),
-            Severity = "Info",
-            Data = new
-            {
-                transactionId = transaction.Id,
-                accountId = request.AccountId,
-                amount = request.Amount,
-                occurredAtUtc = request.OccurredAtUtc,
-                categoryId = request.CategoryId
-            }
-        }, cancellationToken);
 
         _ = Task.Run(async () =>
         {

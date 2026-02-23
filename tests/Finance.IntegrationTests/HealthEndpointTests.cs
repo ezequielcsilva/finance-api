@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Finance.IntegrationTests;
 
+[Collection("Integration")]
 public sealed class HealthEndpointTests : IClassFixture<FinanceApiFactory>
 {
     private readonly HttpClient _client;

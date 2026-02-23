@@ -1,0 +1,6 @@
+# Evita conflito IDE0007/IDE0008 em repositórios (var vs explicit type)
+# IDE0037 (inferred member names) conflita com projeções LINQ anônimas
+[*.cs]
+dotnet_diagnostic.IDE0007.severity = none
+dotnet_diagnostic.IDE0008.severity = none
+dotnet_diagnostic.IDE0037.severity = none

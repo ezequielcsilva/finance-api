@@ -43,6 +43,7 @@ internal sealed class FeatureChecker : IFeatureChecker
         {
             FeatureNames.Advice => plan != Plan.Free,
             FeatureNames.Import => plan == Plan.Business,
+            FeatureNames.Webhooks => plan == Plan.Business,
             FeatureNames.AdvancedProjection => plan is Plan.Pro or Plan.Business,
             _ => false
         };

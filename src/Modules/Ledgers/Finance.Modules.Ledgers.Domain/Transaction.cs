@@ -19,7 +19,9 @@ public sealed class Transaction : Entity, ITenantEntity
         Guid? reversalOfTransactionId,
         Guid? transferGroupId,
         string? transferKind,
-        Guid? categoryId)
+        Guid? categoryId,
+        Guid? costCenterId,
+        string? tags)
     {
         Id = id;
         TenantId = tenantId;
@@ -31,6 +33,8 @@ public sealed class Transaction : Entity, ITenantEntity
         TransferGroupId = transferGroupId;
         TransferKind = transferKind;
         CategoryId = categoryId;
+        CostCenterId = costCenterId;
+        Tags = tags;
         CreatedAtUtc = DateTime.UtcNow;
     }
 
@@ -56,13 +60,20 @@ public sealed class Transaction : Entity, ITenantEntity
 
     public Guid? CategoryId { get; private set; }
 
+    public Guid? CostCenterId { get; private set; }
+
+    public string? Tags { get; private set; }
+
     public static Transaction Create(
         Guid tenantId,
         Guid accountId,
         decimal amount,
         string description,
         DateTime occurredAtUtc,
-        Guid? categoryId = null)
+        Guid? categoryId = null,
+        Guid? costCenterId = null,
+        string? tags = null,
+        Guid? initiatorUserId = null)
     {
         var transaction = new Transaction(
             Guid.NewGuid(),
@@ -74,9 +85,11 @@ public sealed class Transaction : Entity, ITenantEntity
             null,
             null,
             null,
-            categoryId);
+            categoryId,
+            costCenterId,
+            tags);
 
-        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction, initiatorUserId));
 
         return transaction;
     }
@@ -87,7 +100,8 @@ public sealed class Transaction : Entity, ITenantEntity
         Guid reversalOfTransactionId,
         decimal amount,
         string description,
-        DateTime occurredAtUtc)
+        DateTime occurredAtUtc,
+        Guid? initiatorUserId = null)
     {
         var transaction = new Transaction(
             Guid.NewGuid(),
@@ -99,9 +113,11 @@ public sealed class Transaction : Entity, ITenantEntity
             reversalOfTransactionId,
             null,
             null,
+            null,
+            null,
             null);
 
-        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction, initiatorUserId));
 
         return transaction;
     }
@@ -114,7 +130,8 @@ public sealed class Transaction : Entity, ITenantEntity
         DateTime occurredAtUtc,
         Guid transferGroupId,
         string transferKind,
-        Guid? categoryId = null)
+        Guid? categoryId = null,
+        Guid? initiatorUserId = null)
     {
         var transaction = new Transaction(
             Guid.NewGuid(),
@@ -126,9 +143,11 @@ public sealed class Transaction : Entity, ITenantEntity
             null,
             transferGroupId,
             transferKind,
-            categoryId);
+            categoryId,
+            null,
+            null);
 
-        transaction.Raise(new TransactionCreatedDomainEvent(transaction));
+        transaction.Raise(new TransactionCreatedDomainEvent(transaction, initiatorUserId));
 
         return transaction;
     }
@@ -141,5 +160,10 @@ public sealed class Transaction : Entity, ITenantEntity
         }
 
         CategoryId = categoryId;
+    }
+
+    public void PrepareForDeletion(Guid initiatorUserId)
+    {
+        Raise(new TransactionDeletedDomainEvent(this, initiatorUserId));
     }
 }

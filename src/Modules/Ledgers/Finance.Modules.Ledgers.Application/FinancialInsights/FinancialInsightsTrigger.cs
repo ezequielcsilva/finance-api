@@ -9,5 +9,6 @@ public enum FinancialInsightsTrigger
     CreateTransaction,
     CreateGoal,
     UpdateGoal,
+    DeleteGoal,
     LargeTransaction
 }

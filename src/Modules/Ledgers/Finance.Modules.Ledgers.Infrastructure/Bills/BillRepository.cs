@@ -19,6 +19,18 @@ internal sealed class BillRepository : IBillRepository
         await _dbContext.Bills.AddAsync(bill, cancellationToken);
     }
 
+    public async Task<Bill?> FindByIdAsync(Guid tenantId, Guid billId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Bills
+            .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.Id == billId, cancellationToken);
+    }
+
+    public async Task<bool> ExistsByPaymentAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Bills
+            .AnyAsync(b => b.TenantId == tenantId && b.PaymentAccountId == accountId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Bill>> GetByTenantAndLedgerAsync(Guid tenantId, Guid? ledgerId, CancellationToken cancellationToken = default)
     {
         IQueryable<Bill> query = _dbContext.Bills.Where(b => b.TenantId == tenantId);
@@ -27,5 +39,10 @@ internal sealed class BillRepository : IBillRepository
             query = query.Where(b => b.LedgerId == ledgerId.Value);
         }
         return await query.OrderBy(b => b.DueDay).ToListAsync(cancellationToken);
+    }
+
+    public void Remove(Bill bill)
+    {
+        _dbContext.Bills.Remove(bill);
     }
 }

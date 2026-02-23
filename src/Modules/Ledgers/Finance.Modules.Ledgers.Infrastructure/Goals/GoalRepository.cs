@@ -32,4 +32,9 @@ internal sealed class GoalRepository : IGoalRepository
             .OrderBy(g => g.Name)
             .ToListAsync(cancellationToken);
     }
+
+    public void Remove(Goal goal)
+    {
+        _dbContext.Goals.Remove(goal);
+    }
 }

@@ -1,0 +1,4 @@
+# Evita conflito IDE0007/IDE0008 em chamadas MediatR cross-module (CreateReceivableCommand)
+[*.cs]
+dotnet_diagnostic.IDE0007.severity = none
+dotnet_diagnostic.IDE0008.severity = none

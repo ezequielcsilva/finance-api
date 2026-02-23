@@ -1,3 +1,5 @@
+using Finance.Common.Application.Idempotency;
+using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
@@ -15,8 +17,25 @@ internal sealed class CreateTransferPjToPf : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("transfers/pj-to-pf", async (Request request, ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("transfers/pj-to-pf", async (
+            Request request,
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            ISender sender,
+            IIdempotencyService idempotency,
+            ICurrentTenant currentTenant,
+            CancellationToken cancellationToken) =>
         {
+            if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            {
+                Guid tenantId = currentTenant.GetRequiredTenantId();
+                string cacheKey = $"transfers:pj-to-pf:{tenantId}:{idempotencyKey.Trim()}";
+                IdempotencyResult<object>? cached = await idempotency.GetCachedAsync<object>(cacheKey, cancellationToken);
+                if (cached is not null)
+                {
+                    return Results.Json(cached.Body, statusCode: cached.StatusCode);
+                }
+            }
+
             Result<Guid> result = await sender.Send(
                 new CreateTransferPjToPfCommand(
                     request.PjAccountId,
@@ -27,13 +46,23 @@ internal sealed class CreateTransferPjToPf : IEndpoint
                     request.TransferKind),
                 cancellationToken);
 
-            return result.Match(
-                transferGroupId => Results.Ok(new { TransferGroupId = transferGroupId }),
-                ApiResults.Problem);
+            if (result.IsSuccess)
+            {
+                object body = new { TransferGroupId = result.Value };
+                if (!string.IsNullOrWhiteSpace(idempotencyKey))
+                {
+                    Guid tenantId = currentTenant.GetRequiredTenantId();
+                    string cacheKey = $"transfers:pj-to-pf:{tenantId}:{idempotencyKey.Trim()}";
+                    await idempotency.SetCachedAsync(cacheKey, new IdempotencyResult<object>(200, body), cancellationToken);
+                }
+                return Results.Ok(body);
+            }
+
+            return ApiResults.Problem(result);
         })
         .WithName("CreateTransferPjToPf")
         .WithSummary("Create transfer from business to personal account")
-        .WithDescription("Records a transfer between a business account and a personal account. Creates entries in both accounts.")
+        .WithDescription("Records a transfer between a business account and a personal account. Supports Idempotency-Key header for safe retries.")
         .Produces<object>(StatusCodes.Status200OK, contentType: "application/json")
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)

@@ -1,6 +1,14 @@
+using System.Reflection;
+using Finance.IntegrationTests.Authentication;
+using Finance.Modules.Tenants.Domain;
+using Microsoft.EntityFrameworkCore;
+using Finance.Modules.Tenants.Infrastructure.Database;
+using Finance.Modules.Tenants.Infrastructure.Memberships;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -15,12 +23,16 @@ public sealed class FinanceApiFactory : WebApplicationFactory<Program>, IAsyncLi
         .WithPassword("postgres")
         .Build();
 
+    /// <summary>
+    /// Tenant ID seeded for integration tests. Use in X-Tenant-Id header.
+    /// </summary>
+    public static readonly Guid TestTenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         _dbContainer.StartAsync().GetAwaiter().GetResult();
         string connectionString = _dbContainer.GetConnectionString();
 
-        // ConfigureHostConfiguration roda antes de Program.cs e é visível em WebApplication.CreateBuilder
         builder.ConfigureHostConfiguration(config =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
@@ -41,6 +53,45 @@ public sealed class FinanceApiFactory : WebApplicationFactory<Program>, IAsyncLi
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("IntegrationTest");
+
+        builder.ConfigureServices(services =>
+        {
+            services.AddAuthentication("Test")
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+        });
+    }
+
+    /// <summary>
+    /// Seeds tenant and membership for integration tests. Call once before making authenticated requests.
+    /// </summary>
+    public async Task SeedTestDataAsync(CancellationToken cancellationToken = default)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        TenancyDbContext db = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
+
+        if (await db.Set<Tenant>().AnyAsync(t => t.Id == TestTenantId, cancellationToken))
+        {
+            return;
+        }
+
+        Tenant tenant = CreateTenantWithId(TestTenantId, "Integration Test Tenant");
+        Membership membership = Membership.Create(TestTenantId, TestAuthHandler.TestUserId, "tenant-admin");
+        Subscription subscription = Subscription.Create(TestTenantId, Plan.Business, SubscriptionStatus.Active);
+
+        db.Set<Tenant>().Add(tenant);
+        db.Set<Membership>().Add(membership);
+        db.Set<Subscription>().Add(subscription);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static Tenant CreateTenantWithId(Guid id, string name)
+    {
+        ConstructorInfo ctor = typeof(Tenant).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            null,
+            [typeof(Guid), typeof(string)],
+            null)!;
+        return (Tenant)ctor.Invoke([id, name]);
     }
 
     public async Task InitializeAsync() => await _dbContainer.StartAsync();

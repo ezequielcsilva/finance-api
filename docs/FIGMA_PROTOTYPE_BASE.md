@@ -2,6 +2,8 @@
 
 Documento para guiar o protótipo do front-end no Figma. Contém visão do produto, sitemap, fluxos, telas, contratos de API, feature flags e mocks de dados.
 
+**Referência:** [FRONTEND_BACKEND_GAP_ANALYSIS.md](./FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico e changelog v1.1–v1.22 com cobertura completa da API.
+
 ---
 
 ## 1. Visão do produto
@@ -47,7 +49,7 @@ Documento para guiar o protótipo do front-end no Figma. Contém visão do produ
 | AdvancedProjection | ❌ | ✅ | ✅ |
 
 - **Advice**: Dicas de IA. Botão "Gerar dica" → `POST /advice/generate`. Retorna 403 se bloqueado.
-- **Import**: Importação de dados (endpoint ainda não existente).
+- **Import**: `POST /import/upload` — upload OFX/CSV com mapeamento de colunas e categorização padrão (plano Business).
 - **AdvancedProjection**: Projeções avançadas (impacto na tela de planejamento/ dashboard).
 
 ---
@@ -57,11 +59,16 @@ Documento para guiar o protótipo do front-end no Figma. Contém visão do produ
 | Endpoint | Política | Roles aceitas |
 |----------|----------|----------------|
 | `POST /tenants` | PlatformAdmin | `platform-admin` |
-| `POST /memberships` | TenantAdmin | `tenant-admin`, `platform-admin` |
+| `POST /memberships` | memberships:manage | `tenant-admin`, `platform-admin` |
+| `POST .../periods/.../close`, `/reopen` | periods:close/reopen | `tenant-admin`, `platform-admin` |
+| `POST /lgpd/customers/{id}/anonymize` | lgpd:anonymize | `tenant-admin`, `platform-admin` |
+| `POST /lgpd/users/{userId}/anonymize-profile` | PlatformAdmin | `platform-admin` |
 | `GET /dashboard/admin` | PlatformAdmin | `platform-admin` |
 | Demais endpoints | TenantUser | `tenant-user`, `tenant-admin`, `platform-admin` |
 
-Endpoints sem tenant obrigatório: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `GET /debug/token`.
+**Nota:** `tenant-user` não pode gerenciar memberships nem fechar/reabrir períodos (RBAC v1.21+).
+
+Endpoints sem tenant obrigatório: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile`, `GET /debug/token`.
 
 ---
 
@@ -285,8 +292,10 @@ flowchart TB
 ### 6.9 Recebíveis (Receivables)
 
 **Clientes**
+- `GET /customers` — lista clientes do tenant.
 - `POST /customers` — body: `{ name }` — retorna `{ id }`.
-- **Gap**: não há `GET /customers` — para criar receivable, o usuário precisa já ter o `customerId` (ou criar cliente antes e armazenar id localmente).
+- `PATCH /customers/{id}` — editar nome; `DELETE /customers/{id}` — exclusão bloqueada se houver receivables.
+- `POST /lgpd/customers/{id}/anonymize` — anonimizar dados do cliente (LGPD; requer lgpd:anonymize).
 
 **Listar recebíveis**
 - `GET /receivables` — query: `?ledgerId=guid&status=0&dueFrom=YYYY-MM-DD&dueTo=YYYY-MM-DD`
@@ -358,11 +367,12 @@ Para cada tela principal, prototipar:
 |--------|----------------------|
 | BurnRate sempre 0 | Card "Burn rate" pode mostrar 0 ou ser omitido/placeholder. |
 | TotalCardEstimateNext30Days sempre 0 | Não exibir ou mostrar 0. |
-| Sem GET /customers | Fluxo de criar receivable: mockar lista de clientes ou fluxo "criar cliente → selecionar" sem endpoint de listagem. |
 | MarkOverdue não é executado automaticamente | Status Overdue pode não refletir realidade; protótipo pode assumir dados mockados corretos. |
 | Aging inclui itens a vencer no bucket 0–30 | Bucket 0–30 pode conter valores não vencidos; rótulo "0–30 dias (vencidos)" pode ser impreciso. |
 | SuggestedActions URIs | Alguns URIs (ex. `/planned-transactions/generate`) não batem com o real (`/planned-transactions/generate-month`). Protótipo usar URIs corretos. |
 | IA Advice stub | Resposta de dica é placeholder; protótipo pode mockar texto genérico. |
+
+**Implementado (v1.1+):** `GET /customers`, `PATCH /customers/{id}`, `DELETE /customers/{id}`; Import (`POST /import/upload`); RBAC granular (memberships, períodos); LGPD (anonimização).
 
 ---
 
@@ -511,3 +521,13 @@ Para cada tela principal, prototipar:
 | POST | /receivables/{id}/cancel | Cancelar receivable |
 | POST | /receivables/{id}/payments | Aplicar pagamento |
 | GET | /receivables/aging | Aging receivables |
+| GET | /customers | Listar clientes |
+| PATCH | /customers/{id} | Editar cliente |
+| DELETE | /customers/{id} | Excluir cliente |
+| POST | /lgpd/customers/{id}/anonymize | Anonimizar cliente (LGPD) |
+| POST | /lgpd/users/{userId}/anonymize-profile | Anonimizar perfil usuário (platform-admin) |
+| POST | /import/upload | Upload OFX/CSV (plano Business) |
+| GET | /api/v1/export/transactions | Exportar transações (CSV) |
+| GET | /api/v1/reconciliation/discrepancies | Divergências de reconciliação |
+| POST | /ledgers/{id}/periods/{year}/{month}/close | Fechar período |
+| POST | /ledgers/{id}/periods/{year}/{month}/reopen | Reabrir período |

@@ -25,6 +25,12 @@ internal sealed class TransactionRepository : ITransactionRepository
             .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken);
     }
 
+    public async Task<bool> ExistsByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Transactions
+            .AnyAsync(t => t.TenantId == tenantId && t.AccountId == accountId, cancellationToken);
+    }
+
     public async Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByAccountAndDateRangeAsync(
         Guid tenantId,
         Guid accountId,
@@ -50,5 +56,43 @@ internal sealed class TransactionRepository : ITransactionRepository
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+
+    public async Task<int> CountByTenantAndMonthAsync(Guid tenantId, int year, int month, CancellationToken cancellationToken = default)
+    {
+        var start = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var end = start.AddMonths(1);
+
+        return await _dbContext.Transactions
+            .CountAsync(t => t.TenantId == tenantId && t.OccurredAtUtc >= start && t.OccurredAtUtc < end, cancellationToken);
+    }
+
+    public async Task<bool> ExistsMatchingAsync(
+        Guid tenantId,
+        Guid accountId,
+        DateOnly occurredDate,
+        decimal amount,
+        string description,
+        CancellationToken cancellationToken = default)
+    {
+        var fromUtc = occurredDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var toUtc = occurredDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+        return await _dbContext.Transactions
+            .AnyAsync(t =>
+                t.TenantId == tenantId
+                && t.AccountId == accountId
+                && t.OccurredAtUtc >= fromUtc
+                && t.OccurredAtUtc <= toUtc
+                && t.Amount == amount
+                && t.Description == description
+                && t.TransferGroupId == null
+                && t.ReversalOfTransactionId == null,
+                cancellationToken);
+    }
+
+    public void Remove(Transaction transaction)
+    {
+        _dbContext.Transactions.Remove(transaction);
     }
 }

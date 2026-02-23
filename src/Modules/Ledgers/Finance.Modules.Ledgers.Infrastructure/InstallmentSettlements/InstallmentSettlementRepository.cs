@@ -1,0 +1,21 @@
+using Finance.Modules.Ledgers.Application.InstallmentPlans;
+using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finance.Modules.Ledgers.Infrastructure.InstallmentSettlements;
+
+internal sealed class InstallmentSettlementRepository : IInstallmentSettlementRepository
+{
+    private readonly LedgerDbContext _dbContext;
+
+    public InstallmentSettlementRepository(LedgerDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task AddAsync(InstallmentSettlement settlement, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.InstallmentSettlements.AddAsync(settlement, cancellationToken);
+    }
+}

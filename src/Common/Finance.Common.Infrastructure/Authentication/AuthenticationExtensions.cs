@@ -1,3 +1,5 @@
+using Finance.Common.Application.Authorization;
+using Finance.Common.Infrastructure.Authorization;
 using Finance.Common.Presentation.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -9,6 +11,9 @@ internal static class AuthenticationExtensions
 {
     internal static IServiceCollection AddAuthenticationInternal(this IServiceCollection services)
     {
+        services.AddSingleton<IPermissionChecker, PermissionChecker>();
+        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthorizationPolicies.PlatformAdmin,
@@ -24,6 +29,11 @@ internal static class AuthenticationExtensions
                     AuthorizationPolicies.RoleTenantUser,
                     AuthorizationPolicies.RoleTenantAdmin,
                     AuthorizationPolicies.RolePlatformAdmin));
+
+            AddPermissionPolicy(options, Permissions.MembershipsManage);
+            AddPermissionPolicy(options, Permissions.PeriodsClose);
+            AddPermissionPolicy(options, Permissions.PeriodsReopen);
+            AddPermissionPolicy(options, Permissions.LgpdAnonymize);
         });
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -34,5 +44,11 @@ internal static class AuthenticationExtensions
         services.ConfigureOptions<JwtBearerConfigureOptions>();
 
         return services;
+    }
+
+    private static void AddPermissionPolicy(AuthorizationOptions options, string permission)
+    {
+        options.AddPolicy(permission, policy =>
+            policy.Requirements.Add(new PermissionRequirement(permission)));
     }
 }

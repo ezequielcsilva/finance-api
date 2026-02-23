@@ -4,5 +4,6 @@ public static class FeatureNames
 {
     public const string Advice = "Advice";
     public const string Import = "Import";
+    public const string Webhooks = "Webhooks";
     public const string AdvancedProjection = "AdvancedProjection";
 }

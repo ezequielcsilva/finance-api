@@ -19,6 +19,12 @@ internal sealed class TransferPlanRepository : ITransferPlanRepository
         await _dbContext.TransferPlans.AddAsync(transferPlan, cancellationToken);
     }
 
+    public async Task<TransferPlan?> FindByIdAsync(Guid tenantId, Guid transferPlanId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.TransferPlans
+            .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transferPlanId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<TransferPlan>> GetByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.TransferPlans
@@ -33,5 +39,10 @@ internal sealed class TransferPlanRepository : ITransferPlanRepository
             .Where(t => t.TenantId == tenantId && t.IsEnabled)
             .OrderBy(t => t.DayOfMonth)
             .ToListAsync(cancellationToken);
+    }
+
+    public void Remove(TransferPlan transferPlan)
+    {
+        _dbContext.TransferPlans.Remove(transferPlan);
     }
 }

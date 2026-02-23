@@ -30,7 +30,10 @@ internal sealed class TenantContextMiddleware
             return;
         }
 
-        bool allowWithoutTenant = endpoint.Metadata.GetMetadata<AllowWithoutTenantAttribute>()?.AllowWithoutTenant == true;
+        bool allowWithoutTenant =
+            endpoint.Metadata.GetMetadata<AllowWithoutTenantAttribute>()?.AllowWithoutTenant == true ||
+            context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase);
 
         if (allowWithoutTenant)
         {

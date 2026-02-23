@@ -1,6 +1,6 @@
 using Finance.Common.Application.Messaging;
-using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Categories;
@@ -17,6 +17,7 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
     private readonly ICategorySeeder _categorySeeder;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly ICurrentUser _currentUser;
 
     public PayCreditCardHandler(
         IAccountRepository accountRepository,
@@ -24,7 +25,8 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
         ICategoryRepository categoryRepository,
         ICategorySeeder categorySeeder,
         IUnitOfWork unitOfWork,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        ICurrentUser currentUser)
     {
         _accountRepository = accountRepository;
         _transactionRepository = transactionRepository;
@@ -32,6 +34,7 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
         _categorySeeder = categorySeeder;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _currentUser = currentUser;
     }
 
     public async Task<Result<Guid>> Handle(PayCreditCardCommand request, CancellationToken cancellationToken)
@@ -84,6 +87,7 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
         }
 
         var transferGroupId = Guid.NewGuid();
+        Guid actorUserId = _currentUser.UserId;
         string description = string.IsNullOrWhiteSpace(request.Description)
             ? "Pagamento fatura cartão"
             : request.Description;
@@ -96,7 +100,8 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
             request.OccurredAtUtc,
             transferGroupId,
             TransferKind.CreditCardPayment,
-            transferCategory.Id);
+            transferCategory.Id,
+            actorUserId);
 
         var creditTransaction = Transaction.CreateTransfer(
             tenantId,
@@ -106,7 +111,8 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
             request.OccurredAtUtc,
             transferGroupId,
             TransferKind.CreditCardPayment,
-            transferCategory.Id);
+            transferCategory.Id,
+            actorUserId);
 
         await _transactionRepository.AddAsync(debitTransaction, cancellationToken);
         await _transactionRepository.AddAsync(creditTransaction, cancellationToken);

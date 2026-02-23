@@ -1,4 +1,5 @@
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.CostCenters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -54,9 +55,21 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.Property(t => t.CategoryId)
             .HasColumnName("category_id");
 
+        builder.Property(t => t.CostCenterId)
+            .HasColumnName("cost_center_id");
+
+        builder.Property(t => t.Tags)
+            .HasColumnName("tags")
+            .HasMaxLength(200);
+
         builder.HasOne<Category>()
             .WithMany()
             .HasForeignKey(t => t.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<CostCenter>()
+            .WithMany()
+            .HasForeignKey(t => t.CostCenterId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

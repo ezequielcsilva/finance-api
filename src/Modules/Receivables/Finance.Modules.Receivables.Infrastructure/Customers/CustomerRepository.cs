@@ -24,4 +24,17 @@ internal sealed class CustomerRepository : ICustomerRepository
         return await _dbContext.Customers
             .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == customerId, cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Customer>> GetByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Customers
+            .Where(c => c.TenantId == tenantId)
+            .OrderBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+    }
+
+    public void Remove(Customer customer)
+    {
+        _dbContext.Customers.Remove(customer);
+    }
 }

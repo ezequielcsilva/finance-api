@@ -8,4 +8,6 @@ public sealed record CreateTransactionCommand(
     decimal Amount,
     string Description,
     DateTime OccurredAtUtc,
-    Guid? CategoryId = null) : ICommand<Guid>;
+    Guid? CategoryId = null,
+    Guid? CostCenterId = null,
+    string? Tags = null) : ICommand<Guid>;
