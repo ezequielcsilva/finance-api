@@ -13,7 +13,11 @@ IResourceBuilder<RedisResource> redis = builder.AddRedis("Cache")
     .WithDataVolume("redis-data");
 
 // RabbitMQ (MassTransit) - ConnectionStrings:RabbitMQ
-IResourceBuilder<RabbitMQServerResource> rabbitMq = builder.AddRabbitMQ("RabbitMQ")
+// Usa credenciais explícitas: o usuário "guest" padrão só aceita conexões de localhost no RabbitMQ.
+// Com usuário/senha customizados, conexões de outros containers passam a funcionar.
+IResourceBuilder<ParameterResource> rabbitMqUser = builder.AddParameter("rabbitmq-username", "finance");
+IResourceBuilder<ParameterResource> rabbitMqPass = builder.AddParameter("rabbitmq-password", "finance", secret: true);
+IResourceBuilder<RabbitMQServerResource> rabbitMq = builder.AddRabbitMQ("RabbitMQ", rabbitMqUser, rabbitMqPass)
     .WithManagementPlugin()
     .WithDataVolume("rabbitmq-data");
 
