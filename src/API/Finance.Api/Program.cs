@@ -73,6 +73,19 @@ builder.Services.AddAnalyticsModule(builder.Configuration);
 builder.Services.AddReceivablesModule(builder.Configuration);
 builder.Services.AddProductsModule(builder.Configuration);
 
+string[] corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173", "http://localhost:3000"];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins(corsOrigins)
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials();
+    });
+});
+
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 builder.Services.AddRateLimiter(options =>
@@ -141,7 +154,10 @@ static bool IsSensitiveEndpoint(string path, string method)
     }
 
     string relative = path["/api/v1/".Length..].TrimStart('/');
-    return relative.StartsWith("import/upload", StringComparison.OrdinalIgnoreCase) ||
+    return relative.Equals("auth/login", StringComparison.OrdinalIgnoreCase) ||
+           relative.Equals("auth/register", StringComparison.OrdinalIgnoreCase) ||
+           relative.Equals("auth/forgot-password", StringComparison.OrdinalIgnoreCase) ||
+           relative.StartsWith("import/upload", StringComparison.OrdinalIgnoreCase) ||
            relative.StartsWith("webhooks", StringComparison.OrdinalIgnoreCase) && (method == "POST" || method == "PATCH") ||
            relative.Equals("advice/generate", StringComparison.OrdinalIgnoreCase) ||
            relative.Equals("tenants", StringComparison.OrdinalIgnoreCase) ||
@@ -181,6 +197,8 @@ app.MapHealthChecks("health", new HealthCheckOptions
 app.UseSerilogRequestLogging();
 
 app.UseExceptionHandler();
+
+app.UseCors();
 
 app.UseMiddleware<SecurityAuditMiddleware>();
 app.UseMiddleware<LgpdDataAccessAuditMiddleware>();

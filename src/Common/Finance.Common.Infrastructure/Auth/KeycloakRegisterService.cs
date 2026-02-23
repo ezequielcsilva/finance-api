@@ -1,0 +1,147 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Finance.Common.Application.Auth;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+
+namespace Finance.Common.Infrastructure.Auth;
+
+internal sealed class KeycloakRegisterService : IRegisterService
+{
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
+    private readonly ILoginService _loginService;
+
+    public KeycloakRegisterService(
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration,
+        ILoginService loginService)
+    {
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
+        _loginService = loginService;
+    }
+
+    public async Task<TokenExchangeResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            return new TokenExchangeResult(StatusCodes.Status400BadRequest, new
+            {
+                error = "invalid_request",
+                error_description = "O parâmetro 'email' é obrigatório."
+            });
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password))
+        {
+            return new TokenExchangeResult(StatusCodes.Status400BadRequest, new
+            {
+                error = "invalid_request",
+                error_description = "O parâmetro 'password' é obrigatório."
+            });
+        }
+
+        string? adminClientId = _configuration["Keycloak:AdminClientId"];
+        string? adminClientSecret = _configuration["Keycloak:AdminClientSecret"];
+
+        if (string.IsNullOrWhiteSpace(adminClientId) || string.IsNullOrWhiteSpace(adminClientSecret))
+        {
+            return new TokenExchangeResult(StatusCodes.Status500InternalServerError, new
+            {
+                error = "configuration_error",
+                error_description = "Keycloak Admin client não configurado (AdminClientId/AdminClientSecret)."
+            });
+        }
+
+        string tokenUrl = KeycloakAuthHelpers.GetTokenUrl(_configuration);
+        string adminUsersUrl = KeycloakAuthHelpers.GetAdminUsersUrl(_configuration);
+
+        using HttpClient httpClient = _httpClientFactory.CreateClient();
+
+        var clientCredentialsForm = new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = adminClientId,
+            ["client_secret"] = adminClientSecret
+        };
+
+        using FormUrlEncodedContent credentialsContent = new(clientCredentialsForm);
+        using HttpResponseMessage tokenResponse = await httpClient.PostAsync(tokenUrl, credentialsContent, cancellationToken);
+
+        if (!tokenResponse.IsSuccessStatusCode)
+        {
+            string errorJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
+            return new TokenExchangeResult((int)tokenResponse.StatusCode, new
+            {
+                error = "admin_token_failed",
+                error_description = "Não foi possível obter token de administração do Keycloak.",
+                details = string.IsNullOrEmpty(errorJson) ? null : JsonSerializer.Deserialize<object>(errorJson)
+            });
+        }
+
+        string tokenResponseJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
+        using var tokenDoc = JsonDocument.Parse(tokenResponseJson);
+        string? accessToken = tokenDoc.RootElement.GetProperty("access_token").GetString();
+
+        if (string.IsNullOrEmpty(accessToken))
+        {
+            return new TokenExchangeResult(StatusCodes.Status500InternalServerError, new
+            {
+                error = "admin_token_failed",
+                error_description = "Resposta do Keycloak não contém access_token."
+            });
+        }
+
+        string username = request.Email.Trim();
+        object userPayload = new
+        {
+            username,
+            email = request.Email.Trim(),
+            firstName = request.FirstName?.Trim() ?? string.Empty,
+            lastName = request.LastName?.Trim() ?? string.Empty,
+            enabled = true,
+            credentials = new[]
+            {
+                new
+                {
+                    type = "password",
+                    value = request.Password,
+                    temporary = false
+                }
+            }
+        };
+
+        using var requestMessage = new HttpRequestMessage(HttpMethod.Post, adminUsersUrl)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(userPayload), Encoding.UTF8, "application/json")
+        };
+        requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
+
+        using HttpResponseMessage createUserResponse = await httpClient.SendAsync(requestMessage, cancellationToken);
+
+        if (createUserResponse.StatusCode == HttpStatusCode.Conflict)
+        {
+            return new TokenExchangeResult(StatusCodes.Status409Conflict, new
+            {
+                error = "user_exists",
+                error_description = "Já existe um usuário com este e-mail ou nome de usuário."
+            });
+        }
+
+        if (!createUserResponse.IsSuccessStatusCode)
+        {
+            string errorBody = await createUserResponse.Content.ReadAsStringAsync(cancellationToken);
+            object errorDetails = string.IsNullOrEmpty(errorBody)
+                ? new { error = "registration_failed", error_description = "Keycloak retornou erro ao criar usuário." }
+                : JsonSerializer.Deserialize<object>(errorBody) ?? new { error = "registration_failed", error_description = errorBody };
+
+            return new TokenExchangeResult((int)createUserResponse.StatusCode, errorDetails);
+        }
+
+        return await _loginService.LoginAsync(
+            new LoginRequest(username, request.Password),
+            cancellationToken);
+    }
+}

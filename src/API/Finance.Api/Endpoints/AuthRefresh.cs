@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Finance.Common.Application.Auth;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
@@ -6,35 +7,37 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Finance.Api.Endpoints;
 
-internal sealed class ExchangeAuthCode : IEndpoint
+internal sealed class AuthRefresh : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("auth/callback", async (
+        app.MapPost("auth/refresh", async (
             HttpContext context,
-            IOAuthTokenExchangeService tokenExchange,
+            IRefreshTokenService refreshTokenService,
             CancellationToken cancellationToken) =>
         {
-            ExchangeAuthCodeRequestBody? body = await context.Request.ReadFromJsonAsync<ExchangeAuthCodeRequestBody>(cancellationToken);
+            AuthRefreshRequestBody? body = await context.Request.ReadFromJsonAsync<AuthRefreshRequestBody>(cancellationToken);
             if (body is null)
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            TokenExchangeResult result = await tokenExchange.ExchangeAsync(
-                new ExchangeAuthCodeRequest(body.Code, body.RedirectUri ?? string.Empty, body.CodeVerifier),
+            TokenExchangeResult result = await refreshTokenService.RefreshAsync(
+                new RefreshRequest(body.RefreshToken ?? string.Empty),
                 cancellationToken);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })
-        .WithName("ExchangeAuthCode")
-        .WithSummary("Trocar código de autorização por token")
-        .WithDescription("Troca o código OAuth2 retornado pelo Keycloak (após login ou registro) por access_token. Usado pelo frontend no fluxo Authorization Code + PKCE.")
+        .WithName("AuthRefresh")
+        .WithSummary("Refresh token")
+        .WithDescription("Renova access_token e refresh_token usando o refresh_token atual.")
         .Produces<object>(StatusCodes.Status200OK, contentType: "application/json")
         .Produces<object>(StatusCodes.Status400BadRequest)
+        .Produces<object>(StatusCodes.Status401Unauthorized)
         .AllowAnonymous()
         .WithTags("Auth");
     }
 
-    private sealed record ExchangeAuthCodeRequestBody(string Code, string? RedirectUri, string? CodeVerifier);
+    private sealed record AuthRefreshRequestBody(
+        [property: JsonPropertyName("refresh_token")] string? RefreshToken);
 }

@@ -43,7 +43,11 @@ public static class InfrastructureConfiguration
     {
         services.AddAuthenticationInternal();
         services.AddHttpClient();
-        services.TryAddScoped<IOAuthTokenExchangeService, KeycloakTokenExchangeService>();
+        services.TryAddScoped<ILoginService, KeycloakLoginService>();
+        services.TryAddScoped<IRegisterService, KeycloakRegisterService>();
+        services.TryAddScoped<IRefreshTokenService, KeycloakRefreshTokenService>();
+        services.TryAddScoped<ILogoutService, KeycloakLogoutService>();
+        services.TryAddScoped<IForgotPasswordService, KeycloakForgotPasswordService>();
 
         string databaseConnectionString = configuration.GetConnectionString("Database")
             ?? throw new InvalidOperationException("Database connection string is required");
