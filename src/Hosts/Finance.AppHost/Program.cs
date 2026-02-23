@@ -18,6 +18,8 @@ IResourceBuilder<RedisResource> redis = builder.AddRedis("Cache")
 IResourceBuilder<ParameterResource> rabbitMqUser = builder.AddParameter("rabbitmq-username", "finance");
 IResourceBuilder<ParameterResource> rabbitMqPass = builder.AddParameter("rabbitmq-password", "finance", secret: true);
 IResourceBuilder<RabbitMQServerResource> rabbitMq = builder.AddRabbitMQ("RabbitMQ", rabbitMqUser, rabbitMqPass)
+    .WithEnvironment("RABBITMQ_DEFAULT_USER", "finance")
+    .WithEnvironment("RABBITMQ_DEFAULT_PASS", "finance")
     .WithManagementPlugin()
     .WithDataVolume("rabbitmq-data");
 
