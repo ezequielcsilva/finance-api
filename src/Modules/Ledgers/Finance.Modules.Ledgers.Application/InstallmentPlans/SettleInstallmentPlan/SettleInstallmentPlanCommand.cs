@@ -4,5 +4,7 @@ namespace Finance.Modules.Ledgers.Application.InstallmentPlans.SettleInstallment
 
 public sealed record SettleInstallmentPlanCommand(
     Guid InstallmentPlanId,
+    Guid AccountId,
     decimal SettledAmount,
-    decimal DiscountAmount = 0) : ICommand;
+    decimal DiscountAmount = 0,
+    DateTime? OccurredAtUtc = null) : ICommand;

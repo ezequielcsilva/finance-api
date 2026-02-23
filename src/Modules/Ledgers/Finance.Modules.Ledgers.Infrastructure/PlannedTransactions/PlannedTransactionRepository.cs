@@ -19,6 +19,21 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
         await _dbContext.PlannedTransactions.AddAsync(plannedTransaction, cancellationToken);
     }
 
+    public async Task<PlannedTransaction?> FindByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.PlannedTransactions
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PlannedTransaction>> GetPendingByDateAsync(Guid tenantId, DateOnly upTo, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.PlannedTransactions
+            .Where(p => p.TenantId == tenantId && p.Status == PlannedTransactionStatus.Planned && p.PlannedDate <= upTo)
+            .OrderBy(p => p.PlannedDate)
+            .ThenBy(p => p.Amount)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PlannedTransaction>> GetByTenantLedgerYearMonthAsync(Guid tenantId, Guid? ledgerId, int year, int month, CancellationToken cancellationToken = default)
     {
         var startDate = new DateOnly(year, month, 1);

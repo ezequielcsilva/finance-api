@@ -44,6 +44,12 @@ internal sealed class GoalConfiguration : IEntityTypeConfiguration<Goal>
             .HasColumnName("is_active")
             .IsRequired();
 
+        builder.Property(g => g.ReserveAccountId)
+            .HasColumnName("reserve_account_id");
+
+        builder.Property(g => g.DayOfMonth)
+            .HasColumnName("day_of_month");
+
         builder.Property(g => g.CreatedAtUtc)
             .HasColumnName("created_at_utc")
             .IsRequired();

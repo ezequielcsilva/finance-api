@@ -6,4 +6,5 @@ public static class PlannedTransactionSourceType
     public const string Manual = "Manual";
     public const string TransferPlan = "TransferPlan";
     public const string CardEstimate = "CardEstimate";
+    public const string Goal = "Goal";
 }

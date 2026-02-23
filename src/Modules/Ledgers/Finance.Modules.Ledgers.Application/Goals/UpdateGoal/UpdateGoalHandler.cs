@@ -43,7 +43,9 @@ public sealed class UpdateGoalHandler : ICommandHandler<UpdateGoalCommand>
             request.MonthlyContribution,
             request.TargetAmount,
             request.TargetDate,
-            request.IsActive);
+            request.IsActive,
+            request.ReserveAccountId,
+            request.DayOfMonth);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

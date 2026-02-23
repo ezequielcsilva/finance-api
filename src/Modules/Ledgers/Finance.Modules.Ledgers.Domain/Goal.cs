@@ -17,7 +17,9 @@ public sealed class Goal : Entity, ITenantEntity
         decimal? targetAmount,
         decimal monthlyContribution,
         DateOnly? targetDate,
-        bool isActive)
+        bool isActive,
+        Guid? reserveAccountId,
+        int? dayOfMonth)
     {
         Id = id;
         TenantId = tenantId;
@@ -27,6 +29,8 @@ public sealed class Goal : Entity, ITenantEntity
         MonthlyContribution = monthlyContribution;
         TargetDate = targetDate;
         IsActive = isActive;
+        ReserveAccountId = reserveAccountId;
+        DayOfMonth = dayOfMonth;
         CreatedAtUtc = DateTime.UtcNow;
     }
 
@@ -46,6 +50,10 @@ public sealed class Goal : Entity, ITenantEntity
 
     public bool IsActive { get; private set; }
 
+    public Guid? ReserveAccountId { get; private set; }
+
+    public int? DayOfMonth { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
 
     public static Goal Create(
@@ -55,7 +63,9 @@ public sealed class Goal : Entity, ITenantEntity
         decimal monthlyContribution,
         decimal? targetAmount = null,
         DateOnly? targetDate = null,
-        bool isActive = true)
+        bool isActive = true,
+        Guid? reserveAccountId = null,
+        int? dayOfMonth = null)
     {
         return new Goal(
             Guid.NewGuid(),
@@ -65,7 +75,9 @@ public sealed class Goal : Entity, ITenantEntity
             targetAmount,
             monthlyContribution,
             targetDate,
-            isActive);
+            isActive,
+            reserveAccountId,
+            dayOfMonth);
     }
 
     public void Update(
@@ -73,7 +85,9 @@ public sealed class Goal : Entity, ITenantEntity
         decimal? monthlyContribution = null,
         decimal? targetAmount = null,
         DateOnly? targetDate = null,
-        bool? isActive = null)
+        bool? isActive = null,
+        Guid? reserveAccountId = null,
+        int? dayOfMonth = null)
     {
         if (name is not null)
         {
@@ -98,6 +112,16 @@ public sealed class Goal : Entity, ITenantEntity
         if (isActive.HasValue)
         {
             IsActive = isActive.Value;
+        }
+
+        if (reserveAccountId.HasValue)
+        {
+            ReserveAccountId = reserveAccountId.Value;
+        }
+
+        if (dayOfMonth.HasValue)
+        {
+            DayOfMonth = dayOfMonth.Value is >= 1 and <= 31 ? dayOfMonth.Value : null;
         }
     }
 

@@ -49,7 +49,9 @@ public sealed class CreateGoalHandler : ICommandHandler<CreateGoalCommand, Guid>
             request.MonthlyContribution,
             request.TargetAmount,
             request.TargetDate,
-            request.IsActive);
+            request.IsActive,
+            request.ReserveAccountId,
+            request.DayOfMonth);
 
         await _goalRepository.AddAsync(goal, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

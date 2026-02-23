@@ -4,6 +4,7 @@ using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Bills;
+using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
@@ -15,6 +16,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
 {
     private readonly IBillRepository _billRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
+    private readonly IGoalRepository _goalRepository;
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEventBus _eventBus;
@@ -23,6 +25,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
     public GenerateMonthHandler(
         IBillRepository billRepository,
         ITransferPlanRepository transferPlanRepository,
+        IGoalRepository goalRepository,
         IPlannedTransactionRepository plannedTransactionRepository,
         IUnitOfWork unitOfWork,
         IEventBus eventBus,
@@ -30,6 +33,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
     {
         _billRepository = billRepository;
         _transferPlanRepository = transferPlanRepository;
+        _goalRepository = goalRepository;
         _plannedTransactionRepository = plannedTransactionRepository;
         _unitOfWork = unitOfWork;
         _eventBus = eventBus;
@@ -128,6 +132,39 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                     plannedDate,
                     plan.FixedAmount,
                     toPlanned.Status),
+                cancellationToken);
+            generatedCount++;
+        }
+
+        IReadOnlyList<Goal> goals = await _goalRepository.GetByTenantAsync(tenantId, cancellationToken);
+        foreach (Goal goal in goals.Where(g => g.IsActive && g.MonthlyContribution > 0))
+        {
+            int day = goal.DayOfMonth is >= 1 and <= 31
+                ? Math.Min(goal.DayOfMonth.Value, daysInMonth)
+                : 1;
+            var plannedDate = new DateOnly(request.Year, request.Month, day);
+
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Goal, goal.Id, goal.LedgerId, plannedDate, cancellationToken))
+            {
+                continue;
+            }
+
+            var goalPlanned = PlannedTransaction.Create(
+                tenantId,
+                goal.LedgerId,
+                -goal.MonthlyContribution,
+                plannedDate,
+                PlannedTransactionSourceType.Goal,
+                goal.Id);
+
+            await _plannedTransactionRepository.AddAsync(goalPlanned, cancellationToken);
+            await _eventBus.PublishAsync(
+                new PlannedTransactionScheduledIntegrationEvent(
+                    tenantId,
+                    goalPlanned.Id,
+                    plannedDate,
+                    -goal.MonthlyContribution,
+                    goalPlanned.Status),
                 cancellationToken);
             generatedCount++;
         }

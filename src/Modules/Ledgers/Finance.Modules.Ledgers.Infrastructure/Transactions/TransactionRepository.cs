@@ -67,6 +67,22 @@ internal sealed class TransactionRepository : ITransactionRepository
             .CountAsync(t => t.TenantId == tenantId && t.OccurredAtUtc >= start && t.OccurredAtUtc < end, cancellationToken);
     }
 
+    public async Task<decimal> GetSpentByCategoryInPeriodAsync(Guid tenantId, Guid categoryId, int year, int month, CancellationToken cancellationToken = default)
+    {
+        var start = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var end = start.AddMonths(1);
+
+        decimal? sum = await _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId
+                && t.CategoryId == categoryId
+                && t.OccurredAtUtc >= start
+                && t.OccurredAtUtc < end
+                && t.Amount < 0)
+            .SumAsync(t => (decimal?)-t.Amount, cancellationToken);
+
+        return sum ?? 0m;
+    }
+
     public async Task<bool> ExistsMatchingAsync(
         Guid tenantId,
         Guid accountId,

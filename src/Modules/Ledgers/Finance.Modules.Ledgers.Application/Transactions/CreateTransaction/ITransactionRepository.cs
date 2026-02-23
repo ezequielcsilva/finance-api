@@ -18,6 +18,8 @@ public interface ITransactionRepository
 
     Task<int> CountByTenantAndMonthAsync(Guid tenantId, int year, int month, CancellationToken cancellationToken = default);
 
+    Task<decimal> GetSpentByCategoryInPeriodAsync(Guid tenantId, Guid categoryId, int year, int month, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Verifica se já existe transação com mesma conta, data, valor e descrição (para matching/deduplicação no import).
     /// Exclui transferências e estornos.

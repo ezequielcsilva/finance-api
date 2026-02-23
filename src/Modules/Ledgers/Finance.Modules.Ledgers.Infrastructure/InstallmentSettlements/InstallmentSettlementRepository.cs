@@ -18,4 +18,10 @@ internal sealed class InstallmentSettlementRepository : IInstallmentSettlementRe
     {
         await _dbContext.InstallmentSettlements.AddAsync(settlement, cancellationToken);
     }
+
+    public async Task<int> CountByPlanAsync(Guid installmentPlanId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.InstallmentSettlements
+            .CountAsync(s => s.InstallmentPlanId == installmentPlanId, cancellationToken);
+    }
 }

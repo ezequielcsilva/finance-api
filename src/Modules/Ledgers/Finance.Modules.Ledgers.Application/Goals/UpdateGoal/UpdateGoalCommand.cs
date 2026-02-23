@@ -8,4 +8,6 @@ public sealed record UpdateGoalCommand(
     decimal? MonthlyContribution = null,
     decimal? TargetAmount = null,
     DateOnly? TargetDate = null,
-    bool? IsActive = null) : ICommand;
+    bool? IsActive = null,
+    Guid? ReserveAccountId = null,
+    int? DayOfMonth = null) : ICommand;

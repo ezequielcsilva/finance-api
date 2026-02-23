@@ -9,4 +9,6 @@ public sealed record GoalDto(
     decimal MonthlyContribution,
     decimal? TargetAmount,
     DateOnly? TargetDate,
-    bool IsActive);
+    bool IsActive,
+    Guid? ReserveAccountId,
+    int? DayOfMonth);

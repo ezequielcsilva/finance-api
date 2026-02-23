@@ -37,6 +37,7 @@ public sealed class CreateBillHandlerTests
         var currentTenant = Substitute.For<ICurrentTenant>();
         currentTenant.GetRequiredTenantId().Returns(tenantId);
 
+        var currentUser = Substitute.For<ICurrentUser>();
         var scopeFactory = Substitute.For<IServiceScopeFactory>();
         var scope = Substitute.For<IServiceScope>();
         var serviceProvider = Substitute.For<IServiceProvider>();
@@ -49,6 +50,7 @@ public sealed class CreateBillHandlerTests
             ledgerRepository,
             unitOfWork,
             currentTenant,
+            currentUser,
             scopeFactory);
 
         var command = new CreateBillCommand(

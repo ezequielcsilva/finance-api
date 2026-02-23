@@ -19,8 +19,10 @@ internal sealed class SettleInstallmentPlan : IEndpoint
             Result result = await sender.Send(
                 new SettleInstallmentPlanCommand(
                     id,
+                    request.AccountId,
                     request.SettledAmount,
-                    request.DiscountAmount),
+                    request.DiscountAmount,
+                    request.OccurredAtUtc),
                 cancellationToken);
 
             return result.Match(
@@ -40,7 +42,9 @@ internal sealed class SettleInstallmentPlan : IEndpoint
 
     internal sealed class Request
     {
+        public Guid AccountId { get; init; }
         public decimal SettledAmount { get; init; }
         public decimal DiscountAmount { get; init; }
+        public DateTime? OccurredAtUtc { get; init; }
     }
 }

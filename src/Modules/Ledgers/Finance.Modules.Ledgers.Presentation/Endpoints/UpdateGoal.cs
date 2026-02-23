@@ -23,7 +23,9 @@ internal sealed class UpdateGoal : IEndpoint
                     request.MonthlyContribution,
                     request.TargetAmount,
                     request.TargetDate,
-                    request.IsActive),
+                    request.IsActive,
+                    request.ReserveAccountId,
+                    request.DayOfMonth),
                 cancellationToken);
 
             return result.Match(
@@ -47,5 +49,7 @@ internal sealed class UpdateGoal : IEndpoint
         public decimal? TargetAmount { get; init; }
         public DateOnly? TargetDate { get; init; }
         public bool? IsActive { get; init; }
+        public Guid? ReserveAccountId { get; init; }
+        public int? DayOfMonth { get; init; }
     }
 }

@@ -5,4 +5,7 @@ public sealed record CategoryBudgetResponse(
     Guid CategoryId,
     int Year,
     int Month,
-    decimal AmountPlanned);
+    decimal AmountPlanned,
+    decimal AmountSpent,
+    decimal Remaining,
+    decimal? PercentageUsed);

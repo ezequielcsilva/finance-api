@@ -1,6 +1,7 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Application.CategoryBudgets.GetCategoryBudgets;
@@ -8,11 +9,16 @@ namespace Finance.Modules.Ledgers.Application.CategoryBudgets.GetCategoryBudgets
 public sealed class GetCategoryBudgetsHandler : IQueryHandler<GetCategoryBudgetsQuery, IReadOnlyList<CategoryBudgetResponse>>
 {
     private readonly ICategoryBudgetRepository _repository;
+    private readonly ITransactionRepository _transactionRepository;
     private readonly ICurrentTenant _currentTenant;
 
-    public GetCategoryBudgetsHandler(ICategoryBudgetRepository repository, ICurrentTenant currentTenant)
+    public GetCategoryBudgetsHandler(
+        ICategoryBudgetRepository repository,
+        ITransactionRepository transactionRepository,
+        ICurrentTenant currentTenant)
     {
         _repository = repository;
+        _transactionRepository = transactionRepository;
         _currentTenant = currentTenant;
     }
 
@@ -28,9 +34,27 @@ public sealed class GetCategoryBudgetsHandler : IQueryHandler<GetCategoryBudgets
 
         IReadOnlyList<CategoryBudget> budgets = await _repository.GetByTenantYearMonthAsync(tenantId, request.Year, request.Month, cancellationToken);
 
-        var response = budgets
-            .Select(b => new CategoryBudgetResponse(b.Id, b.CategoryId, b.Year, b.Month, b.AmountPlanned))
-            .ToList();
+        var response = new List<CategoryBudgetResponse>();
+        foreach (CategoryBudget b in budgets)
+        {
+            decimal amountSpent = await _transactionRepository.GetSpentByCategoryInPeriodAsync(
+                tenantId, b.CategoryId, request.Year, request.Month, cancellationToken);
+
+            decimal remaining = b.AmountPlanned - amountSpent;
+            decimal? percentageUsed = b.AmountPlanned > 0
+                ? Math.Round(amountSpent / b.AmountPlanned * 100, 2)
+                : null;
+
+            response.Add(new CategoryBudgetResponse(
+                b.Id,
+                b.CategoryId,
+                b.Year,
+                b.Month,
+                b.AmountPlanned,
+                amountSpent,
+                remaining,
+                percentageUsed));
+        }
 
         return Result.Success<IReadOnlyList<CategoryBudgetResponse>>(response);
     }

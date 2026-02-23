@@ -2,6 +2,7 @@ using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Bills;
+using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 using Finance.Modules.Ledgers.Application.TransferPlans;
@@ -40,6 +41,10 @@ public sealed class GenerateMonthHandlerTests
         transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<TransferPlan>());
 
+        var goalRepository = Substitute.For<IGoalRepository>();
+        goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<Goal>());
+
         var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
         plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                 tenantId,
@@ -59,6 +64,7 @@ public sealed class GenerateMonthHandlerTests
         var handler = new GenerateMonthHandler(
             billRepository,
             transferPlanRepository,
+            goalRepository,
             plannedTransactionRepository,
             unitOfWork,
             eventBus,
@@ -97,6 +103,10 @@ public sealed class GenerateMonthHandlerTests
         transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<TransferPlan> { plan });
 
+        var goalRepository = Substitute.For<IGoalRepository>();
+        goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<Goal>());
+
         var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
         plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                 Arg.Any<Guid>(),
@@ -116,6 +126,7 @@ public sealed class GenerateMonthHandlerTests
         var handler = new GenerateMonthHandler(
             billRepository,
             transferPlanRepository,
+            goalRepository,
             plannedTransactionRepository,
             unitOfWork,
             eventBus,

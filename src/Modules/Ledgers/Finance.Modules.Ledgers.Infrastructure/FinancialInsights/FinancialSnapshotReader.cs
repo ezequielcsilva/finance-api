@@ -29,7 +29,6 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         decimal totalBalance = ledgerBalances.Sum(b => b.Balance);
 
         var today = DateOnly.FromDateTime(_dateTimeProvider.UtcNow);
-        decimal obligations30d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
         decimal obligations60d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(60), cancellationToken);
         decimal obligations90d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(90), cancellationToken);
         decimal plannedIncomes30d = await GetPlannedIncomesInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
@@ -41,6 +40,9 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         List<GoalDto> goals = await GetGoalsAsync(connection, tenantId, cancellationToken);
 
         decimal monthlyCommitment = ComputeMonthlyCommitment(bills, goals, transferPlanMonthly);
+        decimal goalsReservations30d = goals.Where(g => g.IsActive).Sum(g => g.MonthlyContribution);
+        decimal obligationsExcludingGoals30d = await GetObligationsExcludingGoalsInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
+        decimal obligations30d = obligationsExcludingGoals30d + goalsReservations30d;
         decimal projectedFreeCash30d = totalBalance + plannedIncomes30d - obligations30d - creditCards.Sum(c => c.CurrentBalance);
 
         return new FinancialSnapshot(
@@ -107,6 +109,31 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             AND planned_date <= @endDate
             AND status = 'Planned'
             AND amount < 0";
+        cmd.Parameters.AddWithValue("@tenantId", tenantId);
+        cmd.Parameters.AddWithValue("@startDate", startDate);
+        cmd.Parameters.AddWithValue("@endDate", endDate);
+
+        object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+        return result is DBNull or null ? 0m : Convert.ToDecimal(result, CultureInfo.InvariantCulture);
+    }
+
+    private static async Task<decimal> GetObligationsExcludingGoalsInRangeAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken)
+    {
+        await using NpgsqlCommand cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+            SELECT COALESCE(SUM(ABS(amount)), 0)
+            FROM ledger.planned_transactions
+            WHERE tenant_id = @tenantId
+            AND planned_date >= @startDate
+            AND planned_date <= @endDate
+            AND status = 'Planned'
+            AND amount < 0
+            AND (source_type IS NULL OR source_type != 'Goal')";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         cmd.Parameters.AddWithValue("@startDate", startDate);
         cmd.Parameters.AddWithValue("@endDate", endDate);

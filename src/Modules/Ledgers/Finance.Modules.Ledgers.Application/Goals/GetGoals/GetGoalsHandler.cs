@@ -29,7 +29,9 @@ public sealed class GetGoalsHandler : IQueryHandler<GetGoalsQuery, GetGoalsRespo
             g.MonthlyContribution,
             g.TargetAmount,
             g.TargetDate,
-            g.IsActive)).ToList();
+            g.IsActive,
+            g.ReserveAccountId,
+            g.DayOfMonth)).ToList();
 
         return Result.Success(new GetGoalsResponse(dtos));
     }
