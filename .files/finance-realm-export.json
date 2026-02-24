@@ -496,7 +496,7 @@
       "serviceAccountClientId": "finance-api",
       "disableableCredentialTypes": [],
       "requiredActions": [],
-      "realmRoles": ["default-roles-finance"],
+      "realmRoles": ["default-roles-finance", "tenant-admin", "tenant-user"],
       "clientRoles": {
         "realm-management": ["manage-users"]
       },

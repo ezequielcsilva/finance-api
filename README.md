@@ -442,6 +442,29 @@ Response (placeholder):
 - **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile` e `GET /debug/token` usam `AllowWithoutTenant`.
 - **RBAC**: `tenant-admin` e `platform-admin` têm permissões completas; `tenant-user` não pode gerenciar memberships nem fechar/reabrir períodos. `lgpd:anonymize` para anonimização LGPD.
 
+## Troubleshooting
+
+### 403 Forbidden em ledgers, accounts e outros endpoints
+
+**Causa:** O token JWT não contém as roles `tenant-admin` ou `tenant-user` em `realm_access.roles`. A API exige uma dessas roles para os endpoints de negócio.
+
+**Como verificar:** Decodifique o JWT (jwt.io) ou use `GET /debug/token` e veja se `realm_access.roles` inclui `tenant-admin` ou `tenant-user`. Se aparecer apenas `default-roles-finance`, `offline_access`, `uma_authorization` ou roles do `resource_access.account`, a role está faltando.
+
+**Solução:** Atribua a role no Keycloak:
+1. Acesse o Admin Console: http://localhost:18080
+2. Realm **finance** → **Users** → localize o usuário (ex.: pelo email)
+3. Aba **Role mapping** → **Assign role**
+4. Filtro: **Filter by realm roles**
+5. Selecione **tenant-admin** (ou **tenant-user** para acesso limitado)
+6. Clique em **Assign**
+7. O usuário precisa fazer **logout e login novamente** para obter um novo token com a role.
+
+**Nota:** Usuários que se cadastram via `POST /auth/register` recebem automaticamente `tenant-admin`. O service account do client `finance-api` precisa ter a role `tenant-admin` para poder atribuí-la aos novos usuários (Keycloak só permite atribuir roles que o executor possui). No realm export (`.files/finance-realm-export.json`) isso já está configurado. Se o Keycloak foi importado antes da correção, adicione manualmente: **Clients** → **finance-api** → **Service account roles** → **Assign role** → **Filter by realm roles** → **tenant-admin**.
+
+### 403 "Tenant required"
+
+Envie o header `X-Tenant-Id` com o GUID do tenant em todas as requisições (exceto `/me/bootstrap`, `/tenants` e `/health`).
+
 ## Migrations
 
 As migrations são aplicadas automaticamente em Development ao iniciar a API.

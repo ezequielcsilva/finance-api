@@ -4,6 +4,7 @@ using System.Text.Json;
 using Finance.Common.Application.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace Finance.Common.Infrastructure.Auth;
 
@@ -12,15 +13,18 @@ internal sealed class KeycloakRegisterService : IRegisterService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILoginService _loginService;
+    private readonly ILogger<KeycloakRegisterService> _logger;
 
     public KeycloakRegisterService(
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
-        ILoginService loginService)
+        ILoginService loginService,
+        ILogger<KeycloakRegisterService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _loginService = loginService;
+        _logger = logger;
     }
 
     public async Task<TokenExchangeResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
@@ -174,6 +178,13 @@ internal sealed class KeycloakRegisterService : IRegisterService
         using HttpResponseMessage roleResponse = await httpClient.SendAsync(roleRequest, cancellationToken);
         if (!roleResponse.IsSuccessStatusCode)
         {
+            string? errorBody = await roleResponse.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning(
+                "Keycloak: falha ao obter role {Role}. Status: {Status}. UserId: {UserId}. Detalhes: {Details}",
+                TenantAdminRoleName,
+                (int)roleResponse.StatusCode,
+                userId,
+                errorBody);
             return;
         }
 
@@ -181,11 +192,17 @@ internal sealed class KeycloakRegisterService : IRegisterService
         using var roleDoc = JsonDocument.Parse(roleJson);
         JsonElement roleElement = roleDoc.RootElement;
 
+        if (!roleElement.TryGetProperty("id", out JsonElement idEl) || string.IsNullOrEmpty(idEl.GetString()))
+        {
+            _logger.LogWarning("Keycloak: role {Role} não retornou id válido. UserId: {UserId}", TenantAdminRoleName, userId);
+            return;
+        }
+
         object rolePayload = new[]
         {
             new
             {
-                id = roleElement.TryGetProperty("id", out JsonElement idEl) ? idEl.GetString() : null,
+                id = idEl.GetString(),
                 name = roleElement.TryGetProperty("name", out JsonElement nameEl) ? nameEl.GetString() : TenantAdminRoleName,
                 composite = roleElement.TryGetProperty("composite", out JsonElement compEl) && compEl.GetBoolean(),
                 clientRole = roleElement.TryGetProperty("clientRole", out JsonElement crEl) && crEl.GetBoolean(),
@@ -200,7 +217,22 @@ internal sealed class KeycloakRegisterService : IRegisterService
         };
         mapRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        await httpClient.SendAsync(mapRequest, cancellationToken);
+        using HttpResponseMessage mapResponse = await httpClient.SendAsync(mapRequest, cancellationToken);
+        if (mapResponse.IsSuccessStatusCode)
+        {
+            _logger.LogInformation("Keycloak: role {Role} atribuída ao usuário {UserId}", TenantAdminRoleName, userId);
+        }
+        else
+        {
+            string? errorBody = await mapResponse.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogWarning(
+                "Keycloak: falha ao atribuir role {Role} ao usuário {UserId}. Status: {Status}. Detalhes: {Details}. " +
+                "Verifique se o client AdminClientId tem a role manage-users em realm-management.",
+                TenantAdminRoleName,
+                userId,
+                (int)mapResponse.StatusCode,
+                errorBody);
+        }
     }
 
 
