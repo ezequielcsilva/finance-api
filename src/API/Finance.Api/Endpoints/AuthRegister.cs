@@ -1,9 +1,14 @@
 using Finance.Common.Application.Auth;
 using Finance.Common.Presentation.Endpoints;
+using Finance.Modules.Tenants.Application.Abstractions.Data;
+using Finance.Modules.Tenants.Application.UserProfiles;
+using Finance.Modules.Tenants.Domain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using System.Text;
+using System.Text.Json;
 
 namespace Finance.Api.Endpoints;
 
@@ -14,6 +19,8 @@ internal sealed class AuthRegister : IEndpoint
         app.MapPost("auth/register", async (
             [FromBody] RegisterRequest? body,
             IRegisterService registerService,
+            IUserProfileRepository userProfileRepository,
+            IUnitOfWork unitOfWork,
             CancellationToken cancellationToken) =>
         {
             if (body is null || string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
@@ -22,6 +29,17 @@ internal sealed class AuthRegister : IEndpoint
             }
 
             TokenExchangeResult result = await registerService.RegisterAsync(body, cancellationToken);
+
+            if (result.StatusCode is >= 200 and < 300 &&
+                TryExtractUserProfileDataFromToken(result.Body, out Guid userId, out string? email))
+            {
+                UserProfile? existingProfile = await userProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+                if (existingProfile is null)
+                {
+                    await userProfileRepository.AddAsync(UserProfile.Create(userId, email), cancellationToken);
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+            }
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })
@@ -34,5 +52,64 @@ internal sealed class AuthRegister : IEndpoint
         .Produces<object>(StatusCodes.Status409Conflict)
         .AllowAnonymous()
         .WithTags("Auth");
+    }
+
+    private static bool TryExtractUserProfileDataFromToken(object body, out Guid userId, out string? email)
+    {
+        userId = Guid.Empty;
+        email = null;
+
+        try
+        {
+            string bodyJson = JsonSerializer.Serialize(body);
+            using var bodyDoc = JsonDocument.Parse(bodyJson);
+
+            if (!bodyDoc.RootElement.TryGetProperty("access_token", out JsonElement accessTokenElement))
+            {
+                return false;
+            }
+
+            string? jwt = accessTokenElement.GetString();
+            if (string.IsNullOrWhiteSpace(jwt))
+            {
+                return false;
+            }
+
+            string[] parts = jwt.Split('.');
+            if (parts.Length < 2)
+            {
+                return false;
+            }
+
+            string payload = parts[1]
+                .Replace('-', '+')
+                .Replace('_', '/');
+
+            int pad = 4 - payload.Length % 4;
+            if (pad is > 0 and < 4)
+            {
+                payload = payload.PadRight(payload.Length + pad, '=');
+            }
+
+            byte[] payloadBytes = Convert.FromBase64String(payload);
+            using var payloadDoc = JsonDocument.Parse(Encoding.UTF8.GetString(payloadBytes));
+
+            if (!payloadDoc.RootElement.TryGetProperty("sub", out JsonElement subElement) ||
+                !Guid.TryParse(subElement.GetString(), out userId))
+            {
+                return false;
+            }
+
+            if (payloadDoc.RootElement.TryGetProperty("email", out JsonElement emailElement))
+            {
+                email = emailElement.GetString();
+            }
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
