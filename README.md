@@ -448,6 +448,32 @@ Response (placeholder):
 - **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile` e `GET /debug/token` usam `AllowWithoutTenant`.
 - **RBAC**: `tenant-admin` e `platform-admin` têm permissões completas; `tenant-user` não pode gerenciar memberships nem fechar/reabrir períodos. `lgpd:anonymize` para anonimização LGPD.
 
+## Deploy em produção (Docker)
+
+Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as variáveis de ambiente para que o registro (`POST /auth/register`) e o restante da aplicação funcionem corretamente.
+
+### Variáveis obrigatórias para registro de usuário
+
+| Variável | Descrição | Exemplo |
+|----------|------------|---------|
+| `Keycloak__Authority` | URL base do Keycloak **acessível pelo container da API** (não use `localhost` se Keycloak estiver em outro container) | `http://keycloak:8080` ou `http://finance.identity:8080` |
+| `Keycloak__AdminUsername` | Usuário admin do realm **master** do Keycloak | `admin` |
+| `Keycloak__AdminPassword` | Senha do usuário admin master | (ex.: mesma do `KEYCLOAK_ADMIN_PASSWORD`) |
+| `ConnectionStrings__Database` | String de conexão com Postgres | `Host=postgres;Port=5432;Database=finance;...` |
+| `Authentication__MetadataAddress` | URL do OpenID Config do realm finance | `http://keycloak:8080/realms/finance/.well-known/openid-configuration` |
+| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer esperado no JWT | `http://keycloak:8080/realms/finance` |
+
+**Alternativa ao AdminUsername/AdminPassword:** use `Keycloak__AdminClientId` e `Keycloak__AdminClientSecret` (service account do client `finance-api`). O client precisa ter a role `manage-users` em `realm-management` e a role `tenant-admin` no realm `finance` para poder atribuir essa role a novos usuários.
+
+### Erro 500 no registro
+
+1. **Verifique os logs:** `docker compose logs finance-api` — exceções não tratadas são logadas ali.
+2. **URL do Keycloak:** Se `Keycloak:Authority` for `localhost:18080`, o container da API tentará conectar a si mesmo. Use o hostname do serviço Keycloak na rede Docker (ex.: `keycloak:8080`).
+3. **Credenciais admin:** Sem `AdminUsername`/`AdminPassword` ou `AdminClientId`/`AdminClientSecret`, o registro retorna 500 com `configuration_error`.
+4. **Banco de dados:** Se `CreateTenantForNewUser` falhar (ex.: conexão com Postgres), a API retorna 500. Confira `ConnectionStrings__Database`.
+
+Para ver o erro detalhado no response (útil em debug), defina `ASPNETCORE_ENVIRONMENT=Development` temporariamente. Em produção, não exponha essa variável.
+
 ## Troubleshooting
 
 ### 403 Forbidden em ledgers, accounts e outros endpoints

@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Finance.Api.Middleware;
 
-internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+internal sealed class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> logger,
+    IHostEnvironment env)
     : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
@@ -19,6 +21,17 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             Type = "https://datatracker.ietf.org/doc/html/rfc7231#section-6.6.1",
             Title = "Server failure"
         };
+
+        // Em Development, inclui detalhes do erro para facilitar debug
+        if (env.IsDevelopment())
+        {
+            problemDetails.Detail = exception.Message;
+            problemDetails.Extensions["exception"] = exception.GetType().Name;
+            if (exception.InnerException is { } inner)
+            {
+                problemDetails.Extensions["innerException"] = inner.Message;
+            }
+        }
 
         httpContext.Response.StatusCode = problemDetails.Status.Value;
 
