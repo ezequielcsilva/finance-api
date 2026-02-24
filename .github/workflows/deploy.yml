@@ -59,4 +59,5 @@ jobs:
       - name: Deploy via Tailscale SSH
         run: |
           set -euo pipefail
-          tailscale ssh ezequiel@appstack -- 'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
+          tailscale ssh --ssh-verbose=1 --accept-host-key ezequiel@appstack -- \
+            'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
