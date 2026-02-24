@@ -1,4 +1,3 @@
-using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Tenants.Application.Abstractions.Data;
 using Finance.Modules.Tenants.Application.Me;
@@ -7,7 +6,6 @@ using Finance.Modules.Tenants.Application.Subscriptions;
 using Finance.Modules.Tenants.Application.Tenants.CreateTenant;
 using Finance.Modules.Tenants.Application.UserProfiles;
 using Finance.Modules.Tenants.Domain;
-using Finance.Modules.Tenants.IntegrationEvents;
 
 namespace Finance.Modules.Tenants.Infrastructure.Me;
 
@@ -22,7 +20,6 @@ internal sealed class BootstrapService : IBootstrapService
     private readonly ITenantRepository _tenantRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IEventBus _eventBus;
 
     public BootstrapService(
         ICurrentUser currentUser,
@@ -30,8 +27,7 @@ internal sealed class BootstrapService : IBootstrapService
         IMembershipRepository membershipRepository,
         ITenantRepository tenantRepository,
         ISubscriptionRepository subscriptionRepository,
-        IUnitOfWork unitOfWork,
-        IEventBus eventBus)
+        IUnitOfWork unitOfWork)
     {
         _currentUser = currentUser;
         _userProfileRepository = userProfileRepository;
@@ -39,7 +35,6 @@ internal sealed class BootstrapService : IBootstrapService
         _tenantRepository = tenantRepository;
         _subscriptionRepository = subscriptionRepository;
         _unitOfWork = unitOfWork;
-        _eventBus = eventBus;
     }
 
     public async Task<BootstrapResult> BootstrapAsync(CancellationToken cancellationToken = default)
@@ -74,8 +69,6 @@ internal sealed class BootstrapService : IBootstrapService
 
         await _subscriptionRepository.AddAsync(subscription, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _eventBus.PublishAsync(new TenantCreatedIntegrationEvent(tenant.Id, tenant.Name), cancellationToken);
 
         return await BuildResultAsync(tenant.Id, cancellationToken);
     }

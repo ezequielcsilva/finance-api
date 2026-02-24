@@ -4,6 +4,7 @@
     <InternalsVisibleTo Include="Finance.Tests.Unit" />
     <InternalsVisibleTo Include="Finance.Modules.Ledgers.Infrastructure" />
     <InternalsVisibleTo Include="Finance.Modules.Analytics.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Tenants.Infrastructure" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

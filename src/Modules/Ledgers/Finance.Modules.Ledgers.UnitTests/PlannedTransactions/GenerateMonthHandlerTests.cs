@@ -1,4 +1,3 @@
-using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Bills;
@@ -56,7 +55,6 @@ public sealed class GenerateMonthHandlerTests
             .Returns(false);
 
         var unitOfWork = Substitute.For<IUnitOfWork>();
-        var eventBus = Substitute.For<IEventBus>();
 
         var currentTenant = Substitute.For<ICurrentTenant>();
         currentTenant.GetRequiredTenantId().Returns(tenantId);
@@ -67,7 +65,6 @@ public sealed class GenerateMonthHandlerTests
             goalRepository,
             plannedTransactionRepository,
             unitOfWork,
-            eventBus,
             currentTenant);
 
         var result = await handler.Handle(new GenerateMonthCommand(2025, 3), CancellationToken.None);
@@ -118,7 +115,6 @@ public sealed class GenerateMonthHandlerTests
             .Returns(false);
 
         var unitOfWork = Substitute.For<IUnitOfWork>();
-        var eventBus = Substitute.For<IEventBus>();
 
         var currentTenant = Substitute.For<ICurrentTenant>();
         currentTenant.GetRequiredTenantId().Returns(tenantId);
@@ -129,7 +125,6 @@ public sealed class GenerateMonthHandlerTests
             goalRepository,
             plannedTransactionRepository,
             unitOfWork,
-            eventBus,
             currentTenant);
 
         var result = await handler.Handle(new GenerateMonthCommand(2025, 3), CancellationToken.None);

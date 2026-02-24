@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.PlannedTransactions;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -59,7 +60,7 @@ public sealed class PlannedTransaction : Entity, ITenantEntity
         string sourceType,
         Guid? sourceId)
     {
-        return new PlannedTransaction(
+        var planned = new PlannedTransaction(
             Guid.NewGuid(),
             tenantId,
             ledgerId,
@@ -69,6 +70,8 @@ public sealed class PlannedTransaction : Entity, ITenantEntity
             sourceId,
             PlannedTransactionStatus.Planned,
             null);
+        planned.Raise(new PlannedTransactionScheduledDomainEvent(planned));
+        return planned;
     }
 
     public void MarkAsPosted(Guid linkedTransactionId)

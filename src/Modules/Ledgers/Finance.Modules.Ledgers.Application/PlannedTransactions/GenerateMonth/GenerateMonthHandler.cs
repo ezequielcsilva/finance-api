@@ -1,4 +1,3 @@
-using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
@@ -8,7 +7,6 @@ using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
-using Finance.Modules.Ledgers.IntegrationEvents;
 
 namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 
@@ -19,7 +17,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
     private readonly IGoalRepository _goalRepository;
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IEventBus _eventBus;
     private readonly ICurrentTenant _currentTenant;
 
     public GenerateMonthHandler(
@@ -28,7 +25,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
         IGoalRepository goalRepository,
         IPlannedTransactionRepository plannedTransactionRepository,
         IUnitOfWork unitOfWork,
-        IEventBus eventBus,
         ICurrentTenant currentTenant)
     {
         _billRepository = billRepository;
@@ -36,7 +32,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
         _goalRepository = goalRepository;
         _plannedTransactionRepository = plannedTransactionRepository;
         _unitOfWork = unitOfWork;
-        _eventBus = eventBus;
         _currentTenant = currentTenant;
     }
 
@@ -72,14 +67,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 bill.Id);
 
             await _plannedTransactionRepository.AddAsync(planned, cancellationToken);
-            await _eventBus.PublishAsync(
-                new PlannedTransactionScheduledIntegrationEvent(
-                    tenantId,
-                    planned.Id,
-                    plannedDate,
-                    -bill.Amount,
-                    planned.Status),
-                cancellationToken);
             generatedCount++;
         }
 
@@ -102,14 +89,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 PlannedTransactionSourceType.TransferPlan,
                 plan.Id);
             await _plannedTransactionRepository.AddAsync(fromPlanned, cancellationToken);
-            await _eventBus.PublishAsync(
-                new PlannedTransactionScheduledIntegrationEvent(
-                    tenantId,
-                    fromPlanned.Id,
-                    plannedDate,
-                    -plan.FixedAmount,
-                    fromPlanned.Status),
-                cancellationToken);
             generatedCount++;
 
             if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.ToLedgerId, plannedDate, cancellationToken))
@@ -125,14 +104,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 PlannedTransactionSourceType.TransferPlan,
                 plan.Id);
             await _plannedTransactionRepository.AddAsync(toPlanned, cancellationToken);
-            await _eventBus.PublishAsync(
-                new PlannedTransactionScheduledIntegrationEvent(
-                    tenantId,
-                    toPlanned.Id,
-                    plannedDate,
-                    plan.FixedAmount,
-                    toPlanned.Status),
-                cancellationToken);
             generatedCount++;
         }
 
@@ -158,14 +129,6 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 goal.Id);
 
             await _plannedTransactionRepository.AddAsync(goalPlanned, cancellationToken);
-            await _eventBus.PublishAsync(
-                new PlannedTransactionScheduledIntegrationEvent(
-                    tenantId,
-                    goalPlanned.Id,
-                    plannedDate,
-                    -goal.MonthlyContribution,
-                    goalPlanned.Status),
-                cancellationToken);
             generatedCount++;
         }
 

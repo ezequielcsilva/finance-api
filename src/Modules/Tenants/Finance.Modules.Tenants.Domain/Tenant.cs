@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Tenants.Domain.Tenants;
 
 namespace Finance.Modules.Tenants.Domain;
 
@@ -13,6 +14,7 @@ public sealed class Tenant : Entity
         Id = id;
         Name = name;
         CreatedAtUtc = DateTime.UtcNow;
+        Raise(new TenantCreatedDomainEvent(Id, Name));
     }
 
     public Guid Id { get; private set; }

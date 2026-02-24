@@ -1,6 +1,7 @@
 using System.Reflection;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Infrastructure.Outbox;
 using Finance.Modules.Tenants.Application.Abstractions.Data;
 using Finance.Modules.Tenants.Domain;
 using Finance.Modules.Tenants.Infrastructure.Memberships;
@@ -35,6 +36,8 @@ public sealed class TenancyDbContext : DbContext, IUnitOfWork
 
     internal DbSet<WebhookDelivery> WebhookDeliveries { get; set; }
 
+    internal DbSet<OutboxMessage> OutboxMessages { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schemas.Tenancy);
@@ -45,6 +48,7 @@ public sealed class TenancyDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new SubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new WebhookSubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new WebhookDeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration(Schemas.Tenancy));
 
         modelBuilder.Entity<Membership>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Subscription>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);

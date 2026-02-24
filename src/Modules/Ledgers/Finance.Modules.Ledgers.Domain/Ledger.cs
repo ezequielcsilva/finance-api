@@ -16,6 +16,7 @@ public sealed class Ledger : Entity, ITenantEntity
         Type = type;
         Name = name;
         CreatedAtUtc = DateTime.UtcNow;
+        Raise(new LedgerCreatedDomainEvent(this));
     }
 
     public Guid Id { get; private set; }
