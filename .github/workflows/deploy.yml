@@ -72,4 +72,4 @@ jobs:
             -o UserKnownHostsFile=/dev/null \
             -o ProxyCommand="tailscale nc %h %p" \
             $USER@$HOST \
-            'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
+            'set -e; cd /srv/appstack; docker compose pull finance-api; docker compose up -d; docker compose ps'
