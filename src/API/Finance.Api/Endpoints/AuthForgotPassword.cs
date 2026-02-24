@@ -12,11 +12,11 @@ internal sealed class AuthForgotPassword : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/forgot-password", async (
-            [FromBody] ForgotPasswordRequest? body,
+            [FromBody] ForgotPasswordRequest body,
             IForgotPasswordService forgotPasswordService,
             CancellationToken cancellationToken) =>
         {
-            if (body is null || string.IsNullOrWhiteSpace(body.Email))
+            if (string.IsNullOrWhiteSpace(body.Email))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }

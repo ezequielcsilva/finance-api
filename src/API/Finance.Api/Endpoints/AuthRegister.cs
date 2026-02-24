@@ -17,13 +17,13 @@ internal sealed class AuthRegister : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/register", async (
-            [FromBody] RegisterRequest? body,
+            [FromBody] RegisterRequest body,
             IRegisterService registerService,
             IUserProfileRepository userProfileRepository,
             IUnitOfWork unitOfWork,
             CancellationToken cancellationToken) =>
         {
-            if (body is null || string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
+            if (string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }

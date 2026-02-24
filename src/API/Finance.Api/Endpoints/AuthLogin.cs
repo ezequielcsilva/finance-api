@@ -12,11 +12,11 @@ internal sealed class AuthLogin : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/login", async (
-            [FromBody] LoginRequest? body,
+            [FromBody] LoginRequest body,
             ILoginService loginService,
             CancellationToken cancellationToken) =>
         {
-            if (body is null || string.IsNullOrWhiteSpace(body.Username) || string.IsNullOrWhiteSpace(body.Password))
+            if (string.IsNullOrWhiteSpace(body.Username) || string.IsNullOrWhiteSpace(body.Password))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }

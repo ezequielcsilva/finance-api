@@ -12,11 +12,11 @@ internal sealed class AuthLogout : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/logout", async (
-            [FromBody] LogoutRequest? body,
+            [FromBody] LogoutRequest body,
             ILogoutService logoutService,
             CancellationToken cancellationToken) =>
         {
-            if (body is null || string.IsNullOrWhiteSpace(body.RefreshToken))
+            if (string.IsNullOrWhiteSpace(body.RefreshToken))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }

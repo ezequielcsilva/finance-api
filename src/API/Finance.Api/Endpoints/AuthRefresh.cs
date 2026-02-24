@@ -12,11 +12,11 @@ internal sealed class AuthRefresh : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/refresh", async (
-            [FromBody] RefreshRequest? body,
+            [FromBody] RefreshRequest body,
             IRefreshTokenService refreshTokenService,
             CancellationToken cancellationToken) =>
         {
-            if (body is null || string.IsNullOrWhiteSpace(body.RefreshToken))
+            if (string.IsNullOrWhiteSpace(body.RefreshToken))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
