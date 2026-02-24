@@ -49,15 +49,26 @@ jobs:
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
 
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.APPSTACK_HOST }}
-          username: ${{ secrets.APPSTACK_USER }}
-          key: ${{ secrets.APPSTACK_SSH_KEY }}
-          script: |
-            set -e
-            cd /srv/appstack
-            docker-compose pull finance-api
-            docker-compose up -d
-            docker-compose ps
+      - name: Quick network check
+        run: |
+          tailscale status
+          tailscale ping -c 2 ${{ secrets.APPSTACK_HOST }} || true
+          nc -vz ${{ secrets.APPSTACK_HOST }} 22
+
+      - name: Deploy via SSH (native)
+        env:
+          HOST: ${{ secrets.APPSTACK_HOST }}
+          USER: ${{ secrets.APPSTACK_USER }}
+          SSH_KEY: ${{ secrets.APPSTACK_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          ssh -i ~/.ssh/id_ed25519 \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            $USER@$HOST \
+            'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
