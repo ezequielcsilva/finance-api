@@ -1,7 +1,7 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.24  
+**Versão:** 1.25  
 **Data:** 2026-02-24  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
@@ -298,6 +298,12 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
   - **Rate limiting por endpoint sensível:** Limites mais restritivos (5 req/min anônimos, 10 req/min autenticados) para import/upload, webhooks (POST/PATCH), advice/generate, tenants, memberships, transfers/pj-to-pf.
   - **Auditoria de 401/403:** `SecurityAuditMiddleware` persiste em `event_log` (event_types `auth.401`, `auth.403`) com Path, Method, IpAddress, UserId, TenantId; logging estruturado para SIEM.
   - **Rotação de credenciais:** `POST /api/v1/webhooks/{id}/rotate-secret` — gera novo segredo HMAC e invalida o anterior; requer feature Webhooks; retorna `{ NewSecret }` no corpo.
+
+### v1.25 (2026-02-24)
+- **Registro e roles:**
+  - Usuário que se cadastra via `POST /auth/register` recebe automaticamente a role `tenant-admin` no Keycloak (é dono/admin do seu tenant).
+  - Membros adicionados pelo admin via `POST /memberships` são tipicamente `tenant-user` no Membership.
+  - Documentação atualizada em PROJECT_CONTEXT.md, README.md e FIGMA_PROTOTYPE_BASE.md.
 
 ### v1.24 (2026-02-24)
 - **Refatoração — Publicação de Integration Events via Outbox:**

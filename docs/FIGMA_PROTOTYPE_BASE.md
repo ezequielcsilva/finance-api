@@ -11,7 +11,7 @@ Documento para guiar o protótipo do front-end no Figma. Contém visão do produ
 **Objetivo**: Controle financeiro **PJ → PF → Gastos**, multiusuário simples, multi-tenant preparado para SaaS.
 
 **Personas**:
-- **Tenant user/admin** (`tenant-user`, `tenant-admin`): usuário do tenant, gestão financeira diária.
+- **Tenant user/admin** (`tenant-user`, `tenant-admin`): usuário do tenant, gestão financeira diária. Ao se cadastrar, o usuário recebe `tenant-admin` (dono do seu tenant). Membros adicionados pelo admin são tipicamente `tenant-user`.
 - **Platform admin** (`platform-admin`): administrador da plataforma, cria tenants e associa membros.
 
 **Stack esperada do front**: Angular com OIDC (Keycloak), header `X-Tenant-Id` nas requisições após bootstrap.

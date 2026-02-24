@@ -51,4 +51,18 @@ internal static class KeycloakAuthHelpers
         string realm = configuration["Keycloak:Realm"] ?? "finance";
         return $"{authority}/admin/realms/{realm}/users/{userId}/execute-actions-email";
     }
+
+    public static string GetAdminRoleByNameUrl(IConfiguration configuration, string roleName)
+    {
+        string authority = ResolveAuthority(configuration);
+        string realm = configuration["Keycloak:Realm"] ?? "finance";
+        return $"{authority}/admin/realms/{realm}/roles/{roleName}";
+    }
+
+    public static string GetAdminUserRoleMappingsUrl(IConfiguration configuration, string userId)
+    {
+        string authority = ResolveAuthority(configuration);
+        string realm = configuration["Keycloak:Realm"] ?? "finance";
+        return $"{authority}/admin/realms/{realm}/users/{userId}/role-mappings/realm";
+    }
 }

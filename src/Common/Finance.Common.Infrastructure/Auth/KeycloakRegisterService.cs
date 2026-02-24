@@ -144,14 +144,65 @@ internal sealed class KeycloakRegisterService : IRegisterService
             return new TokenExchangeResult((int)createUserResponse.StatusCode, errorDetails);
         }
 
-        Guid? createdUserId = TryExtractCreatedUserId(createUserResponse);
+        string? createdUserId = TryExtractCreatedUserIdString(createUserResponse);
+        if (!string.IsNullOrEmpty(createdUserId))
+        {
+            await AssignTenantAdminRoleAsync(httpClient, accessToken, createdUserId, cancellationToken);
+        }
+
+        Guid? createdUserIdGuid = Guid.TryParse(createdUserId, out Guid g) ? g : (Guid?)null;
 
         TokenExchangeResult loginResult = await _loginService.LoginAsync(
             new LoginRequest(username, request.Password),
             cancellationToken);
 
-        return EnrichResultWithCreatedUserId(loginResult, createdUserId);
+        return EnrichResultWithCreatedUserId(loginResult, createdUserIdGuid);
     }
+
+    private async Task AssignTenantAdminRoleAsync(
+        HttpClient httpClient,
+        string accessToken,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        const string TenantAdminRoleName = "tenant-admin";
+        string roleUrl = KeycloakAuthHelpers.GetAdminRoleByNameUrl(_configuration, TenantAdminRoleName);
+
+        using var roleRequest = new HttpRequestMessage(HttpMethod.Get, roleUrl);
+        roleRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
+
+        using HttpResponseMessage roleResponse = await httpClient.SendAsync(roleRequest, cancellationToken);
+        if (!roleResponse.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        string roleJson = await roleResponse.Content.ReadAsStringAsync(cancellationToken);
+        using var roleDoc = JsonDocument.Parse(roleJson);
+        JsonElement roleElement = roleDoc.RootElement;
+
+        object rolePayload = new[]
+        {
+            new
+            {
+                id = roleElement.TryGetProperty("id", out JsonElement idEl) ? idEl.GetString() : null,
+                name = roleElement.TryGetProperty("name", out JsonElement nameEl) ? nameEl.GetString() : TenantAdminRoleName,
+                composite = roleElement.TryGetProperty("composite", out JsonElement compEl) && compEl.GetBoolean(),
+                clientRole = roleElement.TryGetProperty("clientRole", out JsonElement crEl) && crEl.GetBoolean(),
+                containerId = roleElement.TryGetProperty("containerId", out JsonElement cidEl) ? cidEl.GetString() : null
+            }
+        };
+
+        string roleMappingsUrl = KeycloakAuthHelpers.GetAdminUserRoleMappingsUrl(_configuration, userId);
+        using var mapRequest = new HttpRequestMessage(HttpMethod.Post, roleMappingsUrl)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(rolePayload), Encoding.UTF8, "application/json")
+        };
+        mapRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
+
+        await httpClient.SendAsync(mapRequest, cancellationToken);
+    }
+
 
     private static Dictionary<string, string[]> BuildAttributes(string? firstName, string? lastName)
     {
@@ -170,7 +221,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
         return attributes;
     }
 
-    private static Guid? TryExtractCreatedUserId(HttpResponseMessage createUserResponse)
+    private static string? TryExtractCreatedUserIdString(HttpResponseMessage createUserResponse)
     {
         string? path = createUserResponse.Headers.Location?.AbsolutePath;
         if (string.IsNullOrWhiteSpace(path))
@@ -178,7 +229,12 @@ internal sealed class KeycloakRegisterService : IRegisterService
             return null;
         }
 
-        string? candidate = path.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+        return path.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+    }
+
+    private static Guid? TryExtractCreatedUserId(HttpResponseMessage createUserResponse)
+    {
+        string? candidate = TryExtractCreatedUserIdString(createUserResponse);
         return Guid.TryParse(candidate, out Guid userId) ? userId : null;
     }
 

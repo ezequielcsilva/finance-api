@@ -20,7 +20,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
   - Cada módulo tem seu próprio schema no Postgres
   - Comunicação entre módulos via Integration Events (read-model do Analytics em schema `analytics`)
 
-### Funcionalidades implementadas (v1.24)
+### Funcionalidades implementadas (v1.25)
 
 - **CRUD completo:** Ledgers, Accounts, Transactions, Bills, Goals, Transfer Plans, Categories, Customers, Receivables, Products, Sales, CategoryBudgets, InstallmentPlans, CostCenters
 - **Versionamento:** prefixo `/api/v1` em todas as rotas
@@ -34,7 +34,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 ## Documentação
 
 - [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, RBAC, LGPD, webhooks (fonte única de verdade para prompts).
-- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.24, cobertura funcional.
+- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.25, cobertura funcional.
 - [Referência de arquitetura (Evently)](docs/REFERENCE_ARCHITECTURE.md) — padrões, camadas, CQRS, Integration Events.
 
 ## Como subir o ambiente
@@ -96,7 +96,7 @@ Apenas **um** usuário vem no export do realm (dono da plataforma):
   - Password: `admin123`
   - Role: `platform-admin`
 
-Para testar roles `tenant-admin` e `tenant-user`, crie usuários manualmente no Admin Console e atribua as realm roles correspondentes.
+**Registro:** Usuários que se cadastram via `POST /auth/register` recebem automaticamente a role `tenant-admin` no Keycloak (são admin do próprio tenant). Membros adicionados pelo admin via `POST /memberships` têm tipicamente a role `tenant-user` no Membership. Para testar `tenant-user`, crie o usuário no Keycloak, atribua a realm role `tenant-user` e depois adicione-o via `POST /memberships`.
 
 ### Obter token (Password Grant - apenas em dev)
 
@@ -207,7 +207,7 @@ curl -X POST "http://localhost:5000/me/bootstrap" \
 
 **POST** `/api/v1/memberships`
 
-Vincula um usuário (sub) ao tenant atual. Requer header `X-Tenant-Id` e permissão `memberships:manage` (tenant-admin ou platform-admin).
+Vincula um usuário (sub) ao tenant atual. Requer header `X-Tenant-Id` e permissão `memberships:manage` (tenant-admin ou platform-admin). O usuário adicionado é tipicamente `tenant-user` (membros do tenant). O dono do tenant, criado no registro, já tem `tenant-admin`.
 
 ```bash
 curl -X POST "http://localhost:5000/api/v1/memberships" \

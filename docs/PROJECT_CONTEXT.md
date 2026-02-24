@@ -70,6 +70,7 @@ src/
 - JWT Bearer com config em `Authentication` (Authority via ValidIssuers, Audience).
 - Keycloak para OIDC; roles de realm mapeadas via `KeycloakRoleClaimsTransformation`.
 - Roles: `platform-admin`, `tenant-admin`, `tenant-user`.
+- **Registro:** usuário que se cadastra via `POST /auth/register` recebe automaticamente a role `tenant-admin` no Keycloak (é dono/admin do seu tenant). Membros adicionados pelo admin via `POST /memberships` têm tipicamente a role `tenant-user` no Membership (o usuário no Keycloak deve já existir e ter a realm role correspondente, ou ser criado via fluxo de convite).
 - **RBAC granular:** `Permissions` em `Finance.Common.Application` (ex.: `memberships:manage`, `periods:close`, `periods:reopen`, `lgpd:anonymize`). `tenant-user` não tem `MembershipsManage`, `PeriodsClose`, `PeriodsReopen`; `tenant-admin` e `platform-admin` têm todas as permissões de tenant. Endpoints protegidos por permissão: `CreateMembership`, `CloseLedgerPeriod`, `ReopenLedgerPeriod`, `AnonymizeCustomer`.
 - `POST /tenants` exige `platform-admin` e `AllowWithoutTenant`.
 
