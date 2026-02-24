@@ -99,6 +99,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
         {
             username,
             email = request.Email.Trim(),
+            emailVerified = true,
             firstName = request.FirstName?.Trim() ?? string.Empty,
             lastName = request.LastName?.Trim() ?? string.Empty,
             enabled = true,

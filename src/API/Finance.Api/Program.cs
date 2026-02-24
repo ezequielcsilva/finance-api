@@ -23,6 +23,7 @@ using Finance.Modules.Tenants.Domain;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Serilog;
@@ -35,7 +36,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerDocumentation();
+builder.Services.AddOpenApiDocumentation();
 
 Assembly[] moduleApplicationAssemblies =
 [
@@ -94,7 +95,7 @@ builder.Services.AddRateLimiter(options =>
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             string path = context.Request.Path.Value ?? string.Empty;
-            if (path == "/health" || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase))
+            if (path == "/health" || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase))
             {
                 return RateLimitPartition.GetNoLimiter("_excluded");
             }
@@ -180,10 +181,13 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "IntegrationTest")
 {
-    app.UseSwagger();
+    app.MapOpenApi().AllowAnonymous();
     if (app.Environment.IsDevelopment())
     {
-        app.UseSwaggerUI();
+        app.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint("/openapi/v1.json", "v1");
+        });
     }
 
     app.ApplyMigrations();

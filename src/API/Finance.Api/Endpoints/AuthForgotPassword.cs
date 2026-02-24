@@ -1,8 +1,8 @@
-using System.Text.Json.Serialization;
 using Finance.Common.Application.Auth;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace Finance.Api.Endpoints;
@@ -12,22 +12,20 @@ internal sealed class AuthForgotPassword : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/forgot-password", async (
-            HttpContext context,
+            [FromBody] ForgotPasswordRequest? body,
             IForgotPasswordService forgotPasswordService,
             CancellationToken cancellationToken) =>
         {
-            AuthForgotPasswordRequestBody? body = await context.Request.ReadFromJsonAsync<AuthForgotPasswordRequestBody>(cancellationToken);
-            if (body is null)
+            if (body is null || string.IsNullOrWhiteSpace(body.Email))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            ForgotPasswordResult result = await forgotPasswordService.RequestAsync(
-                new ForgotPasswordRequest(body.Email ?? string.Empty),
-                cancellationToken);
+            ForgotPasswordResult result = await forgotPasswordService.RequestAsync(body, cancellationToken);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })
+        .Accepts<ForgotPasswordRequest>("application/json")
         .WithName("AuthForgotPassword")
         .WithSummary("Solicitar reset de senha")
         .WithDescription("Envia email para o endereço informado com link para redefinir a senha. Keycloak gerencia o envio do email.")
@@ -36,7 +34,4 @@ internal sealed class AuthForgotPassword : IEndpoint
         .AllowAnonymous()
         .WithTags("Auth");
     }
-
-    private sealed record AuthForgotPasswordRequestBody(
-        [property: JsonPropertyName("email")] string? Email);
 }

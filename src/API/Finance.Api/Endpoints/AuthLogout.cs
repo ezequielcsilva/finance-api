@@ -1,8 +1,8 @@
-using System.Text.Json.Serialization;
 using Finance.Common.Application.Auth;
 using Finance.Common.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace Finance.Api.Endpoints;
@@ -12,22 +12,20 @@ internal sealed class AuthLogout : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("auth/logout", async (
-            HttpContext context,
+            [FromBody] LogoutRequest? body,
             ILogoutService logoutService,
             CancellationToken cancellationToken) =>
         {
-            AuthLogoutRequestBody? body = await context.Request.ReadFromJsonAsync<AuthLogoutRequestBody>(cancellationToken);
-            if (body is null)
+            if (body is null || string.IsNullOrWhiteSpace(body.RefreshToken))
             {
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            LogoutResult result = await logoutService.LogoutAsync(
-                new LogoutRequest(body.RefreshToken ?? string.Empty),
-                cancellationToken);
+            LogoutResult result = await logoutService.LogoutAsync(body, cancellationToken);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })
+        .Accepts<LogoutRequest>("application/json")
         .WithName("AuthLogout")
         .WithSummary("Logout")
         .WithDescription("Revoga o refresh token no IdP.")
@@ -36,7 +34,4 @@ internal sealed class AuthLogout : IEndpoint
         .AllowAnonymous()
         .WithTags("Auth");
     }
-
-    private sealed record AuthLogoutRequestBody(
-        [property: JsonPropertyName("refresh_token")] string? RefreshToken);
 }
