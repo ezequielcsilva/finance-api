@@ -56,8 +56,13 @@ jobs:
           tailscale status
           tailscale ping -c 2 "$HOST" || true
 
-      - name: Deploy via Tailscale SSH
+      - name: Deploy via SSH over Tailscale (ProxyCommand)
+        env:
+          HOST: appstack.tail572d0b.ts.net
+          USER: ezequiel
         run: |
           set -euo pipefail
-          tailscale ssh --ssh-verbose=1 --accept-host-key ezequiel@appstack -- \
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            -o ProxyCommand="tailscale nc %h %p" \
+            $USER@$HOST \
             'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
