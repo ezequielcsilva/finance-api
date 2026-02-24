@@ -56,13 +56,20 @@ jobs:
           tailscale status
           tailscale ping -c 2 "$HOST" || true
 
-      - name: Deploy via SSH over Tailscale (ProxyCommand)
+      - name: Deploy via SSH over Tailscale (key)
         env:
           HOST: appstack.tail572d0b.ts.net
           USER: ezequiel
+          SSH_KEY: ${{ secrets.APPSTACK_SSH_KEY }}
         run: |
           set -euo pipefail
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          ssh -i ~/.ssh/id_ed25519 \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
             -o ProxyCommand="tailscale nc %h %p" \
             $USER@$HOST \
             'set -e; cd /srv/appstack; docker-compose pull finance-api; docker-compose up -d; docker-compose ps'
