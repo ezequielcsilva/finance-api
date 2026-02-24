@@ -220,7 +220,10 @@ internal sealed class KeycloakRegisterService : IRegisterService
         using HttpResponseMessage mapResponse = await httpClient.SendAsync(mapRequest, cancellationToken);
         if (mapResponse.IsSuccessStatusCode)
         {
-            _logger.LogInformation("Keycloak: role {Role} atribuída ao usuário {UserId}", TenantAdminRoleName, userId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Keycloak: role {Role} atribuída ao usuário {UserId}", TenantAdminRoleName, userId);
+            }
         }
         else
         {
