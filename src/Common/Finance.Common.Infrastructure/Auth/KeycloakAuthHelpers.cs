@@ -31,6 +31,13 @@ internal static class KeycloakAuthHelpers
         return $"{authority}/realms/{realm}/protocol/openid-connect/token";
     }
 
+    /// <summary>
+    /// Token URL do realm master para obter token de admin (admin-cli + password grant).
+    /// Usado quando Keycloak:AdminUsername e Keycloak:AdminPassword estão configurados.
+    /// </summary>
+    public static string GetMasterTokenUrl(IConfiguration configuration) =>
+        $"{ResolveAuthority(configuration)}/realms/master/protocol/openid-connect/token";
+
     public static string GetLogoutUrl(IConfiguration configuration)
     {
         string authority = ResolveAuthority(configuration);

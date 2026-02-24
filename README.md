@@ -268,13 +268,19 @@ Requires: tenant_id no token
 ```bash
 curl -X POST "http://localhost:5000/accounts" \
   -H "Authorization: Bearer $TOKEN" \
+  -H "X-Tenant-Id: $TENANT_ID" \
   -H "Content-Type: application/json" \
   -d '{
     "ledgerId": "guid-do-ledger",
     "name": "Conta Corrente",
-    "accountNumber": "12345-6"
+    "accountNumber": "12345-6",
+    "bank": "Nubank",
+    "agency": "0001",
+    "initialBalance": 1500.00
   }'
 ```
+
+Opcionais: `bank` (banco), `agency` (agência), `initialBalance` (saldo inicial). Se `initialBalance` for informado, uma transação "Saldo inicial" é criada automaticamente.
 
 ### 7. Categorias
 
@@ -459,7 +465,10 @@ Response (placeholder):
 6. Clique em **Assign**
 7. O usuário precisa fazer **logout e login novamente** para obter um novo token com a role.
 
-**Nota:** Usuários que se cadastram via `POST /auth/register` recebem automaticamente `tenant-admin`. O service account do client `finance-api` precisa ter a role `tenant-admin` para poder atribuí-la aos novos usuários (Keycloak só permite atribuir roles que o executor possui). No realm export (`.files/finance-realm-export.json`) isso já está configurado. Se o Keycloak foi importado antes da correção, adicione manualmente: **Clients** → **finance-api** → **Service account roles** → **Assign role** → **Filter by realm roles** → **tenant-admin**.
+**Nota:** Usuários que se cadastram via `POST /auth/register` recebem automaticamente `tenant-admin`. A API usa uma das duas formas para obter token de admin no Keycloak:
+
+1. **Recomendado:** `Keycloak:AdminUsername` e `Keycloak:AdminPassword` — credenciais do usuário admin do **master realm** (admin console). A API obtém token via `admin-cli` + password grant e pode criar usuários e atribuir roles sem depender do service account do `finance-api`. Em dev, use as mesmas credenciais do Keycloak (ex.: `admin`/`admin` conforme `KEYCLOAK_ADMIN`/`KEYCLOAK_ADMIN_PASSWORD` no docker-compose).
+2. **Alternativo:** `Keycloak:AdminClientId` e `Keycloak:AdminClientSecret` — o service account do client `finance-api` precisa ter a role `tenant-admin` no Keycloak (Keycloak só permite atribuir roles que o executor possui). No realm export (`.files/finance-realm-export.json`) isso já está configurado. Se o Keycloak foi importado antes da correção, adicione manualmente: **Clients** → **finance-api** → **Service account roles** → **Assign role** → **Filter by realm roles** → **tenant-admin**.
 
 ### 403 "Tenant required"
 

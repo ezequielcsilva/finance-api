@@ -10,4 +10,6 @@ public sealed record CreateCreditCardAccountCommand(
     int ClosingDay,
     int DueDay,
     Guid PaymentAccountId,
-    decimal? CreditLimit = null) : ICommand<Guid>;
+    decimal? CreditLimit = null,
+    string? Bank = null,
+    string? Agency = null) : ICommand<Guid>;

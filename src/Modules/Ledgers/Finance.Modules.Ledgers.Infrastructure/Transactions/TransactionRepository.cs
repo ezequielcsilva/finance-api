@@ -31,6 +31,21 @@ internal sealed class TransactionRepository : ITransactionRepository
             .AnyAsync(t => t.TenantId == tenantId && t.AccountId == accountId, cancellationToken);
     }
 
+    public async Task<decimal> GetBalanceByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        decimal? sum = await _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId && t.AccountId == accountId)
+            .SumAsync(t => (decimal?)t.Amount, cancellationToken);
+        return sum ?? 0m;
+    }
+
+    public async Task DeleteAllByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId && t.AccountId == accountId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByAccountAndDateRangeAsync(
         Guid tenantId,
         Guid accountId,

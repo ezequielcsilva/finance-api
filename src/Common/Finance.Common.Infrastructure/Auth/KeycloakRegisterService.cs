@@ -47,56 +47,34 @@ internal sealed class KeycloakRegisterService : IRegisterService
             });
         }
 
+        string? adminUsername = _configuration["Keycloak:AdminUsername"];
+        string? adminPassword = _configuration["Keycloak:AdminPassword"];
         string? adminClientId = _configuration["Keycloak:AdminClientId"];
         string? adminClientSecret = _configuration["Keycloak:AdminClientSecret"];
 
-        if (string.IsNullOrWhiteSpace(adminClientId) || string.IsNullOrWhiteSpace(adminClientSecret))
-        {
-            return new TokenExchangeResult(StatusCodes.Status500InternalServerError, new
-            {
-                error = "configuration_error",
-                error_description = "Keycloak Admin client não configurado (AdminClientId/AdminClientSecret)."
-            });
-        }
-
-        string tokenUrl = KeycloakAuthHelpers.GetTokenUrl(_configuration);
-        string adminUsersUrl = KeycloakAuthHelpers.GetAdminUsersUrl(_configuration);
-
+        string? accessToken = null;
         using HttpClient httpClient = _httpClientFactory.CreateClient();
 
-        var clientCredentialsForm = new Dictionary<string, string>
+        if (!string.IsNullOrWhiteSpace(adminUsername) && !string.IsNullOrWhiteSpace(adminPassword))
         {
-            ["grant_type"] = "client_credentials",
-            ["client_id"] = adminClientId,
-            ["client_secret"] = adminClientSecret
-        };
-
-        using FormUrlEncodedContent credentialsContent = new(clientCredentialsForm);
-        using HttpResponseMessage tokenResponse = await httpClient.PostAsync(tokenUrl, credentialsContent, cancellationToken);
-
-        if (!tokenResponse.IsSuccessStatusCode)
-        {
-            string errorJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
-            return new TokenExchangeResult((int)tokenResponse.StatusCode, new
-            {
-                error = "admin_token_failed",
-                error_description = "Não foi possível obter token de administração do Keycloak.",
-                details = string.IsNullOrEmpty(errorJson) ? null : JsonSerializer.Deserialize<object>(errorJson)
-            });
+            accessToken = await GetAdminTokenViaMasterRealmAsync(httpClient, adminUsername, adminPassword, cancellationToken);
         }
 
-        string tokenResponseJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
-        using var tokenDoc = JsonDocument.Parse(tokenResponseJson);
-        string? accessToken = tokenDoc.RootElement.GetProperty("access_token").GetString();
+        if (string.IsNullOrEmpty(accessToken) && !string.IsNullOrWhiteSpace(adminClientId) && !string.IsNullOrWhiteSpace(adminClientSecret))
+        {
+            accessToken = await GetAdminTokenViaClientCredentialsAsync(httpClient, adminClientId, adminClientSecret, cancellationToken);
+        }
 
         if (string.IsNullOrEmpty(accessToken))
         {
             return new TokenExchangeResult(StatusCodes.Status500InternalServerError, new
             {
-                error = "admin_token_failed",
-                error_description = "Resposta do Keycloak não contém access_token."
+                error = "configuration_error",
+                error_description = "Configure Keycloak:AdminUsername e Keycloak:AdminPassword (master realm) ou Keycloak:AdminClientId e Keycloak:AdminClientSecret (service account em finance realm)."
             });
         }
+
+        string adminUsersUrl = KeycloakAuthHelpers.GetAdminUsersUrl(_configuration);
 
         string username = request.Email.Trim();
         string? firstName = string.IsNullOrWhiteSpace(request.FirstName) ? null : request.FirstName.Trim();
@@ -149,7 +127,11 @@ internal sealed class KeycloakRegisterService : IRegisterService
         }
 
         string? createdUserId = TryExtractCreatedUserIdString(createUserResponse);
-        if (!string.IsNullOrEmpty(createdUserId))
+        if (string.IsNullOrEmpty(createdUserId))
+        {
+            _logger.LogWarning("Keycloak: usuário criado mas Location header vazio. Não foi possível atribuir role tenant-admin.");
+        }
+        else
         {
             await AssignTenantAdminRoleAsync(httpClient, accessToken, createdUserId, cancellationToken);
         }
@@ -161,6 +143,69 @@ internal sealed class KeycloakRegisterService : IRegisterService
             cancellationToken);
 
         return EnrichResultWithCreatedUserId(loginResult, createdUserIdGuid);
+    }
+
+    private async Task<string?> GetAdminTokenViaMasterRealmAsync(
+        HttpClient httpClient,
+        string adminUsername,
+        string adminPassword,
+        CancellationToken cancellationToken)
+    {
+        string tokenUrl = KeycloakAuthHelpers.GetMasterTokenUrl(_configuration);
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "password",
+            ["client_id"] = "admin-cli",
+            ["username"] = adminUsername,
+            ["password"] = adminPassword
+        };
+
+        using var content = new FormUrlEncodedContent(form);
+        using HttpResponseMessage response = await httpClient.PostAsync(tokenUrl, content, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("access_token", out JsonElement tokenEl))
+        {
+            return null;
+        }
+
+        return tokenEl.GetString();
+    }
+
+    private async Task<string?> GetAdminTokenViaClientCredentialsAsync(
+        HttpClient httpClient,
+        string adminClientId,
+        string adminClientSecret,
+        CancellationToken cancellationToken)
+    {
+        string tokenUrl = KeycloakAuthHelpers.GetTokenUrl(_configuration);
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = adminClientId,
+            ["client_secret"] = adminClientSecret
+        };
+
+        using var content = new FormUrlEncodedContent(form);
+        using HttpResponseMessage response = await httpClient.PostAsync(tokenUrl, content, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("access_token", out JsonElement tokenEl))
+        {
+            return null;
+        }
+
+        return tokenEl.GetString();
     }
 
     private async Task AssignTenantAdminRoleAsync(

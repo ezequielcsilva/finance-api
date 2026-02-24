@@ -41,6 +41,8 @@ public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
             account.Update(
                 request.Name,
                 request.AccountNumber,
+                request.Bank,
+                request.Agency,
                 request.ClosingDay,
                 request.DueDay,
                 request.PaymentAccountId,

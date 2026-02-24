@@ -15,6 +15,8 @@ public sealed class Account : Entity, ITenantEntity
         Guid ledgerId,
         string name,
         string accountNumber,
+        string? bank,
+        string? agency,
         AccountType accountType,
         int? closingDay,
         int? dueDay,
@@ -26,6 +28,8 @@ public sealed class Account : Entity, ITenantEntity
         LedgerId = ledgerId;
         Name = name;
         AccountNumber = accountNumber;
+        Bank = bank;
+        Agency = agency;
         AccountType = accountType;
         ClosingDay = closingDay;
         DueDay = dueDay;
@@ -44,6 +48,10 @@ public sealed class Account : Entity, ITenantEntity
 
     public string AccountNumber { get; private set; } = string.Empty;
 
+    public string? Bank { get; private set; }
+
+    public string? Agency { get; private set; }
+
     public AccountType AccountType { get; private set; }
 
     public int? ClosingDay { get; private set; }
@@ -56,7 +64,7 @@ public sealed class Account : Entity, ITenantEntity
 
     public DateTime CreatedAtUtc { get; private set; }
 
-    public static Account Create(Guid tenantId, Guid ledgerId, string name, string accountNumber)
+    public static Account Create(Guid tenantId, Guid ledgerId, string name, string accountNumber, string? bank = null, string? agency = null)
     {
         return new Account(
             Guid.NewGuid(),
@@ -64,6 +72,8 @@ public sealed class Account : Entity, ITenantEntity
             ledgerId,
             name,
             accountNumber,
+            bank,
+            agency,
             AccountType.Checking,
             null,
             null,
@@ -79,7 +89,9 @@ public sealed class Account : Entity, ITenantEntity
         int closingDay,
         int dueDay,
         Guid paymentAccountId,
-        decimal? creditLimit = null)
+        decimal? creditLimit = null,
+        string? bank = null,
+        string? agency = null)
     {
         return new Account(
             Guid.NewGuid(),
@@ -87,6 +99,8 @@ public sealed class Account : Entity, ITenantEntity
             ledgerId,
             name,
             accountNumber,
+            bank,
+            agency,
             AccountType.CreditCard,
             closingDay,
             dueDay,
@@ -97,6 +111,8 @@ public sealed class Account : Entity, ITenantEntity
     public void Update(
         string? name = null,
         string? accountNumber = null,
+        string? bank = null,
+        string? agency = null,
         int? closingDay = null,
         int? dueDay = null,
         Guid? paymentAccountId = null,
@@ -110,6 +126,16 @@ public sealed class Account : Entity, ITenantEntity
         if (accountNumber is not null)
         {
             AccountNumber = accountNumber;
+        }
+
+        if (bank is not null)
+        {
+            Bank = string.IsNullOrWhiteSpace(bank) ? null : bank;
+        }
+
+        if (agency is not null)
+        {
+            Agency = string.IsNullOrWhiteSpace(agency) ? null : agency;
         }
 
         if (closingDay.HasValue)

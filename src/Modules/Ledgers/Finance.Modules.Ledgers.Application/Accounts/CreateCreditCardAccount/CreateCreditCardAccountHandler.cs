@@ -58,7 +58,9 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             return Result.Failure<Guid>(Error.Failure("Account.InvalidDay", "Closing day and due day must be between 1 and 31"));
         }
 
-        var account = Account.CreateCreditCard(
+        string? bank = string.IsNullOrWhiteSpace(request.Bank) ? null : request.Bank.Trim();
+        string? agency = string.IsNullOrWhiteSpace(request.Agency) ? null : request.Agency.Trim();
+        Account account = Account.CreateCreditCard(
             tenantId,
             request.LedgerId,
             request.Name,
@@ -66,7 +68,9 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             request.ClosingDay,
             request.DueDay,
             request.PaymentAccountId,
-            request.CreditLimit);
+            request.CreditLimit,
+            bank,
+            agency);
 
         await _accountRepository.AddAsync(account, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

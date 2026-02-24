@@ -24,7 +24,7 @@ internal sealed class DeleteAccount : IEndpoint
         })
         .WithName("DeleteAccount")
         .WithSummary("Delete account")
-        .WithDescription("Deletes an account. Fails if account has transactions or is referenced by bills/credit cards.")
+        .WithDescription("Deletes an account. Only allowed if account has no transactions or balance is zero (conta fechada). Fails if referenced by bills/credit cards.")
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)

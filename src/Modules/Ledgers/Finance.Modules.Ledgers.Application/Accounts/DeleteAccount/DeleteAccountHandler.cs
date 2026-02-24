@@ -47,7 +47,15 @@ public sealed class DeleteAccountHandler : ICommandHandler<DeleteAccountCommand>
         bool hasTransactions = await _transactionRepository.ExistsByAccountAsync(tenantId, request.AccountId, cancellationToken);
         if (hasTransactions)
         {
-            return Result.Failure(Error.Conflict("Account.HasTransactions", "Cannot delete account with existing transactions"));
+            decimal balance = await _transactionRepository.GetBalanceByAccountAsync(tenantId, request.AccountId, cancellationToken);
+            if (balance != 0)
+            {
+                return Result.Failure(Error.Conflict(
+                    "Account.HasNonZeroBalance",
+                    "Só é possível excluir conta sem lançamentos ou com saldo zerado (conta fechada)."));
+            }
+
+            await _transactionRepository.DeleteAllByAccountAsync(tenantId, request.AccountId, cancellationToken);
         }
 
         bool isPaymentAccount = await _billRepository.ExistsByPaymentAccountAsync(tenantId, request.AccountId, cancellationToken);

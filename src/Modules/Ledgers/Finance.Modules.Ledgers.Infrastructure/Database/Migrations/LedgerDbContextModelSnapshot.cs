@@ -110,6 +110,16 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("account_number");
 
+                    b.Property<string>("Bank")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bank");
+
+                    b.Property<string>("Agency")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("agency");
+
                     b.Property<int>("AccountType")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

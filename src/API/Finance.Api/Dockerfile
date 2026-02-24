@@ -1,3 +1,9 @@
+# syntax=docker/dockerfile:1
+
+# Ajustado para repo com /src na raiz
+# Contexto recomendado do build: raiz do repo (.)
+# Dockerfile recomendado em: src/API/Finance.Api/Dockerfile
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 USER app
 WORKDIR /app
@@ -7,26 +13,36 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["API/Finance.Api/Finance.Api.csproj", "API/Finance.Api/"]
-COPY ["Common/Finance.Common.Application/Finance.Common.Application.csproj", "Common/Finance.Common.Application/"]
-COPY ["Common/Finance.Common.Domain/Finance.Common.Domain.csproj", "Common/Finance.Common.Domain/"]
-COPY ["Common/Finance.Common.Infrastructure/Finance.Common.Infrastructure.csproj", "Common/Finance.Common.Infrastructure/"]
-COPY ["Common/Finance.Common.Presentation/Finance.Common.Presentation.csproj", "Common/Finance.Common.Presentation/"]
-COPY ["Modules/Tenants/Finance.Modules.Tenants.Application/Finance.Modules.Tenants.Application.csproj", "Modules/Tenants/Finance.Modules.Tenants.Application/"]
-COPY ["Modules/Tenants/Finance.Modules.Tenants.Domain/Finance.Modules.Tenants.Domain.csproj", "Modules/Tenants/Finance.Modules.Tenants.Domain/"]
-COPY ["Modules/Tenants/Finance.Modules.Tenants.Infrastructure/Finance.Modules.Tenants.Infrastructure.csproj", "Modules/Tenants/Finance.Modules.Tenants.Infrastructure/"]
-COPY ["Modules/Tenants/Finance.Modules.Tenants.Presentation/Finance.Modules.Tenants.Presentation.csproj", "Modules/Tenants/Finance.Modules.Tenants.Presentation/"]
-COPY ["Modules/Ledgers/Finance.Modules.Ledgers.Application/Finance.Modules.Ledgers.Application.csproj", "Modules/Ledgers/Finance.Modules.Ledgers.Application/"]
-COPY ["Modules/Ledgers/Finance.Modules.Ledgers.Domain/Finance.Modules.Ledgers.Domain.csproj", "Modules/Ledgers/Finance.Modules.Ledgers.Domain/"]
-COPY ["Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure/Finance.Modules.Ledgers.Infrastructure.csproj", "Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure/"]
-COPY ["Modules/Ledgers/Finance.Modules.Ledgers.Presentation/Finance.Modules.Ledgers.Presentation.csproj", "Modules/Ledgers/Finance.Modules.Ledgers.Presentation/"]
-COPY ["Modules/Analytics/Finance.Modules.Analytics.Application/Finance.Modules.Analytics.Application.csproj", "Modules/Analytics/Finance.Modules.Analytics.Application/"]
-COPY ["Modules/Analytics/Finance.Modules.Analytics.Domain/Finance.Modules.Analytics.Domain.csproj", "Modules/Analytics/Finance.Modules.Analytics.Domain/"]
-COPY ["Modules/Analytics/Finance.Modules.Analytics.Infrastructure/Finance.Modules.Analytics.Infrastructure.csproj", "Modules/Analytics/Finance.Modules.Analytics.Infrastructure/"]
-COPY ["Modules/Analytics/Finance.Modules.Analytics.Presentation/Finance.Modules.Analytics.Presentation.csproj", "Modules/Analytics/Finance.Modules.Analytics.Presentation/"]
-RUN dotnet restore "./API/Finance.Api/Finance.Api.csproj"
+
+# Copia somente csproj para aproveitar cache do restore
+COPY ["src/API/Finance.Api/Finance.Api.csproj", "src/API/Finance.Api/"]
+
+COPY ["src/Common/Finance.Common.Application/Finance.Common.Application.csproj", "src/Common/Finance.Common.Application/"]
+COPY ["src/Common/Finance.Common.Domain/Finance.Common.Domain.csproj", "src/Common/Finance.Common.Domain/"]
+COPY ["src/Common/Finance.Common.Infrastructure/Finance.Common.Infrastructure.csproj", "src/Common/Finance.Common.Infrastructure/"]
+COPY ["src/Common/Finance.Common.Presentation/Finance.Common.Presentation.csproj", "src/Common/Finance.Common.Presentation/"]
+
+COPY ["src/Modules/Tenants/Finance.Modules.Tenants.Application/Finance.Modules.Tenants.Application.csproj", "src/Modules/Tenants/Finance.Modules.Tenants.Application/"]
+COPY ["src/Modules/Tenants/Finance.Modules.Tenants.Domain/Finance.Modules.Tenants.Domain.csproj", "src/Modules/Tenants/Finance.Modules.Tenants.Domain/"]
+COPY ["src/Modules/Tenants/Finance.Modules.Tenants.Infrastructure/Finance.Modules.Tenants.Infrastructure.csproj", "src/Modules/Tenants/Finance.Modules.Tenants.Infrastructure/"]
+COPY ["src/Modules/Tenants/Finance.Modules.Tenants.Presentation/Finance.Modules.Tenants.Presentation.csproj", "src/Modules/Tenants/Finance.Modules.Tenants.Presentation/"]
+
+COPY ["src/Modules/Ledgers/Finance.Modules.Ledgers.Application/Finance.Modules.Ledgers.Application.csproj", "src/Modules/Ledgers/Finance.Modules.Ledgers.Application/"]
+COPY ["src/Modules/Ledgers/Finance.Modules.Ledgers.Domain/Finance.Modules.Ledgers.Domain.csproj", "src/Modules/Ledgers/Finance.Modules.Ledgers.Domain/"]
+COPY ["src/Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure/Finance.Modules.Ledgers.Infrastructure.csproj", "src/Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure/"]
+COPY ["src/Modules/Ledgers/Finance.Modules.Ledgers.Presentation/Finance.Modules.Ledgers.Presentation.csproj", "src/Modules/Ledgers/Finance.Modules.Ledgers.Presentation/"]
+
+COPY ["src/Modules/Analytics/Finance.Modules.Analytics.Application/Finance.Modules.Analytics.Application.csproj", "src/Modules/Analytics/Finance.Modules.Analytics.Application/"]
+COPY ["src/Modules/Analytics/Finance.Modules.Analytics.Domain/Finance.Modules.Analytics.Domain.csproj", "src/Modules/Analytics/Finance.Modules.Analytics.Domain/"]
+COPY ["src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure/Finance.Modules.Analytics.Infrastructure.csproj", "src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure/"]
+COPY ["src/Modules/Analytics/Finance.Modules.Analytics.Presentation/Finance.Modules.Analytics.Presentation.csproj", "src/Modules/Analytics/Finance.Modules.Analytics.Presentation/"]
+
+RUN dotnet restore "./src/API/Finance.Api/Finance.Api.csproj"
+
+# Agora copia o restante do repo
 COPY . .
-WORKDIR "/src/API/Finance.Api"
+
+WORKDIR "/src/src/API/Finance.Api"
 RUN dotnet build "./Finance.Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM build AS publish

@@ -24,7 +24,9 @@ internal sealed class CreateCreditCardAccount : IEndpoint
                     request.ClosingDay,
                     request.DueDay,
                     request.PaymentAccountId,
-                    request.CreditLimit),
+                    request.CreditLimit,
+                    request.Bank,
+                    request.Agency),
                 cancellationToken);
 
             return result.Match(
@@ -50,5 +52,7 @@ internal sealed class CreateCreditCardAccount : IEndpoint
         public int DueDay { get; init; }
         public Guid PaymentAccountId { get; init; }
         public decimal? CreditLimit { get; init; }
+        public string? Bank { get; init; }
+        public string? Agency { get; init; }
     }
 }

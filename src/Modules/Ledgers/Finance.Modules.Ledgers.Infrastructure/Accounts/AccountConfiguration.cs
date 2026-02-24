@@ -33,6 +33,14 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .IsRequired()
             .HasMaxLength(50);
 
+        builder.Property(a => a.Bank)
+            .HasColumnName("bank")
+            .HasMaxLength(100);
+
+        builder.Property(a => a.Agency)
+            .HasColumnName("agency")
+            .HasMaxLength(20);
+
         builder.Property(a => a.AccountType)
             .HasColumnName("account_type")
             .HasDefaultValue(AccountType.Checking)
