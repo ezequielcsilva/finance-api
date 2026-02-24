@@ -30,8 +30,7 @@ internal sealed class AuthRegister : IEndpoint
 
             TokenExchangeResult result = await registerService.RegisterAsync(body, cancellationToken);
 
-            if (result.StatusCode is >= 200 and < 300 &&
-                TryExtractUserProfileDataFromToken(result.Body, out Guid userId, out string? email))
+            if (TryExtractUserProfileData(result.Body, out Guid userId, out string? email))
             {
                 UserProfile? existingProfile = await userProfileRepository.GetByUserIdAsync(userId, cancellationToken);
                 if (existingProfile is null)
@@ -54,7 +53,7 @@ internal sealed class AuthRegister : IEndpoint
         .WithTags("Auth");
     }
 
-    private static bool TryExtractUserProfileDataFromToken(object body, out Guid userId, out string? email)
+    private static bool TryExtractUserProfileData(object body, out Guid userId, out string? email)
     {
         userId = Guid.Empty;
         email = null;
@@ -63,6 +62,17 @@ internal sealed class AuthRegister : IEndpoint
         {
             string bodyJson = JsonSerializer.Serialize(body);
             using var bodyDoc = JsonDocument.Parse(bodyJson);
+
+            if (bodyDoc.RootElement.TryGetProperty("created_user_id", out JsonElement createdUserIdElement) &&
+                Guid.TryParse(createdUserIdElement.GetString(), out Guid parsedCreatedUserId))
+            {
+                userId = parsedCreatedUserId;
+                if (bodyDoc.RootElement.TryGetProperty("email", out JsonElement directEmailElement))
+                {
+                    email = directEmailElement.GetString();
+                }
+                return true;
+            }
 
             if (!bodyDoc.RootElement.TryGetProperty("access_token", out JsonElement accessTokenElement))
             {

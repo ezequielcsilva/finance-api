@@ -95,14 +95,17 @@ internal sealed class KeycloakRegisterService : IRegisterService
         }
 
         string username = request.Email.Trim();
+        string? firstName = string.IsNullOrWhiteSpace(request.FirstName) ? null : request.FirstName.Trim();
+        string? lastName = string.IsNullOrWhiteSpace(request.LastName) ? null : request.LastName.Trim();
         object userPayload = new
         {
             username,
             email = request.Email.Trim(),
             emailVerified = true,
-            firstName = request.FirstName?.Trim() ?? string.Empty,
-            lastName = request.LastName?.Trim() ?? string.Empty,
+            firstName,
+            lastName,
             enabled = true,
+            attributes = BuildAttributes(firstName, lastName),
             credentials = new[]
             {
                 new
@@ -141,8 +144,78 @@ internal sealed class KeycloakRegisterService : IRegisterService
             return new TokenExchangeResult((int)createUserResponse.StatusCode, errorDetails);
         }
 
-        return await _loginService.LoginAsync(
+        Guid? createdUserId = TryExtractCreatedUserId(createUserResponse);
+
+        TokenExchangeResult loginResult = await _loginService.LoginAsync(
             new LoginRequest(username, request.Password),
             cancellationToken);
+
+        return EnrichResultWithCreatedUserId(loginResult, createdUserId);
+    }
+
+    private static Dictionary<string, string[]> BuildAttributes(string? firstName, string? lastName)
+    {
+        Dictionary<string, string[]> attributes = new();
+
+        if (!string.IsNullOrWhiteSpace(firstName))
+        {
+            attributes["given_name"] = [firstName];
+        }
+
+        if (!string.IsNullOrWhiteSpace(lastName))
+        {
+            attributes["family_name"] = [lastName];
+        }
+
+        return attributes;
+    }
+
+    private static Guid? TryExtractCreatedUserId(HttpResponseMessage createUserResponse)
+    {
+        string? path = createUserResponse.Headers.Location?.AbsolutePath;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        string? candidate = path.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+        return Guid.TryParse(candidate, out Guid userId) ? userId : null;
+    }
+
+    private static TokenExchangeResult EnrichResultWithCreatedUserId(TokenExchangeResult loginResult, Guid? createdUserId)
+    {
+        if (createdUserId is null)
+        {
+            return loginResult;
+        }
+
+        Dictionary<string, object?> body = new()
+        {
+            ["created_user_id"] = createdUserId.Value
+        };
+
+        try
+        {
+            string originalJson = JsonSerializer.Serialize(loginResult.Body);
+            using var originalDoc = JsonDocument.Parse(originalJson);
+
+            if (originalDoc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                foreach (JsonProperty property in originalDoc.RootElement.EnumerateObject())
+                {
+                    body[property.Name] = property.Value.Deserialize<object>();
+                }
+            }
+            else
+            {
+                body["result"] = originalDoc.RootElement.Deserialize<object>();
+            }
+        }
+        catch
+        {
+            body["result"] = loginResult.Body;
+        }
+
+        return new TokenExchangeResult(loginResult.StatusCode, body);
     }
 }
