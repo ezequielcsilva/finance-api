@@ -133,13 +133,14 @@ Além disso, cada módulo expõe **ConfigureConsumers(IRegistrationConfigurator)
 - **IDomainEvent:** Id, OccurredOnUtc.
 - **DomainEvent:** classe base abstrata com Id e OccurredOnUtc.
 - **IInitiatorDomainEvent:** interface para eventos auditáveis; propriedade `InitiatorUserId` (Guid?) identifica o usuário que iniciou a operação.
-- Entidades disparam eventos com **Raise(new MeuDomainEvent(...))**; o dispatching é feito na infra (Outbox + ProcessOutboxJob). `AuditDomainEventHandler` persiste em EventLog os eventos que implementam `IInitiatorDomainEvent`.
+- Entidades/agregados disparam eventos com **Raise(new MeuDomainEvent(...))**; o dispatching é feito na infra (Outbox + ProcessOutboxJob).
+- **Regra:** Command handlers **não** publicam integration events. Apenas agregados/entidades levantam domain events; `IDomainEventHandler<>` (executado pelo ProcessOutboxJob) é o **único** ponto que publica integration events via IEventBus.
 
 ---
 
 ## 9. Outbox e Inbox
 
-- **Outbox:** Domain events são persistidos na mesma transação do DbContext (InsertOutboxMessagesInterceptor). Job Quartz (ProcessOutboxJob) lê mensagens, despacha para IDomainEventHandler, marca como processadas. Handlers são decorados com **IdempotentDomainEventHandler** para idempotência.
+- **Outbox:** Domain events levantados por entidades são persistidos na mesma transação do DbContext (InsertOutboxMessagesInterceptor). Job Quartz (ProcessOutboxJob ou ProcessTenancyOutboxJob) lê mensagens, despacha para IDomainEventHandler, marca como processadas. **IDomainEventHandler é o único ponto que publica integration events** (IEventBus.PublishAsync); command handlers nunca publicam diretamente.
 - **Inbox:** Integration events chegam via MassTransit; são persistidos (por consumer) e processados por job (ProcessInboxJob) com **IIntegrationEventHandler**, decorados com **IdempotentIntegrationEventHandler**.
 - Configuração por módulo em `modules.{module}.json`: ex. `"Ticketing": { "Outbox": { "IntervalInSeconds", "BatchSize" }, "Inbox": { ... } }`.
 
@@ -235,7 +236,7 @@ Este projeto Finance segue a referência Evently com algumas adaptações:
 - **LGPD:** Job `LgpdRetentionJob` purga `event_log` antigo; `LgpdDataAccessAuditMiddleware` registra `lgpd.data_access`; endpoints de anonimização para Customer e UserProfile.
 - **Webhooks:** `WebhookSubscription`, `WebhookDelivery`; eventos transaction.created, bill.created, etc.; assinatura HMAC-SHA256; rotação de segredo.
 - **Boundaries:** Analytics isolado; read-model em schema `analytics` alimentado por Integration Events do Ledger.
-- **Integration Events:** Tenants publica `TenantCreatedIntegrationEvent`; Ledgers publica `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent` etc. Handlers em `IDomainEventHandler<>` e `IIntegrationEventHandler<>` com idempotência.
+- **Integration Events:** Publicados somente por `IDomainEventHandler<>` (após processamento do outbox). Tenants: `TenantCreatedIntegrationEvent` via `TenantCreatedDomainEventHandler`. Ledgers: `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent`, `LedgerCreatedIntegrationEvent`, `PlannedTransactionScheduledIntegrationEvent` via seus DomainEventHandlers. Consumidos por `IIntegrationEventHandler<>` e MassTransit consumers (Inbox).
 - **Migrations:** Tenants, Ledgers, Analytics, Receivables, Products e Common com migrations versionadas; `ApplyMigrations()` em Development/IntegrationTest.
 - **Testes:** `tests/Finance.ArchitectureTests` (NetArchTest), `tests/Finance.IntegrationTests` (WebApplicationFactory + Testcontainers).
 - **AppHost:** .NET Aspire 13 com Aspire.AppHost.Sdk em `src/Hosts/Finance.AppHost` (Postgres, PgAdmin, Seq, API).

@@ -29,8 +29,8 @@ src/
 
 | Módulo   | DbContext         | Schema     | Entidades principais                                       |
 |----------|-------------------|-----------|------------------------------------------------------------|
-| Tenants  | TenancyDbContext  | tenancy   | Tenant, Membership, UserProfile, Subscription, WebhookSubscription, WebhookDelivery |
-| Ledgers  | LedgerDbContext   | ledger    | Ledger, Account, Transaction, Bill, Category, CostCenter, Goal, CategoryBudget, InstallmentPlan, LedgerPeriod, ReconciliationDiscrepancy, Alert, etc. |
+| Tenants  | TenancyDbContext  | tenancy   | Tenant, Membership, UserProfile, Subscription, WebhookSubscription, WebhookDelivery, OutboxMessage |
+| Ledgers  | LedgerDbContext   | ledger    | Ledger, Account, Transaction, Bill, Category, CostCenter, Goal, CategoryBudget, InstallmentPlan, LedgerPeriod, ReconciliationDiscrepancy, Alert, OutboxMessage, etc. |
 | Receivables | ReceivablesDbContext | receivables | Customer, Receivable, ReceivablePayment                     |
 | Products  | ProductsDbContext   | products   | Product (Name, SKU, Price, StockQuantity, Category), Sale, SaleItem          |
 | Analytics| AnalyticsDbContext| analytics | CashDailySnapshot                                          |
@@ -75,13 +75,18 @@ src/
 
 ## 4. Integração entre módulos
 
-- **Integration Events:** contrato em `Tenants.IntegrationEvents` (ex.: `TenantCreatedIntegrationEvent`) e `Ledgers.IntegrationEvents` (ex.: `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent`).
-- **Tenants publica** `TenantCreatedIntegrationEvent` ao criar tenant; Ledger consome e cria ledger default.
+- **Integration Events:** contrato em `Tenants.IntegrationEvents` (ex.: `TenantCreatedIntegrationEvent`) e `Ledgers.IntegrationEvents` (ex.: `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent`, `LedgerCreatedIntegrationEvent`, `PlannedTransactionScheduledIntegrationEvent`).
+- **Publicação:** Integration events são publicados **somente** por `IDomainEventHandler<>`, executados pelo ProcessOutboxJob após persistência no outbox. Command handlers **não** publicam integration events diretamente.
+- **Fluxo:** Agregado/entidade levanta `DomainEvent` → SaveChanges → Interceptor grava no outbox → ProcessOutboxJob processa → DomainEventHandler publica `IntegrationEvent` via IEventBus.
+- **Tenants** emite `TenantCreatedDomainEvent`; `TenantCreatedDomainEventHandler` publica `TenantCreatedIntegrationEvent`; Ledger consome e cria ledger default.
 - **Analytics** alimentado por projeções (schema `analytics`) via Integration Events do Ledger — sem leitura de `ledger.*`.
 
 ## 5. Outbox / Inbox
 
-- **Outbox:** domain events persistidos via `InsertOutboxMessagesInterceptor`; job Quartz `ProcessOutboxJob` no Ledger; handlers em `IDomainEventHandler<>` publicam integration events.
+- **Outbox:** domain events levantados por agregados/entidades são persistidos na **mesma transação** via `InsertOutboxMessagesInterceptor` ao chamar SaveChanges. Command handlers **nunca** publicam integration events; apenas persistem estado e disparam domain events.
+- **Jobs Quartz:** `ProcessOutboxJob` (Ledger, schema `ledger`) e `ProcessTenancyOutboxJob` (Tenants, schema `tenancy`) leem mensagens não processadas, deserializam o domain event, executam `IDomainEventHandler<>` e marcam como processadas.
+- **DomainEventHandler:** é o **único** ponto que publica integration events (`IEventBus.PublishAsync`). Ex.: `TenantCreatedDomainEventHandler`, `LedgerCreatedDomainEventHandler`, `PlannedTransactionScheduledDomainEventHandler`, `BillCreatedDomainEventHandler`, `TransactionCreatedDomainEventHandler`.
+- **Tabelas:** `ledger.outbox_messages` (LedgerDbContext) e `tenancy.outbox_messages` (TenancyDbContext).
 - **Auditoria:** domain events auditáveis implementam `IInitiatorDomainEvent` (propriedade `InitiatorUserId`); `AuditDomainEventHandler` persiste em `event_log` (schema `common`). Fluxo: entidade levanta evento → SaveChanges → Interceptor grava no outbox → ProcessOutboxJob despacha → AuditDomainEventHandler grava no EventLog.
 - **Trilha de segurança:** `SecurityAuditMiddleware` persiste `auth.401` e `auth.403` em `event_log`. `LgpdDataAccessAuditMiddleware` persiste `lgpd.data_access` para acesso a customers, receivables e `/me` (dados sensíveis).
 - **Inbox:** MassTransit consumer grava no Inbox; job `ProcessInboxJob`/`ProcessAnalyticsInboxJob` processa; handlers em `IIntegrationEventHandler<>`.

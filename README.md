@@ -20,11 +20,11 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
   - Cada módulo tem seu próprio schema no Postgres
   - Comunicação entre módulos via Integration Events (read-model do Analytics em schema `analytics`)
 
-### Funcionalidades implementadas (v1.22)
+### Funcionalidades implementadas (v1.24)
 
 - **CRUD completo:** Ledgers, Accounts, Transactions, Bills, Goals, Transfer Plans, Categories, Customers, Receivables, Products, Sales, CategoryBudgets, InstallmentPlans, CostCenters
 - **Versionamento:** prefixo `/api/v1` em todas as rotas
-- **Auditoria:** Domain Events → Outbox → EventLog (auditoria operacional e 401/403)
+- **Auditoria:** Domain Events → Outbox (Interceptor) → ProcessOutboxJob → DomainEventHandler → IntegrationEvent; EventLog (auditoria operacional e 401/403)
 - **RBAC:** Permissões granulares (memberships:manage, periods:close/reopen, lgpd:anonymize)
 - **LGPD:** Retenção de event_log, trilha de acesso a dados sensíveis, anonimização (customers, user profiles)
 - **Webhooks:** Eventos para integrações (plano Business)
@@ -34,7 +34,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 ## Documentação
 
 - [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, RBAC, LGPD, webhooks (fonte única de verdade para prompts).
-- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.22, cobertura funcional.
+- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.24, cobertura funcional.
 - [Referência de arquitetura (Evently)](docs/REFERENCE_ARCHITECTURE.md) — padrões, camadas, CQRS, Integration Events.
 
 ## Como subir o ambiente
@@ -455,8 +455,8 @@ dotnet run
 
 ## Estrutura de Schemas
 
-- **tenancy**: `tenants`, `memberships`, `user_profiles`, `subscriptions`, `webhook_subscriptions`, `webhook_deliveries`
-- **ledger**: `ledgers`, `accounts`, `categories`, `transactions`, `bills`, `goals`, `cost_centers`, `ledger_periods`, `reconciliation_discrepancies`, `category_budgets`, `installment_plans`, etc.
+- **tenancy**: `tenants`, `memberships`, `user_profiles`, `subscriptions`, `webhook_subscriptions`, `webhook_deliveries`, `outbox_messages`
+- **ledger**: `ledgers`, `accounts`, `categories`, `transactions`, `bills`, `goals`, `cost_centers`, `ledger_periods`, `reconciliation_discrepancies`, `category_budgets`, `installment_plans`, `outbox_messages`, etc.
 - **receivables**: `customers`, `receivables`, `receivable_payments`
 - **products**: `products`, `sales`, `sale_items`
 - **analytics**: `cash_daily_snapshots`

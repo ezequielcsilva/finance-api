@@ -1,8 +1,8 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.23  
-**Data:** 2026-02-23  
+**Versão:** 1.24  
+**Data:** 2026-02-24  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
 ---
@@ -298,6 +298,13 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
   - **Rate limiting por endpoint sensível:** Limites mais restritivos (5 req/min anônimos, 10 req/min autenticados) para import/upload, webhooks (POST/PATCH), advice/generate, tenants, memberships, transfers/pj-to-pf.
   - **Auditoria de 401/403:** `SecurityAuditMiddleware` persiste em `event_log` (event_types `auth.401`, `auth.403`) com Path, Method, IpAddress, UserId, TenantId; logging estruturado para SIEM.
   - **Rotação de credenciais:** `POST /api/v1/webhooks/{id}/rotate-secret` — gera novo segredo HMAC e invalida o anterior; requer feature Webhooks; retorna `{ NewSecret }` no corpo.
+
+### v1.24 (2026-02-24)
+- **Refatoração — Publicação de Integration Events via Outbox:**
+  - Command handlers **não** publicam integration events diretamente. Fluxo: agregado/entidade levanta DomainEvent → SaveChanges → InsertOutboxMessagesInterceptor persiste no outbox → ProcessOutboxJob/ProcessTenancyOutboxJob processa → IDomainEventHandler publica IntegrationEvent via IEventBus.
+  - **Tenants:** `TenantCreatedDomainEvent` + `TenantCreatedDomainEventHandler`; outbox em `tenancy.outbox_messages`; job `ProcessTenancyOutboxJob`.
+  - **Ledgers:** `LedgerCreatedDomainEvent` + `PlannedTransactionScheduledDomainEvent`; handlers correspondentes; CreateTenantHandler, CreateLedgerHandler e GenerateMonthHandler não usam mais IEventBus.
+  - Documentação atualizada em PROJECT_CONTEXT.md, REFERENCE_ARCHITECTURE.md e README.md.
 
 ### v1.18 (2026-02-23)
 - **Fase 5 — Observabilidade operacional:**
