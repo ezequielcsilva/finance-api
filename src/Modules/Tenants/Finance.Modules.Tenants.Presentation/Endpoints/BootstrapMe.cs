@@ -28,7 +28,7 @@ internal sealed class BootstrapMe : IEndpoint
         .WithDescription("Idempotent. Creates UserProfile, default Tenant, Membership (owner), and Subscription (Free) if user has no tenant. Returns tenantId, plan, and feature flags. Call after login; then send X-Tenant-Id.")
         .Produces<object>(StatusCodes.Status200OK, contentType: "application/json")
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization(AuthorizationPolicies.TenantUser)
+        .RequireAuthorization()
         .WithMetadata(new AllowWithoutTenantAttribute { AllowWithoutTenant = true })
         .WithTags(Tags.Tenants);
     }
