@@ -31,6 +31,12 @@ internal sealed class LedgerRepository : ILedgerRepository
             .FirstOrDefaultAsync(l => l.TenantId == tenantId, cancellationToken);
     }
 
+    public async Task<Ledger?> GetByTenantAndTypeAsync(Guid tenantId, LedgerType type, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ledgers
+            .FirstOrDefaultAsync(l => l.TenantId == tenantId && l.Type == type, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Ledger>> GetAllForTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Ledgers

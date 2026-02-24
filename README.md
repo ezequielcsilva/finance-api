@@ -144,23 +144,24 @@ curl -X GET "http://localhost:5000/debug/token" \
 
 Retorna: `user.Identity.Name`, `iss`, `aud`, `azp`, `sub`, roles extraídas e claims brutas (`realm_access`, `resource_access`).
 
-### Fluxo após login (bootstrap + X-Tenant-Id)
+### Fluxo de registro e login (bootstrap + X-Tenant-Id)
 
-1. Obtenha o token (password grant ou, no futuro, OIDC via Angular).
-2. Chame `POST /me/bootstrap` (idempotente) para criar tenant/membership/subscription no primeiro login:
+1. **Registro:** `POST /auth/register` cria o usuário no Keycloak, atribui `tenant-admin`, e já cria UserProfile (com email), Tenant, Membership (owner), Subscription (Free) e o ledger Personal (PF) de forma assíncrona via integration events.
+2. Obtenha o token (password grant ou, no futuro, OIDC via Angular).
+3. Chame `POST /me/bootstrap` (idempotente) — útil para usuários antigos ou quando o tenant ainda não existir:
    ```bash
    curl -X POST "http://localhost:5000/me/bootstrap" \
      -H "Authorization: Bearer $TOKEN"
    ```
    Retorna `tenantId`, `plan` e `featureFlags`.
-3. Passe o header `X-Tenant-Id` em todas as requisições subsequentes:
+4. Passe o header `X-Tenant-Id` em todas as requisições subsequentes:
    ```bash
    curl -X GET "http://localhost:5000/dashboard/summary" \
      -H "Authorization: Bearer $TOKEN" \
      -H "X-Tenant-Id: $TENANT_ID"
    ```
 
-**Importante**: Para usuários comuns (não platform-admin), use `POST /me/bootstrap` no primeiro login. Para platform-admin, use `POST /tenants` para criar tenants e `POST /memberships` para vincular usuários. O tenant é passado via header `X-Tenant-Id`, não via claim.
+**Importante**: O registro já cria o tenant e o ledger Personal. O `POST /me/bootstrap` permanece para retrocompatibilidade. Para platform-admin, use `POST /tenants` para criar tenants e `POST /memberships` para vincular usuários. O tenant é passado via header `X-Tenant-Id`, não via claim.
 
 ## Endpoints
 
@@ -192,7 +193,20 @@ Response:
 }
 ```
 
-### 2. Bootstrap (primeiro login)
+### 2. Upgrade de plano (Subscription)
+
+**PATCH** `/tenants/{tenantId}/subscription`
+
+Requires: `platform-admin` role. Atualiza o plano da assinatura (Free, Pro, Business). Planos pagos (Pro, Business) habilitam o ledger PJ (Business), criado automaticamente via integration event.
+
+```bash
+curl -X PATCH "http://localhost:5000/tenants/{tenantId}/subscription" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"plan": "Pro"}'
+```
+
+### 3. Bootstrap (primeiro login)
 
 **POST** `/me/bootstrap`
 
@@ -203,7 +217,7 @@ curl -X POST "http://localhost:5000/me/bootstrap" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-### 3. Criar Membership
+### 4. Criar Membership
 
 **POST** `/api/v1/memberships`
 
@@ -219,7 +233,13 @@ curl -X POST "http://localhost:5000/api/v1/memberships" \
   }'
 ```
 
-### 4. Criar Ledger
+### 5. Ledgers (PF e PJ)
+
+Dois ledgers são criados automaticamente por tenant:
+- **Personal (PF)** — sempre criado no registro (plano Free)
+- **Business (PJ)** — criado ao fazer upgrade para Pro ou Business via `PATCH /tenants/{id}/subscription`
+
+Para criar ledgers adicionais manualmente:
 
 **POST** `/ledgers`
 
@@ -231,15 +251,15 @@ curl -X POST "http://localhost:5000/ledgers" \
   -H "Content-Type: application/json" \
   -d '{
     "type": 0,
-    "name": "Ledger PJ"
+    "name": "Ledger PJ adicional"
   }'
 ```
 
 Tipos:
-- `0` = PJ
-- `1` = PF
+- `0` = PJ (Business)
+- `1` = PF (Personal)
 
-### 5. Criar Account
+### 6. Criar Account
 
 **POST** `/accounts`
 
@@ -256,7 +276,7 @@ curl -X POST "http://localhost:5000/accounts" \
   }'
 ```
 
-### 6. Categorias
+### 7. Categorias
 
 As categorias são **por tenant**. No primeiro `GET /categories`, o sistema faz um **seed lazy** das categorias default (boas práticas de educação financeira). Você pode criar categorias custom e editar/arquivar apenas as que não são de sistema.
 
@@ -312,7 +332,7 @@ curl -X PATCH "http://localhost:5000/categories/guid-da-categoria" \
   }'
 ```
 
-### 7. Criar Transaction
+### 8. Criar Transaction
 
 **POST** `/transactions`
 
@@ -331,7 +351,7 @@ curl -X POST "http://localhost:5000/transactions" \
   }'
 ```
 
-### 8. Reclassificar Transaction
+### 9. Reclassificar Transaction
 
 **PUT** `/transactions/{id}/category`
 
@@ -348,7 +368,7 @@ curl -X PUT "http://localhost:5000/transactions/guid-da-transacao/category" \
 
 Para remover a categoria: `"categoryId": null`.
 
-### 9. Criar Transfer PJ -> PF
+### 10. Criar Transfer PJ -> PF
 
 **POST** `/transfers/pj-to-pf`
 
@@ -384,7 +404,7 @@ Response:
 }
 ```
 
-### 10. Dashboard Admin (PlatformAdmin)
+### 11. Dashboard Admin (PlatformAdmin)
 
 **GET** `/dashboard/admin`
 
@@ -395,7 +415,7 @@ curl -X GET "http://localhost:5000/dashboard/admin" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-### 11. Dashboard Summary (tenant)
+### 12. Dashboard Summary (tenant)
 
 **GET** `/dashboard/summary`
 

@@ -1,8 +1,6 @@
 using Finance.Common.Application.Auth;
 using Finance.Common.Presentation.Endpoints;
-using Finance.Modules.Tenants.Application.Abstractions.Data;
-using Finance.Modules.Tenants.Application.UserProfiles;
-using Finance.Modules.Tenants.Domain;
+using Finance.Modules.Tenants.Application.CreateTenantForNewUser;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -19,8 +17,7 @@ internal sealed class AuthRegister : IEndpoint
         app.MapPost("auth/register", async (
             [FromBody] RegisterRequest body,
             IRegisterService registerService,
-            IUserProfileRepository userProfileRepository,
-            IUnitOfWork unitOfWork,
+            ICreateTenantForNewUserService createTenantForNewUserService,
             CancellationToken cancellationToken) =>
         {
             if (string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
@@ -30,14 +27,9 @@ internal sealed class AuthRegister : IEndpoint
 
             TokenExchangeResult result = await registerService.RegisterAsync(body, cancellationToken);
 
-            if (TryExtractUserProfileData(result.Body, out Guid userId, out string? email))
+            if (result.StatusCode is >= 200 and < 300 && TryExtractUserId(result.Body, out Guid userId))
             {
-                UserProfile? existingProfile = await userProfileRepository.GetByUserIdAsync(userId, cancellationToken);
-                if (existingProfile is null)
-                {
-                    await userProfileRepository.AddAsync(UserProfile.Create(userId, email), cancellationToken);
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-                }
+                await createTenantForNewUserService.CreateAsync(userId, body.Email.Trim(), cancellationToken);
             }
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
@@ -53,10 +45,9 @@ internal sealed class AuthRegister : IEndpoint
         .WithTags("Auth");
     }
 
-    private static bool TryExtractUserProfileData(object body, out Guid userId, out string? email)
+    private static bool TryExtractUserId(object body, out Guid userId)
     {
         userId = Guid.Empty;
-        email = null;
 
         try
         {
@@ -67,10 +58,6 @@ internal sealed class AuthRegister : IEndpoint
                 Guid.TryParse(createdUserIdElement.GetString(), out Guid parsedCreatedUserId))
             {
                 userId = parsedCreatedUserId;
-                if (bodyDoc.RootElement.TryGetProperty("email", out JsonElement directEmailElement))
-                {
-                    email = directEmailElement.GetString();
-                }
                 return true;
             }
 
@@ -108,11 +95,6 @@ internal sealed class AuthRegister : IEndpoint
                 !Guid.TryParse(subElement.GetString(), out userId))
             {
                 return false;
-            }
-
-            if (payloadDoc.RootElement.TryGetProperty("email", out JsonElement emailElement))
-            {
-                email = emailElement.GetString();
             }
 
             return true;

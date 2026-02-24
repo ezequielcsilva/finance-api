@@ -82,7 +82,9 @@ internal sealed class BootstrapService : IBootstrapService
         {
             ["Advice"] = plan != Plan.Free,
             ["Import"] = plan == Plan.Business,
-            ["AdvancedProjection"] = plan == Plan.Pro || plan == Plan.Business
+            ["Webhooks"] = plan == Plan.Business,
+            ["AdvancedProjection"] = plan == Plan.Pro || plan == Plan.Business,
+            ["BusinessLedger"] = plan == Plan.Pro || plan == Plan.Business
         };
 
         return new BootstrapResult(

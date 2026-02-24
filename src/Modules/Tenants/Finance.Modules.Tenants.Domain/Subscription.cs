@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Tenants.Domain.Subscriptions;
 
 namespace Finance.Modules.Tenants.Domain;
 
@@ -39,5 +40,20 @@ public sealed class Subscription : Entity, ITenantEntity
             status,
             DateTime.UtcNow,
             expiresAtUtc);
+    }
+
+    /// <summary>
+    /// Atualiza o plano da assinatura (ex.: upgrade Free → Pro/Business).
+    /// Dispara SubscriptionPlanUpgradedDomainEvent para criação do ledger PJ quando aplicável.
+    /// </summary>
+    public void UpgradePlan(Plan newPlan)
+    {
+        if (Plan == newPlan)
+        {
+            return;
+        }
+
+        Plan = newPlan;
+        Raise(new SubscriptionPlanUpgradedDomainEvent(TenantId, newPlan));
     }
 }

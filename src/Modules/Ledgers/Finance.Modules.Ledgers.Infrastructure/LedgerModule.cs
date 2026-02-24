@@ -54,6 +54,7 @@ public static class LedgerModule
     public static void ConfigureConsumers(IBusRegistrationConfigurator configure)
     {
         configure.AddConsumer<Inbox.TenantCreatedIntegrationEventConsumer>();
+        configure.AddConsumer<Inbox.SubscriptionPlanUpgradedIntegrationEventConsumer>();
     }
 
     public static IServiceCollection AddLedgerModule(

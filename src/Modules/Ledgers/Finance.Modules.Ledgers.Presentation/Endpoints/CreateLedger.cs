@@ -1,3 +1,4 @@
+using Finance.Common.Application.Features;
 using Finance.Common.Domain;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
@@ -16,8 +17,16 @@ internal sealed class CreateLedger : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("ledgers", async (Request request, ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("ledgers", async (Request request, ISender sender, IFeatureChecker featureChecker, CancellationToken cancellationToken) =>
         {
+            if (request.Type == LedgerType.PJ && !await featureChecker.IsAllowedAsync(FeatureNames.BusinessLedger, cancellationToken))
+            {
+                return Results.Problem(
+                    title: "BusinessLedger",
+                    detail: featureChecker.GetDeniedMessage(FeatureNames.BusinessLedger),
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
             Result<Guid> result = await sender.Send(
                 new CreateLedgerCommand(request.Type, request.Name),
                 cancellationToken);

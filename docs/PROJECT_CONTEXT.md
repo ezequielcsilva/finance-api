@@ -49,7 +49,7 @@ src/
 - Export: `GET /api/v1/export/transactions` (CSV por período/conta/ledger)
 - Reconciliation: `GET /api/v1/reconciliation/discrepancies` (divergências detectadas pelo job)
 - Ledger periods: `POST /ledgers/{id}/periods/{year}/{month}/close`, `/reopen` (fechamento mensal)
-- Tenants: `POST /tenants` (platform-admin, sem tenant), `POST /memberships` (memberships:manage), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin)
+- Tenants: `POST /tenants` (platform-admin, sem tenant), `PATCH /tenants/{tenantId}/subscription` (platform-admin, upgrade de plano), `POST /memberships` (memberships:manage), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin)
 - Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET`/`POST`/`PATCH`/`DELETE /accounts`, `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans`, `POST /installment-plans/{id}/settlements`, etc.
 - Receivables: `GET`/`POST`/`PATCH`/`DELETE /customers`, `POST /lgpd/customers/{id}/anonymize`, `GET`/`POST /receivables`, `POST /receivables/{id}/cancel`, `POST /receivables/{id}/payments`, `GET /receivables/aging`
 - Products: `GET`/`POST`/`PATCH`/`DELETE /products`, `POST /sales`, `GET /sales`
@@ -70,16 +70,27 @@ src/
 - JWT Bearer com config em `Authentication` (Authority via ValidIssuers, Audience).
 - Keycloak para OIDC; roles de realm mapeadas via `KeycloakRoleClaimsTransformation`.
 - Roles: `platform-admin`, `tenant-admin`, `tenant-user`.
-- **Registro:** usuário que se cadastra via `POST /auth/register` recebe automaticamente a role `tenant-admin` no Keycloak (é dono/admin do seu tenant). Membros adicionados pelo admin via `POST /memberships` têm tipicamente a role `tenant-user` no Membership (o usuário no Keycloak deve já existir e ter a realm role correspondente, ou ser criado via fluxo de convite).
+- **Registro:** usuário que se cadastra via `POST /auth/register` recebe automaticamente a role `tenant-admin` no Keycloak (é dono/admin do seu tenant). O registro cria UserProfile (com email), Tenant, Membership (owner) e Subscription (Free) na mesma requisição. O `TenantCreatedIntegrationEvent` dispara a criação do ledger PF (Personal). O `POST /me/bootstrap` continua idempotente para retrocompatibilidade (ex.: usuários antigos sem tenant). Membros adicionados pelo admin via `POST /memberships` têm tipicamente a role `tenant-user` no Membership (o usuário no Keycloak deve já existir e ter a realm role correspondente, ou ser criado via fluxo de convite).
 - **RBAC granular:** `Permissions` em `Finance.Common.Application` (ex.: `memberships:manage`, `periods:close`, `periods:reopen`, `lgpd:anonymize`). `tenant-user` não tem `MembershipsManage`, `PeriodsClose`, `PeriodsReopen`; `tenant-admin` e `platform-admin` têm todas as permissões de tenant. Endpoints protegidos por permissão: `CreateMembership`, `CloseLedgerPeriod`, `ReopenLedgerPeriod`, `AnonymizeCustomer`.
 - `POST /tenants` exige `platform-admin` e `AllowWithoutTenant`.
+- **Ledgers por plano:** Dois tipos de ledger: PF (Personal) e PJ (Business). O PF é criado para todos os planos ao criar o tenant. O PJ é criado apenas para planos pagos (Pro, Business). No registro (plano Free) só o ledger Personal é criado. Ao fazer upgrade via `PATCH /tenants/{tenantId}/subscription` com plano Pro ou Business, o `SubscriptionPlanUpgradedIntegrationEvent` dispara a criação do ledger Business. A criação manual de ledger PJ via `POST /ledgers` exige a feature `BusinessLedger` (planos Pro, Business).
+
+- **Features por plano (matriz):**
+  | Feature           | Free | Pro | Business |
+  |-------------------|------|-----|----------|
+  | Advice            | ❌   | ✅  | ✅       |
+  | Import            | ❌   | ❌  | ✅       |
+  | Webhooks          | ❌   | ❌  | ✅       |
+  | AdvancedProjection| ❌   | ✅  | ✅       |
+  | BusinessLedger    | ❌   | ✅  | ✅       |
 
 ## 4. Integração entre módulos
 
-- **Integration Events:** contrato em `Tenants.IntegrationEvents` (ex.: `TenantCreatedIntegrationEvent`) e `Ledgers.IntegrationEvents` (ex.: `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent`, `LedgerCreatedIntegrationEvent`, `PlannedTransactionScheduledIntegrationEvent`).
+- **Integration Events:** contrato em `Tenants.IntegrationEvents` (ex.: `TenantCreatedIntegrationEvent`, `SubscriptionPlanUpgradedIntegrationEvent`) e `Ledgers.IntegrationEvents` (ex.: `TransactionCreatedIntegrationEvent`, `BillCreatedIntegrationEvent`, `LedgerCreatedIntegrationEvent`, `PlannedTransactionScheduledIntegrationEvent`).
 - **Publicação:** Integration events são publicados **somente** por `IDomainEventHandler<>`, executados pelo ProcessOutboxJob após persistência no outbox. Command handlers **não** publicam integration events diretamente.
 - **Fluxo:** Agregado/entidade levanta `DomainEvent` → SaveChanges → Interceptor grava no outbox → ProcessOutboxJob processa → DomainEventHandler publica `IntegrationEvent` via IEventBus.
-- **Tenants** emite `TenantCreatedDomainEvent`; `TenantCreatedDomainEventHandler` publica `TenantCreatedIntegrationEvent`; Ledger consome e cria ledger default.
+- **Tenants** emite `TenantCreatedDomainEvent` (com `Plan` via Subscription); `TenantCreatedDomainEventHandler` publica `TenantCreatedIntegrationEvent`; Ledger consome e cria ledger PF (Personal) sempre, PJ (Business) apenas para planos pagos (Pro, Business).
+- **Tenants** emite `SubscriptionPlanUpgradedDomainEvent` ao atualizar plano via `Subscription.UpgradePlan`; `SubscriptionPlanUpgradedDomainEventHandler` publica `SubscriptionPlanUpgradedIntegrationEvent`; Ledger consome e cria ledger PJ (Business) quando o plano passa a ser Pro ou Business.
 - **Analytics** alimentado por projeções (schema `analytics`) via Integration Events do Ledger — sem leitura de `ledger.*`.
 
 ## 5. Outbox / Inbox

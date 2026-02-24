@@ -16,6 +16,8 @@ using Finance.Modules.Tenants.Infrastructure.Me;
 using Finance.Modules.Tenants.Infrastructure.Memberships;
 using Finance.Modules.Tenants.Infrastructure.Outbox;
 using Finance.Modules.Tenants.Infrastructure.Subscriptions;
+using Finance.Modules.Tenants.Application.CreateTenantForNewUser;
+using Finance.Modules.Tenants.Infrastructure.CreateTenantForNewUser;
 using Finance.Modules.Tenants.Infrastructure.Tenants;
 using Finance.Modules.Tenants.Infrastructure.UserProfiles;
 using Finance.Modules.Tenants.Infrastructure.Webhooks;
@@ -72,6 +74,7 @@ public static class TenantsModule
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IBootstrapService, BootstrapService>();
+        services.AddScoped<ICreateTenantForNewUserService, CreateTenantForNewUserService>();
         services.AddScoped<IFeatureChecker, FeatureChecker>();
         services.AddScoped<IWebhookSubscriptionRepository, WebhookSubscriptionRepository>();
         services.AddScoped<IWebhookDeliveryRepository, WebhookDeliveryRepository>();

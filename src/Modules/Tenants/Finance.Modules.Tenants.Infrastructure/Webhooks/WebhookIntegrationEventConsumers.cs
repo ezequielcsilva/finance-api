@@ -79,7 +79,8 @@ internal sealed class TenantCreatedWebhookConsumer(IWebhookEnqueueService enqueu
         string payload = JsonSerializer.Serialize(new
         {
             e.TenantId,
-            e.Name
+            e.Name,
+            e.Plan
         }, JsonOptions);
 
         await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.TenantCreated, payload, context.CancellationToken);

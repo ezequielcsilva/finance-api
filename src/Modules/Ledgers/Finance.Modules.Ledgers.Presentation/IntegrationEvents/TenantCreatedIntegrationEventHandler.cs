@@ -14,6 +14,8 @@ internal sealed class TenantCreatedIntegrationEventHandler(
     IUnitOfWork unitOfWork,
     IEventBus eventBus) : IIntegrationEventHandler<TenantCreatedIntegrationEvent>
 {
+    private const int PlanFree = 0;
+
     public Task Handle(IIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) =>
         Handle((TenantCreatedIntegrationEvent)integrationEvent, cancellationToken);
 
@@ -21,17 +23,31 @@ internal sealed class TenantCreatedIntegrationEventHandler(
     {
         scopedTenantContext.Set(integrationEvent.TenantId);
 
-        const string defaultLedgerName = "Principal";
-        Ledger? existing = await ledgerRepository.GetFirstForTenantAsync(integrationEvent.TenantId, cancellationToken);
-        if (existing is not null)
+        // PF (Personal) - sempre criado para todos os planos
+        const string personalLedgerName = "Personal";
+        Ledger? existingPf = await ledgerRepository.GetByTenantAndTypeAsync(integrationEvent.TenantId, LedgerType.PF, cancellationToken);
+        if (existingPf is null)
         {
-            return; // Idempotent: ledger already created for this tenant
+            var pfLedger = Ledger.Create(integrationEvent.TenantId, LedgerType.PF, personalLedgerName);
+            await ledgerRepository.AddAsync(pfLedger, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await eventBus.PublishAsync(new LedgerCreatedIntegrationEvent(integrationEvent.TenantId, pfLedger.Id, personalLedgerName, (int)LedgerType.PF), cancellationToken);
         }
 
-        var ledger = Ledger.Create(integrationEvent.TenantId, LedgerType.PF, defaultLedgerName);
-        await ledgerRepository.AddAsync(ledger, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        // PJ (Business) - apenas para planos pagos (Pro, Business)
+        if (integrationEvent.Plan == PlanFree)
+        {
+            return;
+        }
 
-        await eventBus.PublishAsync(new LedgerCreatedIntegrationEvent(integrationEvent.TenantId, ledger.Id, defaultLedgerName, (int)LedgerType.PF), cancellationToken);
+        const string businessLedgerName = "Business";
+        Ledger? existingPj = await ledgerRepository.GetByTenantAndTypeAsync(integrationEvent.TenantId, LedgerType.PJ, cancellationToken);
+        if (existingPj is null)
+        {
+            var pjLedger = Ledger.Create(integrationEvent.TenantId, LedgerType.PJ, businessLedgerName);
+            await ledgerRepository.AddAsync(pjLedger, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await eventBus.PublishAsync(new LedgerCreatedIntegrationEvent(integrationEvent.TenantId, pjLedger.Id, businessLedgerName, (int)LedgerType.PJ), cancellationToken);
+        }
     }
 }
