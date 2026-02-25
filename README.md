@@ -79,7 +79,7 @@ open http://localhost:5000/swagger
 
 ### Import automático do realm
 
-O realm `finance` é importado automaticamente ao subir o Keycloak via `--import-realm` e o arquivo `.files/finance-realm-export.json`.
+O realm `finance` é importado automaticamente ao subir o Keycloak via `--import-realm` e os arquivos JSON versionados no repositório `finance-infra/keycloak/import/*.json`.
 
 ### Credenciais padrão
 
@@ -450,7 +450,7 @@ Response (placeholder):
 
 ## Deploy em produção (Docker)
 
-Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as variáveis de ambiente para que o registro (`POST /auth/register`) e o restante da aplicação funcionem corretamente.
+Ao publicar a API em um servidor (docker compose nas VMs), configure as variáveis de ambiente para que o registro (`POST /auth/register`) e o restante da aplicação funcionem corretamente.
 
 ### Variáveis obrigatórias para registro de usuário
 
@@ -461,8 +461,8 @@ Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as v
 | `Keycloak__AdminPassword` | Senha do usuário admin master | (ex.: mesma do `KEYCLOAK_ADMIN_PASSWORD`) |
 | `ConnectionStrings__Database` | String de conexão com Postgres | `Host=postgres;Port=5432;Database=finance;...` |
 | `Authentication__MetadataAddress` | URL do OpenID Config do realm finance | `http://keycloak:8080/realms/finance/.well-known/openid-configuration` |
-| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer do JWT (URL que o frontend usa para acessar o Keycloak) | `http://appstack.tail572d0b.ts.net:18080/realms/finance` |
-| `KEYCLOAK_PUBLIC_HOST` | Hostname público do Keycloak (para `iss` consistente nos tokens) | `appstack.tail572d0b.ts.net` |
+| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer do JWT (URL que o frontend usa para acessar o Keycloak) | `http://finance-infra-vm:8081/realms/finance` |
+| `KEYCLOAK_PUBLIC_HOST` | Hostname público do Keycloak (para `iss` consistente nos tokens) | `finance-infra-vm` |
 
 **Alternativa ao AdminUsername/AdminPassword:** use `Keycloak__AdminClientId` e `Keycloak__AdminClientSecret` (service account do client `finance-api`). O client precisa ter a role `manage-users` em `realm-management` e a role `tenant-admin` no realm `finance` para poder atribuir essa role a novos usuários.
 
@@ -497,7 +497,7 @@ Para ver o erro detalhado no response (útil em debug), defina `ASPNETCORE_ENVIR
 **Nota:** Usuários que se cadastram via `POST /auth/register` recebem automaticamente `tenant-admin`. A API usa uma das duas formas para obter token de admin no Keycloak:
 
 1. **Recomendado:** `Keycloak:AdminUsername` e `Keycloak:AdminPassword` — credenciais do usuário admin do **master realm** (admin console). A API obtém token via `admin-cli` + password grant e pode criar usuários e atribuir roles sem depender do service account do `finance-api`. Em dev, use as mesmas credenciais do Keycloak (ex.: `admin`/`admin` conforme `KEYCLOAK_ADMIN`/`KEYCLOAK_ADMIN_PASSWORD` no docker-compose).
-2. **Alternativo:** `Keycloak:AdminClientId` e `Keycloak:AdminClientSecret` — o service account do client `finance-api` precisa ter a role `tenant-admin` no Keycloak (Keycloak só permite atribuir roles que o executor possui). No realm export (`.files/finance-realm-export.json`) isso já está configurado. Se o Keycloak foi importado antes da correção, adicione manualmente: **Clients** → **finance-api** → **Service account roles** → **Assign role** → **Filter by realm roles** → **tenant-admin**.
+2. **Alternativo:** `Keycloak:AdminClientId` e `Keycloak:AdminClientSecret` — o service account do client `finance-api` precisa ter a role `tenant-admin` no Keycloak (Keycloak só permite atribuir roles que o executor possui). Garanta esse mapeamento no JSON versionado em `finance-infra/keycloak/import/*.json`. Se o Keycloak foi importado antes da correção, adicione manualmente: **Clients** → **finance-api** → **Service account roles** → **Assign role** → **Filter by realm roles** → **tenant-admin**.
 
 ### 403 "Tenant required"
 
