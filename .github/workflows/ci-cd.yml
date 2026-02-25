@@ -48,11 +48,19 @@ jobs:
           set -euo pipefail
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             TAG="${GITHUB_REF_NAME}"
+            API_TAGS="${REGISTRY}/${IMAGE_API_NAME}:${TAG}"
+            WORKER_TAGS="${REGISTRY}/${IMAGE_WORKER_NAME}:${TAG}"
           else
-            TAG="main-${GITHUB_SHA::7}"
+            TAG_SHA="main-${GITHUB_SHA::7}"
+            TAG_STABLE="main"
+            API_TAGS="${REGISTRY}/${IMAGE_API_NAME}:${TAG_SHA},${REGISTRY}/${IMAGE_API_NAME}:${TAG_STABLE}"
+            WORKER_TAGS="${REGISTRY}/${IMAGE_WORKER_NAME}:${TAG_SHA},${REGISTRY}/${IMAGE_WORKER_NAME}:${TAG_STABLE}"
+            TAG="${TAG_SHA}"
           fi
           echo "image_api=${REGISTRY}/${IMAGE_API_NAME}:${TAG}" >> "$GITHUB_OUTPUT"
           echo "image_worker=${REGISTRY}/${IMAGE_WORKER_NAME}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "api_tags=${API_TAGS}" >> "$GITHUB_OUTPUT"
+          echo "worker_tags=${WORKER_TAGS}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push API image
         uses: docker/build-push-action@v6
@@ -60,8 +68,7 @@ jobs:
           context: .
           file: src/API/Finance.Api/Dockerfile
           push: true
-          tags: |
-            ${{ steps.vars.outputs.image_api }}
+          tags: ${{ steps.vars.outputs.api_tags }}
 
       - name: Build and push Worker image
         uses: docker/build-push-action@v6
@@ -69,8 +76,7 @@ jobs:
           context: .
           file: src/Worker/Finance.Worker/Dockerfile
           push: true
-          tags: |
-            ${{ steps.vars.outputs.image_worker }}
+          tags: ${{ steps.vars.outputs.worker_tags }}
 
   deploy_to_vm:
     runs-on: ubuntu-latest
