@@ -54,6 +54,13 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
         }
 
+        if (paymentAccount.AccountType != AccountType.CreditCard)
+        {
+            return Result.Failure<Guid>(Error.Validation(
+                "Bill.PaymentAccountTypeInvalid",
+                "Recurring bills are only allowed for credit card accounts"));
+        }
+
         if (paymentAccount.LedgerId != request.LedgerId)
         {
             return Result.Failure<Guid>(Error.Failure("Account.LedgerMismatch", "Payment account must belong to the bill ledger"));

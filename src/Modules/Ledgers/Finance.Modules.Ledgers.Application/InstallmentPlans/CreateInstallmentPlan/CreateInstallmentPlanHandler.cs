@@ -36,6 +36,13 @@ public sealed class CreateInstallmentPlanHandler : ICommandHandler<CreateInstall
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Account not found"));
         }
 
+        if (account.AccountType != AccountType.CreditCard)
+        {
+            return Result.Failure<Guid>(Error.Validation(
+                "InstallmentPlan.AccountTypeInvalid",
+                "Installment plans are only allowed for credit card accounts"));
+        }
+
         if (request.TotalAmount <= 0)
         {
             return Result.Failure<Guid>(Error.Validation("InstallmentPlan.Invalid", "Total amount must be greater than zero"));
