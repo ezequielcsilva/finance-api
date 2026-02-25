@@ -13,6 +13,7 @@ public sealed record CategoryResponse(
     Guid Id,
     string Group,
     string Name,
+    CategoryType Type,
     string DisplayGroup,
     string DisplayName,
     bool IsSystem,
@@ -53,7 +54,7 @@ public sealed class GetCategoriesHandler : IQueryHandler<GetCategoriesQuery, IRe
             {
                 string displayGroup = c.IsSystem ? _categoryLocalization.GetDisplayGroup(c.Group) : c.Group;
                 string displayName = c.IsSystem ? _categoryLocalization.GetDisplayName(c.Group, c.Name) : c.Name;
-                return new CategoryResponse(c.Id, c.Group, c.Name, displayGroup, displayName, c.IsSystem, c.IsArchived);
+                return new CategoryResponse(c.Id, c.Group, c.Name, c.Type, displayGroup, displayName, c.IsSystem, c.IsArchived);
             })
             .ToList();
 

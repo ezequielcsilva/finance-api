@@ -29,6 +29,11 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(c => c.Type)
+            .HasColumnName("type")
+            .HasDefaultValue(CategoryType.Expense)
+            .IsRequired();
+
         builder.Property(c => c.IsSystem)
             .HasColumnName("is_system")
             .IsRequired();

@@ -7,7 +7,7 @@ using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Application.Categories.CreateCategory;
 
-public sealed record CreateCategoryCommand(string Group, string Name) : ICommand<Guid>;
+public sealed record CreateCategoryCommand(string Group, string Name, CategoryType Type = CategoryType.Expense) : ICommand<Guid>;
 
 public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryCommand, Guid>
 {
@@ -37,7 +37,7 @@ public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryComman
             return Result.Failure<Guid>(new Error("Category.Duplicate", "A category with this group and name already exists", ErrorType.Conflict));
         }
 
-        var category = Category.CreateCustom(tenantId, request.Group, request.Name);
+        var category = Category.CreateCustom(tenantId, request.Group, request.Name, request.Type);
         await _categoryRepository.AddAsync(category, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

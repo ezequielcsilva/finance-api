@@ -7,7 +7,7 @@ using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Application.Categories.UpdateCategory;
 
-public sealed record UpdateCategoryCommand(Guid Id, string? Group, string? Name, bool? IsArchived) : ICommand;
+public sealed record UpdateCategoryCommand(Guid Id, string? Group, string? Name, CategoryType? Type, bool? IsArchived) : ICommand;
 
 public sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryCommand>
 {
@@ -38,7 +38,8 @@ public sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryComman
             {
                 string group = request.Group ?? category.Group;
                 string name = request.Name ?? category.Name;
-                category.Update(group, name);
+                CategoryType type = request.Type ?? category.Type;
+                category.Update(group, name, type);
             }
 
             if (request.IsArchived == true)

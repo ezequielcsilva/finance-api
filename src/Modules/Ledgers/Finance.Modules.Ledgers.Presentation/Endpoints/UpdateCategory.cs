@@ -2,6 +2,7 @@ using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Categories.UpdateCategory;
+using Finance.Modules.Ledgers.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +18,7 @@ internal sealed class UpdateCategory : IEndpoint
         app.MapPatch("categories/{id:guid}", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
             Result result = await sender.Send(
-                new UpdateCategoryCommand(id, request.Group, request.Name, request.IsArchived),
+                new UpdateCategoryCommand(id, request.Group, request.Name, request.Type, request.IsArchived),
                 cancellationToken);
 
             return result.Match(
@@ -40,6 +41,8 @@ internal sealed class UpdateCategory : IEndpoint
         public string? Group { get; init; }
 
         public string? Name { get; init; }
+
+        public CategoryType? Type { get; init; }
 
         public bool? IsArchived { get; init; }
     }

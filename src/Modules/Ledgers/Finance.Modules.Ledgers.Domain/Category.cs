@@ -13,6 +13,7 @@ public sealed class Category : Entity, ITenantEntity
         Guid tenantId,
         string group,
         string name,
+        CategoryType type,
         bool isSystem,
         bool isArchived,
         DateTime createdAtUtc,
@@ -22,6 +23,7 @@ public sealed class Category : Entity, ITenantEntity
         TenantId = tenantId;
         Group = group;
         Name = name;
+        Type = type;
         IsSystem = isSystem;
         IsArchived = isArchived;
         CreatedAtUtc = createdAtUtc;
@@ -36,6 +38,8 @@ public sealed class Category : Entity, ITenantEntity
 
     public string Name { get; private set; } = string.Empty;
 
+    public CategoryType Type { get; private set; }
+
     public bool IsSystem { get; private set; }
 
     public bool IsArchived { get; private set; }
@@ -44,33 +48,35 @@ public sealed class Category : Entity, ITenantEntity
 
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    public static Category CreateSystem(Guid tenantId, string group, string name)
+    public static Category CreateSystem(Guid tenantId, string group, string name, CategoryType type)
     {
         return new Category(
             Guid.NewGuid(),
             tenantId,
             group,
             name,
+            type,
             true,
             false,
             DateTime.UtcNow,
             null);
     }
 
-    public static Category CreateCustom(Guid tenantId, string group, string name)
+    public static Category CreateCustom(Guid tenantId, string group, string name, CategoryType type)
     {
         return new Category(
             Guid.NewGuid(),
             tenantId,
             group,
             name,
+            type,
             false,
             false,
             DateTime.UtcNow,
             null);
     }
 
-    public void Update(string group, string name)
+    public void Update(string group, string name, CategoryType type)
     {
         if (IsSystem)
         {
@@ -79,6 +85,7 @@ public sealed class Category : Entity, ITenantEntity
 
         Group = group;
         Name = name;
+        Type = type;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 

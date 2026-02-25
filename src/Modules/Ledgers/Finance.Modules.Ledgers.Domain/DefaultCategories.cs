@@ -6,6 +6,13 @@ namespace Finance.Modules.Ledgers.Domain;
 /// </summary>
 public static class DefaultCategories
 {
+    public static CategoryType GetTypeForGroup(string group)
+    {
+        return string.Equals(group, Income, StringComparison.Ordinal)
+            ? CategoryType.Income
+            : CategoryType.Expense;
+    }
+
     public static readonly IReadOnlyList<(string Group, string Name)> All =
     [
         (Income, Salary),

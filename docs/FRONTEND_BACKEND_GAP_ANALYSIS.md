@@ -1,7 +1,7 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.27  
+**Versão:** 1.28  
 **Data:** 2026-02-25  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
@@ -302,6 +302,12 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
   - **Rate limiting por endpoint sensível:** Limites mais restritivos (5 req/min anônimos, 10 req/min autenticados) para import/upload, webhooks (POST/PATCH), advice/generate, tenants, memberships, transfers/pj-to-pf.
   - **Auditoria de 401/403:** `SecurityAuditMiddleware` persiste em `event_log` (event_types `auth.401`, `auth.403`) com Path, Method, IpAddress, UserId, TenantId; logging estruturado para SIEM.
   - **Rotação de credenciais:** `POST /api/v1/webhooks/{id}/rotate-secret` — gera novo segredo HMAC e invalida o anterior; requer feature Webhooks; retorna `{ NewSecret }` no corpo.
+
+### v1.28 (2026-02-25)
+- **Categorias com separação Entrada/Saída:**
+  - Novo campo persistido `type` em `ledger.categories` com valores `Income` e `Expense`.
+  - `GET /categories` passa a retornar `type`; `POST /categories` aceita `type`; `PATCH /categories/{id}` permite atualizar `type` em categorias custom.
+  - Migration de dados classifica categorias de sistema existentes: grupo `Receitas`/`Income` como `Income`, demais como `Expense`.
 
 ### v1.27 (2026-02-25)
 - **Categorias com acentuação no dado-base:**

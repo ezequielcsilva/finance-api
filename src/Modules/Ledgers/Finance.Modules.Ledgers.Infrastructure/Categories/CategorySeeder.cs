@@ -33,7 +33,8 @@ internal sealed class CategorySeeder : ICategorySeeder
 
         foreach ((string? group, string? name) in DefaultCategories.All)
         {
-            var category = Category.CreateSystem(tenantId, group, name);
+            CategoryType type = DefaultCategories.GetTypeForGroup(group);
+            var category = Category.CreateSystem(tenantId, group, name, type);
             await _categoryRepository.AddAsync(category, cancellationToken);
         }
 

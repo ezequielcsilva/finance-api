@@ -366,6 +366,7 @@ Response (exemplo):
     "id": "guid-da-categoria",
     "group": "Receitas",
     "name": "Salário",
+    "type": "Income",
     "displayGroup": "Receitas",
     "displayName": "Salário",
     "isSystem": true,
@@ -383,7 +384,8 @@ curl -X POST "http://localhost:5000/api/v1/categories" \
   -H "Content-Type: application/json" \
   -d '{
     "group": "Food",
-    "name": "Delivery"
+    "name": "Delivery",
+    "type": "Expense"
   }'
 ```
 

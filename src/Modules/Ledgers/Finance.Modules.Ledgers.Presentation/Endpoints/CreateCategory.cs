@@ -2,6 +2,7 @@ using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.Categories.CreateCategory;
+using Finance.Modules.Ledgers.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +18,7 @@ internal sealed class CreateCategory : IEndpoint
         app.MapPost("categories", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
             Result<Guid> result = await sender.Send(
-                new CreateCategoryCommand(request.Group, request.Name),
+                new CreateCategoryCommand(request.Group, request.Name, request.Type),
                 cancellationToken);
 
             return result.Match(
@@ -39,5 +40,7 @@ internal sealed class CreateCategory : IEndpoint
         public string Group { get; init; } = string.Empty;
 
         public string Name { get; init; } = string.Empty;
+
+        public CategoryType Type { get; init; } = CategoryType.Expense;
     }
 }

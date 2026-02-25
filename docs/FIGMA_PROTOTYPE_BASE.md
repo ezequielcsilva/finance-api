@@ -228,14 +228,14 @@ flowchart TB
 
 **Listar**
 - `GET /categories` — query: `?includeArchived=true` (opcional)
-- Response: `[{ id, group, name, displayGroup, displayName, isSystem, isArchived }]`
+- Response: `[{ id, group, name, type, displayGroup, displayName, isSystem, isArchived }]` (`type`: `Income` | `Expense`)
 - Seed lazy: primeira chamada popula categorias default.
 
 **Criar**
-- `POST /categories` — body: `{ group, name }` (apenas custom).
+- `POST /categories` — body: `{ group, name, type }` (apenas custom, `type`: `Income` | `Expense`).
 
 **Atualizar**
-- `PATCH /categories/{id}` — body: `{ group?, name?, isArchived? }` — apenas custom (`isSystem: false`).
+- `PATCH /categories/{id}` — body: `{ group?, name?, type?, isArchived? }` — apenas custom (`isSystem: false`).
 
 ---
 
@@ -450,8 +450,8 @@ Para cada tela principal, prototipar:
 ### Categories (exemplo)
 ```json
 [
-  { "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "group": "Receitas", "name": "Salário", "displayGroup": "Receitas", "displayName": "Salário", "isSystem": true, "isArchived": false },
-  { "id": "dddddddd-dddd-dddd-dddd-dddddddddddd", "group": "Food", "name": "Delivery", "displayGroup": "Alimentação", "displayName": "Delivery", "isSystem": false, "isArchived": false }
+  { "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "group": "Receitas", "name": "Salário", "type": "Income", "displayGroup": "Receitas", "displayName": "Salário", "isSystem": true, "isArchived": false },
+  { "id": "dddddddd-dddd-dddd-dddd-dddddddddddd", "group": "Food", "name": "Delivery", "type": "Expense", "displayGroup": "Alimentação", "displayName": "Delivery", "isSystem": false, "isArchived": false }
 ]
 ```
 
