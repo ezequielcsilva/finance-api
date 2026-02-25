@@ -461,7 +461,8 @@ Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as v
 | `Keycloak__AdminPassword` | Senha do usuário admin master | (ex.: mesma do `KEYCLOAK_ADMIN_PASSWORD`) |
 | `ConnectionStrings__Database` | String de conexão com Postgres | `Host=postgres;Port=5432;Database=finance;...` |
 | `Authentication__MetadataAddress` | URL do OpenID Config do realm finance | `http://keycloak:8080/realms/finance/.well-known/openid-configuration` |
-| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer esperado no JWT | `http://keycloak:8080/realms/finance` |
+| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer do JWT (URL que o frontend usa para acessar o Keycloak) | `http://appstack.tail572d0b.ts.net:18080/realms/finance` |
+| `KEYCLOAK_PUBLIC_HOST` | Hostname público do Keycloak (para `iss` consistente nos tokens) | `appstack.tail572d0b.ts.net` |
 
 **Alternativa ao AdminUsername/AdminPassword:** use `Keycloak__AdminClientId` e `Keycloak__AdminClientSecret` (service account do client `finance-api`). O client precisa ter a role `manage-users` em `realm-management` e a role `tenant-admin` no realm `finance` para poder atribuir essa role a novos usuários.
 

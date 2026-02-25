@@ -98,6 +98,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # Issuer fixo: tokens terão iss = http://HOST:18080/realms/finance (URL que o frontend usa)
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_HOST:-appstack.tail572d0b.ts.net}
+      KC_HOSTNAME_PORT: "18080"
     volumes:
       - keycloak-data:/opt/keycloak/data
       - ./.files:/opt/keycloak/data/import
@@ -126,8 +129,10 @@ services:
       Keycloak__ClientId: finance-web
       Keycloak__AdminClientId: finance-api
       Keycloak__AdminClientSecret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-finance-api-secret}
+      Authentication__Audience: "finance-api"
       Authentication__MetadataAddress: "http://keycloak:8080/realms/finance/.well-known/openid-configuration"
-      Authentication__TokenValidationParameters__ValidIssuers__0: "http://keycloak:8080/realms/finance"
+      Authentication__TokenValidationParameters__ValidIssuers__0: "http://${KEYCLOAK_PUBLIC_HOST:-appstack.tail572d0b.ts.net}:18080/realms/finance"
+      Authentication__TokenValidationParameters__ValidIssuers__1: "http://keycloak:8080/realms/finance"
       RateLimiting__AnonymousPerMinute: "150"
       RateLimiting__TenantFreePerMinute: "150"
     networks:
