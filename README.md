@@ -364,8 +364,10 @@ Response (exemplo):
 [
   {
     "id": "guid-da-categoria",
-    "group": "Income",
-    "name": "Salary",
+    "group": "Receitas",
+    "name": "Salário",
+    "displayGroup": "Receitas",
+    "displayName": "Salário",
     "isSystem": true,
     "isArchived": false
   },

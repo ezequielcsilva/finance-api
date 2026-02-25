@@ -450,7 +450,7 @@ Para cada tela principal, prototipar:
 ### Categories (exemplo)
 ```json
 [
-  { "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "group": "Income", "name": "Salary", "displayGroup": "Receitas", "displayName": "Salário", "isSystem": true, "isArchived": false },
+  { "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "group": "Receitas", "name": "Salário", "displayGroup": "Receitas", "displayName": "Salário", "isSystem": true, "isArchived": false },
   { "id": "dddddddd-dddd-dddd-dddd-dddddddddddd", "group": "Food", "name": "Delivery", "displayGroup": "Alimentação", "displayName": "Delivery", "isSystem": false, "isArchived": false }
 ]
 ```

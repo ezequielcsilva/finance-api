@@ -1,8 +1,8 @@
 namespace Finance.Modules.Ledgers.Domain;
 
 /// <summary>
-/// Default categories (boas práticas educação financeira americana).
-/// Seed lazy por tenant.
+/// Categorias padrão para seed lazy por tenant.
+/// Os valores persistidos em banco são em português.
 /// </summary>
 public static class DefaultCategories
 {
@@ -82,75 +82,75 @@ public static class DefaultCategories
         (Other, Unclassified)
     ];
 
-    public const string Income = "Income";
-    public const string Housing = "Housing";
-    public const string Utilities = "Utilities";
-    public const string Transportation = "Transportation";
-    public const string Food = "Food";
-    public const string Health = "Health";
-    public const string Insurance = "Insurance";
-    public const string Debt = "Debt";
-    public const string SavingsInvesting = "SavingsInvesting";
-    public const string Education = "Education";
-    public const string Entertainment = "Entertainment";
-    public const string PersonalCare = "PersonalCare";
-    public const string GiftsDonations = "GiftsDonations";
-    public const string Taxes = "Taxes";
-    public const string Fees = "Fees";
-    public const string Transfers = "Transfers";
-    public const string Other = "Other";
+    public const string Income = "Receitas";
+    public const string Housing = "Moradia";
+    public const string Utilities = "Utilidades";
+    public const string Transportation = "Transporte";
+    public const string Food = "Alimentação";
+    public const string Health = "Saúde";
+    public const string Insurance = "Seguros";
+    public const string Debt = "Dívidas";
+    public const string SavingsInvesting = "Reserva e Investimentos";
+    public const string Education = "Educação";
+    public const string Entertainment = "Lazer";
+    public const string PersonalCare = "Cuidados Pessoais";
+    public const string GiftsDonations = "Presentes e Doações";
+    public const string Taxes = "Impostos";
+    public const string Fees = "Taxas";
+    public const string Transfers = "Transferências";
+    public const string Other = "Outros";
 
-    public const string Salary = "Salary";
+    public const string Salary = "Salário";
     public const string Bonus = "Bonus";
     public const string Freelance = "Freelance";
-    public const string InvestmentReturns = "InvestmentReturns";
-    public const string Rent = "Rent";
-    public const string Mortgage = "Mortgage";
-    public const string PropertyTax = "PropertyTax";
-    public const string Repairs = "Repairs";
-    public const string Electricity = "Electricity";
-    public const string Water = "Water";
+    public const string InvestmentReturns = "Retorno de Investimentos";
+    public const string Rent = "Aluguel";
+    public const string Mortgage = "Financiamento";
+    public const string PropertyTax = "IPTU";
+    public const string Repairs = "Reparos";
+    public const string Electricity = "Energia";
+    public const string Water = "Água";
     public const string Gas = "Gas";
     public const string Internet = "Internet";
-    public const string Phone = "Phone";
-    public const string Fuel = "Fuel";
-    public const string PublicTransit = "PublicTransit";
-    public const string CarPayment = "CarPayment";
-    public const string Maintenance = "Maintenance";
-    public const string Tolls = "Tolls";
-    public const string Groceries = "Groceries";
-    public const string Restaurants = "Restaurants";
+    public const string Phone = "Telefone";
+    public const string Fuel = "Combustível";
+    public const string PublicTransit = "Transporte Público";
+    public const string CarPayment = "Parcela do Carro";
+    public const string Maintenance = "Manutenção";
+    public const string Tolls = "Pedágios";
+    public const string Groceries = "Supermercado";
+    public const string Restaurants = "Restaurantes";
     public const string Delivery = "Delivery";
-    public const string Doctor = "Doctor";
-    public const string Pharmacy = "Pharmacy";
-    public const string Gym = "Gym";
+    public const string Doctor = "Médico";
+    public const string Pharmacy = "Farmácia";
+    public const string Gym = "Academia";
     public const string Auto = "Auto";
-    public const string Life = "Life";
-    public const string Home = "Home";
-    public const string CreditCard = "CreditCard";
-    public const string StudentLoan = "StudentLoan";
-    public const string PersonalLoan = "PersonalLoan";
-    public const string EmergencyFund = "EmergencyFund";
-    public const string Retirement = "Retirement";
-    public const string Investments = "Investments";
-    public const string Tuition = "Tuition";
-    public const string Books = "Books";
-    public const string Courses = "Courses";
+    public const string Life = "Vida";
+    public const string Home = "Residência";
+    public const string CreditCard = "Cartão de Crédito";
+    public const string StudentLoan = "Financiamento Estudantil";
+    public const string PersonalLoan = "Empréstimo Pessoal";
+    public const string EmergencyFund = "Fundo de Emergência";
+    public const string Retirement = "Aposentadoria";
+    public const string Investments = "Investimentos";
+    public const string Tuition = "Mensalidade";
+    public const string Books = "Livros";
+    public const string Courses = "Cursos";
     public const string Streaming = "Streaming";
-    public const string Games = "Games";
-    public const string Events = "Events";
+    public const string Games = "Jogos";
+    public const string Events = "Eventos";
     public const string Hobbies = "Hobbies";
-    public const string Haircut = "Haircut";
-    public const string Toiletries = "Toiletries";
-    public const string Gifts = "Gifts";
-    public const string Charity = "Charity";
-    public const string IncomeTax = "IncomeTax";
-    public const string BankFees = "BankFees";
-    public const string LateFees = "LateFees";
-    public const string ProfitDistribution = "ProfitDistribution";
-    public const string ProLabore = "ProLabore";
-    public const string Reimbursement = "Reimbursement";
-    public const string Loan = "Loan";
-    public const string CreditCardPayment = "CreditCardPayment";
-    public const string Unclassified = "Unclassified";
+    public const string Haircut = "Corte de Cabelo";
+    public const string Toiletries = "Higiene";
+    public const string Gifts = "Presentes";
+    public const string Charity = "Doações";
+    public const string IncomeTax = "Imposto de Renda";
+    public const string BankFees = "Taxas Bancárias";
+    public const string LateFees = "Multas";
+    public const string ProfitDistribution = "Distribuição de Lucros";
+    public const string ProLabore = "Pro-labore";
+    public const string Reimbursement = "Reembolso";
+    public const string Loan = "Empréstimo";
+    public const string CreditCardPayment = "Pagamento Fatura Cartão";
+    public const string Unclassified = "Sem Classificação";
 }

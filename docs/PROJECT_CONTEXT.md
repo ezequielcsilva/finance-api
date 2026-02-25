@@ -64,6 +64,7 @@ src/
 - **Middleware:** `TenantContextMiddleware` — se endpoint não tem `AllowWithoutTenantAttribute`, exige `X-Tenant-Id` e valida membership; platform-admin pode acessar qualquer tenant.
 - **Persistência:** `SaveChangesAsync` em cada DbContext seta `TenantId` em inserts para `ITenantEntity`. **HasQueryFilter** aplicado a todas as entidades `ITenantEntity`.
 - **Regra:** Tenant nunca vem do body; sempre do header validado.
+- **Categorias:** categorias de sistema são persistidas em português (com acentuação) e a resposta de `GET /categories` fornece `displayGroup`/`displayName` localizados por `Accept-Language` (`pt-BR`, `en-US`).
 
 ## 3. Autenticação e autorização
 
