@@ -138,8 +138,9 @@ services:
       Keycloak__AdminClientSecret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-finance-api-secret}
       Authentication__Audience: "finance-api"
       Authentication__MetadataAddress: "http://keycloak:8080/realms/finance/.well-known/openid-configuration"
-      Authentication__TokenValidationParameters__ValidIssuers__0: "http://appstack.tail572d0b.ts.net:18080/realms/finance"
-      Authentication__TokenValidationParameters__ValidIssuers__1: "http://keycloak:8080/realms/finance"
+      Authentication__TokenValidationParameters__ValidIssuers__0: "http://appstack.tail572d0b.ts.net:8080/realms/finance"
+      Authentication__TokenValidationParameters__ValidIssuers__1: "http://appstack.tail572d0b.ts.net:18080/realms/finance"
+      Authentication__TokenValidationParameters__ValidIssuers__2: "http://keycloak:8080/realms/finance"
       RateLimiting__AnonymousPerMinute: "150"
       RateLimiting__TenantFreePerMinute: "150"
     networks:
