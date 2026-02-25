@@ -456,7 +456,7 @@ Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as v
 
 | Variável | Descrição | Exemplo |
 |----------|------------|---------|
-| `Keycloak__Authority` | URL base do Keycloak **acessível pelo container da API** (não use `localhost` se Keycloak estiver em outro container) | `http://keycloak:8080` ou `http://finance.identity:8080` |
+| `Keycloak__Authority` ou `Keycloak__BaseUrl` | URL base do Keycloak **acessível pelo container da API** (não use `localhost` se Keycloak estiver em outro container) | `http://keycloak:8080` ou `http://finance.identity:8080` |
 | `Keycloak__AdminUsername` | Usuário admin do realm **master** do Keycloak | `admin` |
 | `Keycloak__AdminPassword` | Senha do usuário admin master | (ex.: mesma do `KEYCLOAK_ADMIN_PASSWORD`) |
 | `ConnectionStrings__Database` | String de conexão com Postgres | `Host=postgres;Port=5432;Database=finance;...` |

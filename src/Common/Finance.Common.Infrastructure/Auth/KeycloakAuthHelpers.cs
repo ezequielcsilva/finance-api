@@ -4,9 +4,22 @@ namespace Finance.Common.Infrastructure.Auth;
 
 internal static class KeycloakAuthHelpers
 {
+    /// <summary>
+    /// Resolve a base URL do Keycloak. Ordem de precedência:
+    /// 1. Keycloak:Authority
+    /// 2. Keycloak:BaseUrl (compatível com appstack)
+    /// 3. KeycloakAdmin:BaseUrl, Identity:BaseUrl, Authentication:Admin:BaseUrl
+    /// 4. Extração de Authentication:MetadataAddress
+    /// 5. localhost:18080 (apenas dev local)
+    /// </summary>
     public static string ResolveAuthority(IConfiguration configuration)
     {
-        string? authority = configuration["Keycloak:Authority"];
+        string? authority =
+            configuration["Keycloak:Authority"]
+            ?? configuration["Keycloak:BaseUrl"]
+            ?? configuration["KeycloakAdmin:BaseUrl"]
+            ?? configuration["Identity:BaseUrl"]
+            ?? configuration["Authentication:Admin:BaseUrl"];
         if (!string.IsNullOrEmpty(authority))
         {
             return authority.TrimEnd('/');
