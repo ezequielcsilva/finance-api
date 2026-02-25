@@ -12,7 +12,13 @@ cp deploy/env/apps.env.example deploy/env/apps.env
 vi deploy/env/apps.env
 chmod +x deploy/scripts/*.sh
 ./deploy/scripts/vm-up-apps.sh
+docker ps | grep finance-api
 ```
+
+Portas recomendadas na `apps-vm`:
+
+- API externa: `8088` (`API_PORT=8088`)
+- frontend externa: `8080` (quando subir o `finance-app`)
 
 ## Deploy contínuo (GitHub Actions)
 

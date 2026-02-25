@@ -19,6 +19,7 @@
 - API não sobe: validar `ConnectionStrings__Default`
 - erro auth: validar `Authentication__Authority` e reachability para `finance-infra-vm:8081`
 - fila/Rabbit: validar `RabbitMQ__Host`, `RabbitMQ__Username`, `RabbitMQ__Password`
+- API sem porta publicada: validar `API_PORT` em `deploy/env/apps.env` e `docker ps | grep finance-api` (esperado `0.0.0.0:8088->8080/tcp`)
 
 ## Portainer Agent
 

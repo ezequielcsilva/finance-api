@@ -6,7 +6,7 @@ services:
     env_file:
       - ../env/apps.env
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "${API_PORT:-8088}:8080"
     networks:
       - finance_stack
 
