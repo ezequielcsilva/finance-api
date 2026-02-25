@@ -113,11 +113,11 @@ builder.Services.AddRateLimiter(options =>
             string tenantId = context.Request.Headers["X-Tenant-Id"].FirstOrDefault() ?? string.Empty;
             if (string.IsNullOrEmpty(tenantId) || !Guid.TryParse(tenantId, out Guid tenantGuid))
             {
-                int limit = isSensitiveEndpoint ? anonSensitive : anonLimit;
+                int anonPermitLimit = isSensitiveEndpoint ? anonSensitive : anonLimit;
                 return RateLimitPartition.GetFixedWindowLimiter("anon", _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(1),
-                    PermitLimit = limit
+                    PermitLimit = anonPermitLimit
                 });
             }
 
