@@ -20,6 +20,8 @@ services:
       - ASPNETCORE_HTTP_PORTS=8080
       - ASPNETCORE_HTTPS_PORTS=8081
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://finance.jaeger:4317
+      # Sobrescreve localhost do appsettings.Development.json (container não resolve localhost para o Keycloak)
+      - Keycloak__Authority=http://finance.identity:8080
 
   finance.database:
     image: postgres:17
