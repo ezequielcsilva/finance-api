@@ -28,7 +28,7 @@ public sealed class CreateTransactionHandlerEventLogTests
         accountRepository.FindByIdAsync(tenantId, accountId, Arg.Any<CancellationToken>())
             .Returns(account);
 
-        var category = Category.CreateCustom(tenantId, "test", "Test");
+        var category = Category.CreateCustom(tenantId, "test", "Test", CategoryType.Expense);
         var categoryRepository = Substitute.For<ICategoryRepository>();
         categoryRepository.FindByIdAsync(tenantId, category.Id, Arg.Any<CancellationToken>())
             .Returns(category);
