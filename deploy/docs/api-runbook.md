@@ -19,3 +19,23 @@
 - API não sobe: validar `ConnectionStrings__Default`
 - erro auth: validar `Authentication__Authority` e reachability para `finance-infra-vm:8081`
 - fila/Rabbit: validar `RabbitMQ__Host`, `RabbitMQ__Username`, `RabbitMQ__Password`
+
+## Portainer Agent
+
+Subir:
+
+```bash
+./deploy/scripts/vm-up-portainer-agent.sh
+```
+
+Parar:
+
+```bash
+./deploy/scripts/vm-down-portainer-agent.sh
+```
+
+Validar:
+
+```bash
+docker ps | rg portainer-agent
+```
