@@ -89,6 +89,14 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 
+IConfiguration rateConfig = builder.Configuration;
+int anonLimit = rateConfig.GetValue("RateLimiting:AnonymousPerMinute", 150);
+int anonSensitive = rateConfig.GetValue("RateLimiting:AnonymousSensitivePerMinute", 15);
+int freeLimit = rateConfig.GetValue("RateLimiting:TenantFreePerMinute", 150);
+int proLimit = rateConfig.GetValue("RateLimiting:TenantProPerMinute", 300);
+int businessLimit = rateConfig.GetValue("RateLimiting:TenantBusinessPerMinute", 600);
+int sensitiveCap = rateConfig.GetValue("RateLimiting:SensitiveCapPerMinute", 30);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -105,18 +113,18 @@ builder.Services.AddRateLimiter(options =>
             string tenantId = context.Request.Headers["X-Tenant-Id"].FirstOrDefault() ?? string.Empty;
             if (string.IsNullOrEmpty(tenantId) || !Guid.TryParse(tenantId, out Guid tenantGuid))
             {
-                int anonLimit = isSensitiveEndpoint ? 5 : 30;
+                int limit = isSensitiveEndpoint ? anonSensitive : anonLimit;
                 return RateLimitPartition.GetFixedWindowLimiter("anon", _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(1),
-                    PermitLimit = anonLimit
+                    PermitLimit = limit
                 });
             }
 
             ISubscriptionRepository? repo = context.RequestServices.GetService<ISubscriptionRepository>();
             if (repo is null)
             {
-                int defaultLimit = isSensitiveEndpoint ? 5 : 60;
+                int defaultLimit = isSensitiveEndpoint ? Math.Min(anonSensitive, sensitiveCap) : freeLimit;
                 return RateLimitPartition.GetFixedWindowLimiter(tenantId, _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(1),
@@ -128,15 +136,15 @@ builder.Services.AddRateLimiter(options =>
             Plan plan = sub?.Plan ?? Plan.Free;
             int limit = plan switch
             {
-                Plan.Free => 60,
-                Plan.Pro => 200,
-                Plan.Business => 500,
-                _ => 60
+                Plan.Free => freeLimit,
+                Plan.Pro => proLimit,
+                Plan.Business => businessLimit,
+                _ => freeLimit
             };
 
             if (isSensitiveEndpoint)
             {
-                limit = Math.Min(limit, 10);
+                limit = Math.Min(limit, sensitiveCap);
             }
 
             return RateLimitPartition.GetFixedWindowLimiter(tenantId, _ => new FixedWindowRateLimiterOptions

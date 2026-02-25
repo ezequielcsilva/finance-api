@@ -28,7 +28,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 - **RBAC:** Permissões granulares (memberships:manage, periods:close/reopen, lgpd:anonymize)
 - **LGPD:** Retenção de event_log, trilha de acesso a dados sensíveis, anonimização (customers, user profiles)
 - **Webhooks:** Eventos para integrações (plano Business)
-- **Rate limiting:** Por tenant/plano (Free 60, Pro 200, Business 500 req/min)
+- **Rate limiting:** Por tenant/plano (Free 150, Pro 300, Business 600 req/min). Configurável via `RateLimiting:*` em appsettings ou env.
 - **Exportação:** CSV de transações, reconciliação de divergências, fechamento de períodos
 
 ## Documentação
@@ -464,6 +464,8 @@ Ao publicar a API em um servidor (ex.: appstack, docker compose), configure as v
 | `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer esperado no JWT | `http://keycloak:8080/realms/finance` |
 
 **Alternativa ao AdminUsername/AdminPassword:** use `Keycloak__AdminClientId` e `Keycloak__AdminClientSecret` (service account do client `finance-api`). O client precisa ter a role `manage-users` em `realm-management` e a role `tenant-admin` no realm `finance` para poder atribuir essa role a novos usuários.
+
+**Rate limiting (opcional):** `RateLimiting__AnonymousPerMinute` (150), `RateLimiting__TenantFreePerMinute` (150), `RateLimiting__TenantProPerMinute` (300), `RateLimiting__TenantBusinessPerMinute` (600).
 
 ### Erro 500 no registro
 

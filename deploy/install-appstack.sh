@@ -136,6 +136,8 @@ services:
       Keycloak__AdminClientSecret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-finance-api-secret}
       Authentication__MetadataAddress: "http://keycloak:8080/realms/finance/.well-known/openid-configuration"
       Authentication__TokenValidationParameters__ValidIssuers__0: "http://keycloak:8080/realms/finance"
+      RateLimiting__AnonymousPerMinute: "150"
+      RateLimiting__TenantFreePerMinute: "150"
     networks:
       - appstack-net
     labels:
