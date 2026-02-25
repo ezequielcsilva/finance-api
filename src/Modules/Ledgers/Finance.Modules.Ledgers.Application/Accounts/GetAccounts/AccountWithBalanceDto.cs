@@ -7,6 +7,7 @@ public sealed record AccountWithBalanceDto(
     Guid LedgerId,
     string Name,
     string AccountNumber,
+    Guid? BankId,
     string? Bank,
     string? Agency,
     AccountType AccountType,

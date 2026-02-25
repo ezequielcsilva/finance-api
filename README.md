@@ -133,12 +133,12 @@ O token retornado terá o formato:
 
 ### Debug token (Development)
 
-Para diagnosticar 401 ou claims, use o endpoint `GET /debug/token` (disponível apenas em Development/IntegrationTest):
+Para diagnosticar 401 ou claims, use o endpoint `GET /api/v1/debug/token` (disponível apenas em Development/IntegrationTest):
 
 ```bash
 TOKEN="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."  # cole o access_token do Keycloak
 
-curl -X GET "http://localhost:5000/debug/token" \
+curl -X GET "http://localhost:5000/api/v1/debug/token" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -148,37 +148,37 @@ Retorna: `user.Identity.Name`, `iss`, `aud`, `azp`, `sub`, roles extraídas e cl
 
 1. **Registro:** `POST /auth/register` cria o usuário no Keycloak, atribui `tenant-admin`, e já cria UserProfile (com email), Tenant, Membership (owner), Subscription (Free) e o ledger Personal (PF) de forma assíncrona via integration events.
 2. Obtenha o token (password grant ou, no futuro, OIDC via Angular).
-3. Chame `POST /me/bootstrap` (idempotente) — útil para usuários antigos ou quando o tenant ainda não existir:
+3. Chame `POST /api/v1/me/bootstrap` (idempotente) — útil para usuários antigos ou quando o tenant ainda não existir:
    ```bash
-   curl -X POST "http://localhost:5000/me/bootstrap" \
+   curl -X POST "http://localhost:5000/api/v1/me/bootstrap" \
      -H "Authorization: Bearer $TOKEN"
    ```
    Retorna `tenantId`, `plan` e `featureFlags`.
 4. Passe o header `X-Tenant-Id` em todas as requisições subsequentes:
    ```bash
-   curl -X GET "http://localhost:5000/dashboard/summary" \
+   curl -X GET "http://localhost:5000/api/v1/dashboard/summary" \
      -H "Authorization: Bearer $TOKEN" \
      -H "X-Tenant-Id: $TENANT_ID"
    ```
 
-**Importante**: O registro já cria o tenant e o ledger Personal. O `POST /me/bootstrap` permanece para retrocompatibilidade. Para platform-admin, use `POST /tenants` para criar tenants e `POST /memberships` para vincular usuários. O tenant é passado via header `X-Tenant-Id`, não via claim.
+**Importante**: O registro já cria o tenant e o ledger Personal. O `POST /api/v1/me/bootstrap` permanece para retrocompatibilidade. Para platform-admin, use `POST /api/v1/tenants` para criar tenants e `POST /api/v1/memberships` para vincular usuários. O tenant é passado via header `X-Tenant-Id`, não via claim.
 
 ## Endpoints
 
 ### Autenticação
 
-Todos os endpoints (exceto `/health` e `/swagger`) requerem autenticação via Bearer token.
+Todos os endpoints (exceto `/health`, `/swagger`, `POST /api/v1/auth/register` e `POST /api/v1/auth/logout`) requerem autenticação via Bearer token.
 
 ### 1. Criar Tenant (Bootstrap)
 
-**POST** `/tenants`
+**POST** `/api/v1/tenants`
 
 Requires: `platform-admin` role (não requer tenant_id no token)
 
 ```bash
 TOKEN="seu_token_aqui"
 
-curl -X POST "http://localhost:5000/tenants" \
+curl -X POST "http://localhost:5000/api/v1/tenants" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -195,12 +195,12 @@ Response:
 
 ### 2. Upgrade de plano (Subscription)
 
-**PATCH** `/tenants/{tenantId}/subscription`
+**PATCH** `/api/v1/tenants/{tenantId}/subscription`
 
 Requires: `platform-admin` role. Atualiza o plano da assinatura (Free, Pro, Business). Planos pagos (Pro, Business) habilitam o ledger PJ (Business), criado automaticamente via integration event.
 
 ```bash
-curl -X PATCH "http://localhost:5000/tenants/{tenantId}/subscription" \
+curl -X PATCH "http://localhost:5000/api/v1/tenants/{tenantId}/subscription" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"plan": "Pro"}'
@@ -208,12 +208,12 @@ curl -X PATCH "http://localhost:5000/tenants/{tenantId}/subscription" \
 
 ### 3. Bootstrap (primeiro login)
 
-**POST** `/me/bootstrap`
+**POST** `/api/v1/me/bootstrap`
 
 Idempotente. Cria UserProfile, Tenant default, Membership (owner) e Subscription (Free) se o usuário não tiver tenant. Retorna `tenantId`, `plan`, `featureFlags`. Chame após o login; depois envie `X-Tenant-Id` nas requisições.
 
 ```bash
-curl -X POST "http://localhost:5000/me/bootstrap" \
+curl -X POST "http://localhost:5000/api/v1/me/bootstrap" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -237,16 +237,16 @@ curl -X POST "http://localhost:5000/api/v1/memberships" \
 
 Dois ledgers são criados automaticamente por tenant:
 - **Personal (PF)** — sempre criado no registro (plano Free)
-- **Business (PJ)** — criado ao fazer upgrade para Pro ou Business via `PATCH /tenants/{id}/subscription`
+- **Business (PJ)** — criado ao fazer upgrade para Pro ou Business via `PATCH /api/v1/tenants/{id}/subscription`
 
 Para criar ledgers adicionais manualmente:
 
-**POST** `/ledgers`
+**POST** `/api/v1/ledgers`
 
 Requires: header `X-Tenant-Id`
 
 ```bash
-curl -X POST "http://localhost:5000/ledgers" \
+curl -X POST "http://localhost:5000/api/v1/ledgers" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -259,14 +259,36 @@ Tipos:
 - `0` = PJ (Business)
 - `1` = PF (Personal)
 
-### 6. Criar Account
+### 6. Catálogo de bancos
 
-**POST** `/accounts`
+Os bancos são globais (não dependem de tenant) e são carregados via seed/migrations em `ledger.banks`.
+
+**GET** `/api/v1/banks`
 
 Requires: tenant_id no token
 
 ```bash
-curl -X POST "http://localhost:5000/accounts" \
+curl -X GET "http://localhost:5000/api/v1/banks" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Tenant-Id: $TENANT_ID"
+```
+
+Response (exemplo):
+```json
+[
+  { "id": "11111111-1111-1111-1111-111111111111", "code": "001", "name": "Banco do Brasil" },
+  { "id": "66666666-6666-6666-6666-666666666666", "code": "260", "name": "Nu Pagamentos (Nubank)" }
+]
+```
+
+### 7. Criar Account
+
+**POST** `/api/v1/accounts`
+
+Requires: tenant_id no token
+
+```bash
+curl -X POST "http://localhost:5000/api/v1/accounts" \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "Content-Type: application/json" \
@@ -274,28 +296,66 @@ curl -X POST "http://localhost:5000/accounts" \
     "ledgerId": "guid-do-ledger",
     "name": "Conta Corrente",
     "accountNumber": "12345-6",
-    "bank": "Nubank",
+    "bankId": "66666666-6666-6666-6666-666666666666",
     "agency": "0001",
     "initialBalance": 1500.00
   }'
 ```
 
-Opcionais: `bank` (banco), `agency` (agência), `initialBalance` (saldo inicial). Se `initialBalance` for informado, uma transação "Saldo inicial" é criada automaticamente.
+Opcionais: `bankId` (referência ao catálogo de bancos), `agency` (agência), `initialBalance` (saldo inicial). Se `initialBalance` for informado, uma transação "Saldo inicial" é criada automaticamente.
 
-### 7. Categorias
+**POST** `/api/v1/accounts/credit-card`
 
-As categorias são **por tenant**. No primeiro `GET /categories`, o sistema faz um **seed lazy** das categorias default (boas práticas de educação financeira). Você pode criar categorias custom e editar/arquivar apenas as que não são de sistema.
+Cria conta de cartão de crédito.
 
-**GET** `/categories`
+```bash
+curl -X POST "http://localhost:5000/api/v1/accounts/credit-card" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledgerId": "guid-do-ledger",
+    "name": "Cartao Principal",
+    "accountNumber": "**** 1234",
+    "closingDay": 15,
+    "dueDay": 22,
+    "paymentAccountId": "guid-da-conta-corrente",
+    "creditLimit": 10000,
+    "bankId": "66666666-6666-6666-6666-666666666666",
+    "agency": "0001"
+  }'
+```
+
+**PATCH** `/api/v1/accounts/{id}`
+
+Atualiza conta; para remover vínculo com banco use `clearBank: true`.
+
+```bash
+curl -X PATCH "http://localhost:5000/api/v1/accounts/guid-da-conta" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Tenant-Id: $TENANT_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "bankId": null,
+    "clearBank": true,
+    "agency": "0002"
+  }'
+```
+
+### 8. Categorias
+
+As categorias são **por tenant**. No primeiro `GET /api/v1/categories`, o sistema faz um **seed lazy** das categorias default (boas práticas de educação financeira). Você pode criar categorias custom e editar/arquivar apenas as que não são de sistema.
+
+**GET** `/api/v1/categories`
 
 Garante seed lazy e retorna categorias do tenant. Por padrão exclui arquivadas. Use `?includeArchived=true` para incluí-las.
 
 ```bash
-curl -X GET "http://localhost:5000/categories" \
+curl -X GET "http://localhost:5000/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN"
 
 # Incluir categorias arquivadas
-curl -X GET "http://localhost:5000/categories?includeArchived=true" \
+curl -X GET "http://localhost:5000/api/v1/categories?includeArchived=true" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -313,10 +373,10 @@ Response (exemplo):
 ]
 ```
 
-**POST** `/categories` – criar categoria custom
+**POST** `/api/v1/categories` – criar categoria custom
 
 ```bash
-curl -X POST "http://localhost:5000/categories" \
+curl -X POST "http://localhost:5000/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -325,10 +385,10 @@ curl -X POST "http://localhost:5000/categories" \
   }'
 ```
 
-**PATCH** `/categories/{id}` – editar ou arquivar categoria (apenas se `isSystem: false`)
+**PATCH** `/api/v1/categories/{id}` – editar ou arquivar categoria (apenas se `isSystem: false`)
 
 ```bash
-curl -X PATCH "http://localhost:5000/categories/guid-da-categoria" \
+curl -X PATCH "http://localhost:5000/api/v1/categories/guid-da-categoria" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -338,14 +398,14 @@ curl -X PATCH "http://localhost:5000/categories/guid-da-categoria" \
   }'
 ```
 
-### 8. Criar Transaction
+### 9. Criar Transaction
 
-**POST** `/transactions`
+**POST** `/api/v1/transactions`
 
 Requires: tenant_id no token. Opcionalmente, informe `categoryId` para classificar a transação.
 
 ```bash
-curl -X POST "http://localhost:5000/transactions" \
+curl -X POST "http://localhost:5000/api/v1/transactions" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -357,14 +417,14 @@ curl -X POST "http://localhost:5000/transactions" \
   }'
 ```
 
-### 9. Reclassificar Transaction
+### 10. Reclassificar Transaction
 
-**PUT** `/transactions/{id}/category`
+**PUT** `/api/v1/transactions/{id}/category`
 
 Permite alterar a categoria de uma transação **normal**. Transações de transferência são categorizadas automaticamente e **não podem** ser reclassificadas.
 
 ```bash
-curl -X PUT "http://localhost:5000/transactions/guid-da-transacao/category" \
+curl -X PUT "http://localhost:5000/api/v1/transactions/guid-da-transacao/category" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -374,16 +434,16 @@ curl -X PUT "http://localhost:5000/transactions/guid-da-transacao/category" \
 
 Para remover a categoria: `"categoryId": null`.
 
-### 10. Criar Transfer PJ -> PF
+### 11. Criar Transfer PJ -> PF
 
-**POST** `/transfers/pj-to-pf`
+**POST** `/api/v1/transfers/pj-to-pf`
 
 Cria 2 transações ligadas (saída PJ, entrada PF) com TransferGroupId. As transações são **categorizadas automaticamente** com `Transfers/<TransferKind>` e **não podem** ser reclassificadas posteriormente.
 
 Requires: tenant_id no token
 
 ```bash
-curl -X POST "http://localhost:5000/transfers/pj-to-pf" \
+curl -X POST "http://localhost:5000/api/v1/transfers/pj-to-pf" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -410,25 +470,25 @@ Response:
 }
 ```
 
-### 11. Dashboard Admin (PlatformAdmin)
+### 12. Dashboard Admin (PlatformAdmin)
 
-**GET** `/dashboard/admin`
+**GET** `/api/v1/dashboard/admin`
 
 Requer role `platform-admin`. Não requer tenant. Demonstra RBAC.
 
 ```bash
-curl -X GET "http://localhost:5000/dashboard/admin" \
+curl -X GET "http://localhost:5000/api/v1/dashboard/admin" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-### 12. Dashboard Summary (tenant)
+### 13. Dashboard Summary (tenant)
 
-**GET** `/dashboard/summary`
+**GET** `/api/v1/dashboard/summary`
 
 Requires: header `X-Tenant-Id`
 
 ```bash
-curl -X GET "http://localhost:5000/dashboard/summary" \
+curl -X GET "http://localhost:5000/api/v1/dashboard/summary" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -445,7 +505,7 @@ Response (placeholder):
 - **Header X-Tenant-Id**: O cliente (Angular) envia o tenant no header. Resolvido via `TenantContextMiddleware` (valida membership; platform-admin pode acessar qualquer tenant).
 - **TenantId obrigatório**: Todas as entidades (exceto `Tenant`) têm `TenantId` obrigatório.
 - **Isolamento**: `HasQueryFilter` em entidades `ITenantEntity`; `SaveChangesAsync` seta `TenantId` em inserts.
-- **Endpoints sem tenant**: `POST /tenants`, `POST /me/bootstrap`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile` e `GET /debug/token` usam `AllowWithoutTenant`.
+- **Endpoints sem tenant**: `POST /api/v1/tenants`, `POST /api/v1/me/bootstrap`, `GET /api/v1/dashboard/admin`, `POST /api/v1/lgpd/users/{userId}/anonymize-profile` e `GET /api/v1/debug/token` usam `AllowWithoutTenant`.
 - **RBAC**: `tenant-admin` e `platform-admin` têm permissões completas; `tenant-user` não pode gerenciar memberships nem fechar/reabrir períodos. `lgpd:anonymize` para anonimização LGPD.
 
 ## Deploy em produção (Docker)
@@ -483,7 +543,7 @@ Para ver o erro detalhado no response (útil em debug), defina `ASPNETCORE_ENVIR
 
 **Causa:** O token JWT não contém as roles `tenant-admin` ou `tenant-user` em `realm_access.roles`. A API exige uma dessas roles para os endpoints de negócio.
 
-**Como verificar:** Decodifique o JWT (jwt.io) ou use `GET /debug/token` e veja se `realm_access.roles` inclui `tenant-admin` ou `tenant-user`. Se aparecer apenas `default-roles-finance`, `offline_access`, `uma_authorization` ou roles do `resource_access.account`, a role está faltando.
+**Como verificar:** Decodifique o JWT (jwt.io) ou use `GET /api/v1/debug/token` e veja se `realm_access.roles` inclui `tenant-admin` ou `tenant-user`. Se aparecer apenas `default-roles-finance`, `offline_access`, `uma_authorization` ou roles do `resource_access.account`, a role está faltando.
 
 **Solução:** Atribua a role no Keycloak:
 1. Acesse o Admin Console: http://localhost:18080
@@ -501,7 +561,7 @@ Para ver o erro detalhado no response (útil em debug), defina `ASPNETCORE_ENVIR
 
 ### 403 "Tenant required"
 
-Envie o header `X-Tenant-Id` com o GUID do tenant em todas as requisições (exceto `/me/bootstrap`, `/tenants` e `/health`).
+Envie o header `X-Tenant-Id` com o GUID do tenant em todas as requisições (exceto `/api/v1/me/bootstrap`, `/api/v1/tenants` e `/health`).
 
 ## Migrations
 

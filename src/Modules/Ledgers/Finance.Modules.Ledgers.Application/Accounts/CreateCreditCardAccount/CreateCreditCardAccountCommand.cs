@@ -11,5 +11,5 @@ public sealed record CreateCreditCardAccountCommand(
     int DueDay,
     Guid PaymentAccountId,
     decimal? CreditLimit = null,
-    string? Bank = null,
+    Guid? BankId = null,
     string? Agency = null) : ICommand<Guid>;

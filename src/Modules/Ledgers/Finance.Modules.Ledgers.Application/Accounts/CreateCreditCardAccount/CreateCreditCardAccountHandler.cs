@@ -3,6 +3,7 @@ using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
+using Finance.Modules.Ledgers.Application.Banks;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledgers.Domain;
@@ -14,6 +15,7 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ILedgerRepository _ledgerRepository;
+    private readonly IBankRepository _bankRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -21,12 +23,14 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
     public CreateCreditCardAccountHandler(
         IAccountRepository accountRepository,
         ILedgerRepository ledgerRepository,
+        IBankRepository bankRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
         IServiceScopeFactory scopeFactory)
     {
         _accountRepository = accountRepository;
         _ledgerRepository = ledgerRepository;
+        _bankRepository = bankRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _scopeFactory = scopeFactory;
@@ -58,7 +62,15 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             return Result.Failure<Guid>(Error.Failure("Account.InvalidDay", "Closing day and due day must be between 1 and 31"));
         }
 
-        string? bank = string.IsNullOrWhiteSpace(request.Bank) ? null : request.Bank.Trim();
+        if (request.BankId.HasValue)
+        {
+            bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken);
+            if (!bankExists)
+            {
+                return Result.Failure<Guid>(Error.NotFound("Bank.NotFound", "Bank not found"));
+            }
+        }
+
         string? agency = string.IsNullOrWhiteSpace(request.Agency) ? null : request.Agency.Trim();
         Account account = Account.CreateCreditCard(
             tenantId,
@@ -69,7 +81,7 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             request.DueDay,
             request.PaymentAccountId,
             request.CreditLimit,
-            bank,
+            request.BankId,
             agency);
 
         await _accountRepository.AddAsync(account, cancellationToken);

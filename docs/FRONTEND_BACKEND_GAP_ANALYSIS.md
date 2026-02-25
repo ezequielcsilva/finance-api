@@ -1,19 +1,22 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.25  
-**Data:** 2026-02-24  
+**Versão:** 1.26  
+**Data:** 2026-02-25  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
 ---
 
 ## 1. Resumo executivo
 
-O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base e 6 extras (Clientes, Produtos, Vendas, Parcelas, Orçamentos, Importação). A API (finance-api) cobre bem o fluxo core (auth, ledgers, contas, transações, categorias, bills, metas, transfer plans, receivables). **Na v1.1–v1.10 foram implementados:** CRUD completo de Clientes (`GET`/`PATCH`/`DELETE`), PATCH/DELETE de Ledgers, Accounts, Bills, Transfer Plans e Goals, `DELETE` de Transactions, endpoints de CategoryBudget (orçamentos) e InstallmentPlan (parcelas), **Importação** completa (upload, parser OFX/CSV, mapeamento colunas, categorização padrão), **Módulo Products** (CRUD: SKU, preço, estoque, categoria) e **Módulo Sales** (`POST`/`GET /sales`, baixa estoque, vínculo receivable a prazo). **Fase 4 (v1.10):** Idempotência, versionamento de API (`/api/v1`), auditoria via Domain Events + Outbox, provider HTTP real para Advice, **métricas de negócio** (`GET /api/v1/metrics/usage`) e **rate limiting** por tenant/plano (Free: 60, Pro: 200, Business: 500 req/min). **Próximo passo:** Fase 7 — Lançamento e crescimento do produto.
+O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base e 6 extras (Clientes, Produtos, Vendas, Parcelas, Orçamentos, Importação). A API (finance-api) cobre bem o fluxo core (auth, ledgers, contas, transações, categorias, bills, metas, transfer plans, receivables). **Na v1.1–v1.10 foram implementados:** CRUD completo de Clientes (`GET`/`PATCH`/`DELETE`), PATCH/DELETE de Ledgers, Accounts, Bills, Transfer Plans e Goals, `DELETE` de Transactions, endpoints de CategoryBudget (orçamentos) e InstallmentPlan (parcelas), **Importação** completa (upload, parser OFX/CSV, mapeamento colunas, categorização padrão), **Módulo Products** (CRUD: SKU, preço, estoque, categoria) e **Módulo Sales** (`POST`/`GET /sales`, baixa estoque, vínculo receivable a prazo). **Fase 4 (v1.10):** Idempotência, versionamento de API (`/api/v1`), auditoria via Domain Events + Outbox, provider HTTP real para Advice, **métricas de negócio** (`GET /api/v1/metrics/usage`) e **rate limiting** por tenant/plano (Free: 150, Pro: 300, Business: 600 req/min). **Próximo passo:** Fase 7 — Lançamento e crescimento do produto.
 
 ---
 
 ## 2. Matriz de cobertura funcional
+
+> Nota: na matriz abaixo os paths são apresentados sem prefixo por legibilidade.
+> Em ambiente real, as rotas são servidas sob `/api/v1`.
 
 | Módulo / Tela | Funcionalidade | Endpoint API | Status |
 |---------------|----------------|--------------|--------|
@@ -23,6 +26,7 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 | **Cadastro** | Fluxo bootstrap | `POST /me/bootstrap` | OK |
 | **Dashboard** | Resumo tenant | `GET /dashboard/summary` | OK (BurnRate/TotalCardEstimate=0) |
 | **Contas** | Listar contas | `GET /accounts` | OK |
+| | Listar catálogo de bancos | `GET /banks` | OK |
 | | Criar conta corrente | `POST /accounts` | OK |
 | | Criar cartão | `POST /accounts/credit-card` | OK |
 | | Editar conta | `PATCH /accounts/{id}` | OK |
@@ -212,7 +216,7 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
 - [x] Provider HTTP real para Advice (`HttpAiAdviceProvider` quando `AiProviderBaseUrl`/`AiProviderApiKey` configurados)
 - [x] Versionamento de API (prefixo `/api/v1` em todas as rotas)
 - [x] Métricas de negócio (`GET /api/v1/metrics/usage` — transações/mês por plano, percentual usado)
-- [x] Rate limiting por tenant/plano (Free: 60, Pro: 200, Business: 500 req/min; `/health` e `/swagger` excluídos)
+- [x] Rate limiting por tenant/plano (Free: 150, Pro: 300, Business: 600 req/min; `/health` e `/swagger` excluídos)
 
 ### Fase 5 — Funcionalidades ausentes e importantes (Operação e Escala)
 
@@ -299,6 +303,14 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
   - **Auditoria de 401/403:** `SecurityAuditMiddleware` persiste em `event_log` (event_types `auth.401`, `auth.403`) com Path, Method, IpAddress, UserId, TenantId; logging estruturado para SIEM.
   - **Rotação de credenciais:** `POST /api/v1/webhooks/{id}/rotate-secret` — gera novo segredo HMAC e invalida o anterior; requer feature Webhooks; retorna `{ NewSecret }` no corpo.
 
+### v1.26 (2026-02-25)
+- **Catálogo global de bancos (Ledgers):**
+  - Novo endpoint `GET /api/v1/banks` para listar bancos ativos (`id`, `code`, `name`).
+  - `Account` e `CreditCardAccount` agora usam `bankId` (referência ao catálogo) em vez de texto livre `bank`.
+  - `PATCH /api/v1/accounts/{id}` suporta `bankId` e `clearBank` para desvincular banco.
+  - Seeds ampliados com a maioria dos bancos brasileiros (códigos COMPE mais comuns), via migrations.
+- **Documentação viva atualizada:** README, PROJECT_CONTEXT e FIGMA_PROTOTYPE_BASE alinhados com os novos contratos (`bankId`) e endpoint `/banks`.
+
 ### v1.25 (2026-02-24)
 - **Registro e roles:**
   - Usuário que se cadastra via `POST /auth/register` recebe automaticamente a role `tenant-admin` no Keycloak (é dono/admin do seu tenant).
@@ -365,7 +377,7 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
 ### v1.10 (2026-02-23)
 - **Fase 4 — Hardening (conclusão):**
   - **Métricas de negócio:** `GET /api/v1/metrics/usage` retorna `plan`, `year`, `month`, `transactionsThisMonth`, `transactionsLimit`, `percentUsed`; limites por plano (Free: 50, Pro: 500, Business: 10.000 transações/mês).
-  - **Rate limiting:** `PartitionedRateLimiter` por tenant (header `X-Tenant-Id`); limites por plano: Free 60, Pro 200, Business 500 req/min; janela fixa de 1 minuto; rotas `/health` e `/swagger` excluídas; resposta 429 ao exceder.
+  - **Rate limiting:** `PartitionedRateLimiter` por tenant (header `X-Tenant-Id`); limites por plano: Free 150, Pro 300, Business 600 req/min; janela fixa de 1 minuto; rotas `/health` e `/swagger` excluídas; resposta 429 ao exceder.
 
 ### v1.9 (2026-02-23)
 - **Fase 4 — Hardening (parcial):**

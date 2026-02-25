@@ -2,6 +2,9 @@
 
 Documento para guiar o protótipo do front-end no Figma. Contém visão do produto, sitemap, fluxos, telas, contratos de API, feature flags e mocks de dados.
 
+> Convenção de rotas neste documento: os paths são mostrados sem prefixo por legibilidade.
+> Em execução real da API, considerar prefixo `/api/v1` em todos os endpoints.
+
 **Referência:** [FRONTEND_BACKEND_GAP_ANALYSIS.md](./FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico e changelog v1.1–v1.22 com cobertura completa da API.
 
 ---
@@ -160,14 +163,22 @@ flowchart TB
 
 **Listar contas**
 - `GET /accounts` — query: `?ledgerId=guid` (opcional)
-- Response: `[{ id, ledgerId, name, accountNumber, accountType, balance, closingDay, dueDay, creditLimit }]`
+- Response: `[{ id, ledgerId, name, accountNumber, bankId, bank, agency, accountType, balance, closingDay, dueDay, creditLimit }]`
 - `accountType`: 0=Checking, 1=CreditCard
 
+**Listar bancos (catálogo global)**
+- `GET /banks`
+- Response: `[{ id, code, name }]`
+
 **Criar conta corrente**
-- `POST /accounts` — body: `{ ledgerId, name, accountNumber }`
+- `POST /accounts` — body: `{ ledgerId, name, accountNumber, bankId?, agency?, initialBalance? }`
 
 **Criar cartão de crédito**
-- `POST /accounts/credit-card` — body: `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit? }`
+- `POST /accounts/credit-card` — body: `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit?, bankId?, agency? }`
+
+**Atualizar conta**
+- `PATCH /accounts/{id}` — body parcial: `{ name?, accountNumber?, bankId?, clearBank?, agency?, closingDay?, dueDay?, paymentAccountId?, creditLimit? }`
+- Para remover banco da conta: `clearBank: true`.
 
 ---
 
@@ -431,8 +442,8 @@ Para cada tela principal, prototipar:
 ### Accounts
 ```json
 [
-  { "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "ledgerId": "11111111-1111-1111-1111-111111111111", "name": "Conta Corrente", "accountNumber": "12345-6", "accountType": 0, "balance": 35000.00, "closingDay": null, "dueDay": null, "creditLimit": null },
-  { "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "ledgerId": "22222222-2222-2222-2222-222222222222", "name": "Cartão Nubank", "accountNumber": "**** 1234", "accountType": 1, "balance": -2500.00, "closingDay": 15, "dueDay": 22, "creditLimit": 10000.00 }
+  { "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "ledgerId": "11111111-1111-1111-1111-111111111111", "name": "Conta Corrente", "accountNumber": "12345-6", "bankId": "11111111-1111-1111-1111-111111111111", "bank": "Banco do Brasil", "agency": "1234", "accountType": 0, "balance": 35000.00, "closingDay": null, "dueDay": null, "creditLimit": null },
+  { "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "ledgerId": "22222222-2222-2222-2222-222222222222", "name": "Cartão Nubank", "accountNumber": "**** 1234", "bankId": "66666666-6666-6666-6666-666666666666", "bank": "Nu Pagamentos (Nubank)", "agency": null, "accountType": 1, "balance": -2500.00, "closingDay": 15, "dueDay": 22, "creditLimit": 10000.00 }
 ]
 ```
 
@@ -491,9 +502,12 @@ Para cada tela principal, prototipar:
 | POST | /memberships | Criar membership (tenant-admin) |
 | GET | /ledgers | Listar ledgers |
 | POST | /ledgers | Criar ledger |
+| GET | /banks | Listar bancos (catálogo global) |
 | GET | /accounts | Listar contas |
 | POST | /accounts | Criar conta |
 | POST | /accounts/credit-card | Criar cartão |
+| PATCH | /accounts/{id} | Atualizar conta |
+| DELETE | /accounts/{id} | Excluir conta |
 | GET | /accounts/{id}/transactions | Transações da conta |
 | POST | /transactions | Criar transação |
 | PUT | /transactions/{id}/category | Reclassificar categoria |

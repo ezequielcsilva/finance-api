@@ -21,7 +21,8 @@ internal sealed class UpdateAccount : IEndpoint
                     id,
                     request.Name,
                     request.AccountNumber,
-                    request.Bank,
+                    request.BankId,
+                    request.ClearBank,
                     request.Agency,
                     request.ClosingDay,
                     request.DueDay,
@@ -48,7 +49,8 @@ internal sealed class UpdateAccount : IEndpoint
     {
         public string? Name { get; init; }
         public string? AccountNumber { get; init; }
-        public string? Bank { get; init; }
+        public Guid? BankId { get; init; }
+        public bool ClearBank { get; init; }
         public string? Agency { get; init; }
         public int? ClosingDay { get; init; }
         public int? DueDay { get; init; }

@@ -2,6 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
+using Finance.Modules.Ledgers.Application.Banks;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Domain;
 
@@ -10,17 +11,20 @@ namespace Finance.Modules.Ledgers.Application.Accounts.UpdateAccount;
 public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
 {
     private readonly IAccountRepository _repository;
+    private readonly IBankRepository _bankRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _currentUser;
 
     public UpdateAccountHandler(
         IAccountRepository repository,
+        IBankRepository bankRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
         ICurrentUser currentUser)
     {
         _repository = repository;
+        _bankRepository = bankRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _currentUser = currentUser;
@@ -38,10 +42,21 @@ public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
 
         try
         {
+            bool updateBank = request.BankId.HasValue || request.ClearBank;
+            if (request.BankId.HasValue)
+            {
+                bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken);
+                if (!bankExists)
+                {
+                    return Result.Failure(Error.NotFound("Bank.NotFound", "Bank not found"));
+                }
+            }
+
             account.Update(
                 request.Name,
                 request.AccountNumber,
-                request.Bank,
+                request.BankId,
+                updateBank,
                 request.Agency,
                 request.ClosingDay,
                 request.DueDay,

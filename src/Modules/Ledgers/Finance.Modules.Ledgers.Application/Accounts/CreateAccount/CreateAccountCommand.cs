@@ -6,6 +6,6 @@ public sealed record CreateAccountCommand(
     Guid LedgerId,
     string Name,
     string AccountNumber,
-    string? Bank = null,
+    Guid? BankId = null,
     string? Agency = null,
     decimal? InitialBalance = null) : ICommand<Guid>;

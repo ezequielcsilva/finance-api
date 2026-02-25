@@ -5,6 +5,10 @@
 **Data:** 2026-02-23  
 **Objetivo:** Garantir que o frontend opere com o modelo financeiro único (planejar → executar → reconciliar) sem divergências.
 
+> Status 2026-02-25: os fluxos centrais deste plano já estão implementados no backend.
+> Use este documento como guia de integração e regressão; para contratos atuais de API, priorize `README.md` e `PROJECT_CONTEXT.md`.
+> Convenção: os endpoints abaixo estão sem prefixo por legibilidade; em runtime usar `/api/v1`.
+
 ---
 
 ## 1. Mapa de fluxo único
@@ -114,6 +118,21 @@ flowchart LR
 | Pagar bill | `POST /bills/{id}/pay` | (novo) `{ amount, accountId, occurredAtUtc? }` | 201, `{ transactionId }` | 400, 404 |
 
 **Estados de UI:** loading, list, pay modal, success, error
+
+---
+
+### 2.7 Catálogo de Bancos e Contas
+
+| Ação | Endpoint | Payload request | Payload response | Erros |
+|------|----------|-----------------|------------------|-------|
+| Listar bancos | `GET /banks` | — | `[{ id, code, name }]` | 401 |
+| Criar conta | `POST /accounts` | `{ ledgerId, name, accountNumber, bankId?, agency?, initialBalance? }` | `200`, `{ id }` | 400, 404 (`Bank.NotFound`) |
+| Criar cartão | `POST /accounts/credit-card` | `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit?, bankId?, agency? }` | `200`, `{ id }` | 400, 404 |
+| Atualizar conta | `PATCH /accounts/{id}` | Partial + `clearBank?` | 204 | 400, 404 |
+
+Notas:
+- `bank` (texto livre) foi substituído por `bankId` (catálogo global).
+- Para remover o banco de uma conta existente, enviar `clearBank: true`.
 
 ---
 

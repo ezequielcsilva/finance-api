@@ -1,3 +1,5 @@
+using Finance.Modules.Ledgers.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
+[DbContext(typeof(LedgerDbContext))]
+[Migration("20260224200500_AddAccountAgency")]
 public partial class AddAccountAgency : Migration
 {
     /// <inheritdoc />

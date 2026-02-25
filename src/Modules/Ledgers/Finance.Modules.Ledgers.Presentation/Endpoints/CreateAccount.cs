@@ -22,7 +22,7 @@ internal sealed class CreateAccount : IEndpoint
                     request.LedgerId,
                     request.Name,
                     request.AccountNumber,
-                    request.Bank,
+                    request.BankId,
                     request.Agency,
                     request.InitialBalance),
                 cancellationToken);
@@ -33,7 +33,7 @@ internal sealed class CreateAccount : IEndpoint
         })
         .WithName("CreateAccount")
         .WithSummary("Create an account")
-        .WithDescription("Creates an account linked to an existing ledger. Optional: bank (banco), agency (agência), initialBalance (saldo inicial).")
+        .WithDescription("Creates an account linked to an existing ledger. Optional: bankId (catálogo global de bancos), agency, initialBalance.")
         .Produces<object>(StatusCodes.Status200OK, contentType: "application/json")
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
@@ -49,7 +49,7 @@ internal sealed class CreateAccount : IEndpoint
 
         public string AccountNumber { get; init; } = string.Empty;
 
-        public string? Bank { get; init; }
+        public Guid? BankId { get; init; }
 
         public string? Agency { get; init; }
 

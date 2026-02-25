@@ -43,6 +43,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Account> Accounts { get; set; }
 
+    internal DbSet<Bank> Banks { get; set; }
+
     internal DbSet<Transaction> Transactions { get; set; }
 
     internal DbSet<Category> Categories { get; set; }
@@ -83,6 +85,7 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
         modelBuilder.ApplyConfiguration(new LedgerConfiguration());
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
+        modelBuilder.ApplyConfiguration(new BankConfiguration());
         modelBuilder.ApplyConfiguration(new CategoryConfiguration());
         modelBuilder.ApplyConfiguration(new CostCenterConfiguration());
         modelBuilder.ApplyConfiguration(new TransactionConfiguration());

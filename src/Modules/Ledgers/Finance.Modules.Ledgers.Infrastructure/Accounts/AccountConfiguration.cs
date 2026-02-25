@@ -33,9 +33,8 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .IsRequired()
             .HasMaxLength(50);
 
-        builder.Property(a => a.Bank)
-            .HasColumnName("bank")
-            .HasMaxLength(100);
+        builder.Property(a => a.BankId)
+            .HasColumnName("bank_id");
 
         builder.Property(a => a.Agency)
             .HasColumnName("agency")
@@ -62,5 +61,11 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.CreatedAtUtc)
             .HasColumnName("created_at_utc")
             .IsRequired();
+
+        builder
+            .HasOne<Bank>()
+            .WithMany()
+            .HasForeignKey(a => a.BankId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

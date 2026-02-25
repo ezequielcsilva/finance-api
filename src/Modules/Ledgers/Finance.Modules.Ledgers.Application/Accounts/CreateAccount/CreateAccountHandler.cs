@@ -2,6 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
+using Finance.Modules.Ledgers.Application.Banks;
 using Finance.Modules.Ledgers.Application.LedgerPeriods;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Domain;
@@ -12,6 +13,7 @@ public sealed class CreateAccountHandler : ICommandHandler<CreateAccountCommand,
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ITransactionRepository _transactionRepository;
+    private readonly IBankRepository _bankRepository;
     private readonly ILedgerPeriodRepository _ledgerPeriodRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
@@ -20,6 +22,7 @@ public sealed class CreateAccountHandler : ICommandHandler<CreateAccountCommand,
     public CreateAccountHandler(
         IAccountRepository accountRepository,
         ITransactionRepository transactionRepository,
+        IBankRepository bankRepository,
         ILedgerPeriodRepository ledgerPeriodRepository,
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
@@ -27,6 +30,7 @@ public sealed class CreateAccountHandler : ICommandHandler<CreateAccountCommand,
     {
         _accountRepository = accountRepository;
         _transactionRepository = transactionRepository;
+        _bankRepository = bankRepository;
         _ledgerPeriodRepository = ledgerPeriodRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
@@ -37,9 +41,17 @@ public sealed class CreateAccountHandler : ICommandHandler<CreateAccountCommand,
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        string? bank = string.IsNullOrWhiteSpace(request.Bank) ? null : request.Bank.Trim();
+        if (request.BankId.HasValue)
+        {
+            bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken);
+            if (!bankExists)
+            {
+                return Result.Failure<Guid>(Error.NotFound("Bank.NotFound", "Bank not found"));
+            }
+        }
+
         string? agency = string.IsNullOrWhiteSpace(request.Agency) ? null : request.Agency.Trim();
-        Account account = Account.Create(tenantId, request.LedgerId, request.Name, request.AccountNumber, bank, agency);
+        Account account = Account.Create(tenantId, request.LedgerId, request.Name, request.AccountNumber, request.BankId, agency);
 
         await _accountRepository.AddAsync(account, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
