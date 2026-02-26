@@ -31,12 +31,11 @@ Workflow `ci-cd.yml`:
 1. `dotnet test`
 2. build/push imagens API e Worker no GHCR
 3. job `deploy_to_vm` com `environment: dev` (aprovação manual)
-4. conexão Tailscale + SSH e `vm-pull-and-restart.sh`
+4. validação de secrets + SSH direto e `vm-pull-and-restart.sh`
 
 ## Secrets necessários
 
-- `TAILSCALE_AUTHKEY`
-- `VM_HOST_APPS` (ex.: `finance-apps-vm`)
+- `VM_HOST_APPS` (ex.: `finance.dev.contaclara.app` ou `192.168.1.29`)
 - `VM_USER` (ex.: `deployer`)
 - `SSH_PRIVATE_KEY`
 

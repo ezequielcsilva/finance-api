@@ -85,17 +85,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Connect Tailscale
-        uses: tailscale/github-action@v3
-        with:
-          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
-
       - name: Configure SSH
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+
+      - name: Validate deploy secrets and SSH access
+        env:
+          VM_HOST_APPS: ${{ secrets.VM_HOST_APPS }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          set -euo pipefail
+          test -n "${VM_HOST_APPS}" || (echo "Secret VM_HOST_APPS vazio" && exit 1)
+          test -n "${VM_USER}" || (echo "Secret VM_USER vazio" && exit 1)
+          case "${VM_HOST_APPS}" in
+            100.*|*.ts.net|*.tailnet*|*-vm)
+              echo "VM_HOST_APPS parece host Tailscale (${VM_HOST_APPS}). Use IP/DNS acessivel sem tailnet."
+              exit 1
+              ;;
+          esac
+          ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${VM_HOST_APPS}" "echo ssh-ok"
 
       - name: Sync repo to apps VM
         env:
