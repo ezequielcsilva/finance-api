@@ -1,13 +1,12 @@
+using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Messaging;
-using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateForInstallmentPlan;
 using Finance.Modules.Ledgers.Domain.InstallmentPlans;
-using MediatR;
+using Finance.Modules.Ledgers.IntegrationEvents;
 
 namespace Finance.Modules.Ledgers.Application.DomainEvents;
 
-internal sealed class InstallmentPlanCreatedDomainEventHandler(ISender sender, IScopedTenantContext scopedTenantContext)
+internal sealed class InstallmentPlanCreatedDomainEventHandler(IEventBus eventBus)
     : IDomainEventHandler<InstallmentPlanCreatedDomainEvent>
 {
     public Task Handle(IDomainEvent domainEvent, CancellationToken cancellationToken = default) =>
@@ -15,12 +14,10 @@ internal sealed class InstallmentPlanCreatedDomainEventHandler(ISender sender, I
 
     public async Task Handle(InstallmentPlanCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        // No Worker não há HTTP/tenant no contexto; define o tenant do plano para o escopo
-        // para que o command handler e o DbContext (query filters) usem o tenant correto.
-        scopedTenantContext.Set(domainEvent.InstallmentPlan.TenantId);
+        var integrationEvent = new InstallmentPlanCreatedIntegrationEvent(
+            domainEvent.InstallmentPlan.TenantId,
+            domainEvent.InstallmentPlan.Id);
 
-        await sender.Send(
-            new GeneratePlannedTransactionsForInstallmentPlanCommand(domainEvent.InstallmentPlan.Id),
-            cancellationToken);
+        await eventBus.PublishAsync(integrationEvent, cancellationToken);
     }
 }

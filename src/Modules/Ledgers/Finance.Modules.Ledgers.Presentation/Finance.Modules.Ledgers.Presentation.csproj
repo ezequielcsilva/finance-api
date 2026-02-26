@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Finance.Modules.Ledgers.Application\Finance.Modules.Ledgers.Application.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Ledgers.IntegrationEvents\Finance.Modules.Ledgers.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Tenants\Finance.Modules.Tenants.IntegrationEvents\Finance.Modules.Tenants.IntegrationEvents.csproj" />
   </ItemGroup>
 
