@@ -25,7 +25,7 @@
 - Se precisar publicar porta em LAN: `PUBLISH_API_PORT=true ./deploy/scripts/vm-pull-and-restart.sh`
 - **Jaeger sem traces:** Ver seção [Jaeger e tracing](#jaeger-e-tracing) abaixo.
 - **42703: column l.ledger_type does not exist:** Causado por `type` ser palavra reservada no PostgreSQL; a query em `FinancialSnapshotReader` deve referenciar `l."type"`. Ver [Erros de banco / migrations](#erros-de-banco--migrations).
-- **Compra parcelada existe no banco mas não aparece em lançamentos, dashboard nem no limite do cartão:** As parcelas só aparecem quando existem linhas em `planned_transactions`. Ao criar um plano, a entidade dispara o domain event `InstallmentPlanCreatedDomainEvent`, que vai para o outbox e é processado pelo Worker; o handler gera as planned transactions para todas as parcelas. Pode haver um breve atraso até o Worker processar. Para um plano já criado antes dessa funcionalidade, chame `POST /api/v1/installment-plans/{id}/generate-planned-transactions` com o id do plano.
+- **Compra parcelada existe no banco mas não aparece em lançamentos, dashboard nem no limite do cartão:** As parcelas só aparecem quando existem linhas em `planned_transactions`. Ao criar um plano, a entidade dispara o domain event `InstallmentPlanCreatedDomainEvent`, que vai para o outbox e é processado pelo **Worker**; o handler define o tenant no escopo e gera as planned transactions. **O Worker precisa estar em execução** (ex.: `docker ps | grep finance-worker`). Se criou o plano e as parcelas não surgiram: (1) confira se o Worker está Up e os logs (`docker logs finance-worker`); (2) para corrigir sem esperar, chame `POST /api/v1/installment-plans/{id}/generate-planned-transactions` com o id do plano.
 
 ## API não responde pela URL
 
