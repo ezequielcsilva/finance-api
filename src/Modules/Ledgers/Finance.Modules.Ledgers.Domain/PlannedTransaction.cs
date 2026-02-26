@@ -70,7 +70,12 @@ public sealed class PlannedTransaction : Entity, ITenantEntity
             sourceId,
             PlannedTransactionStatus.Planned,
             null);
-        planned.Raise(new PlannedTransactionScheduledDomainEvent(planned));
+        planned.Raise(new PlannedTransactionScheduledDomainEvent(
+            tenantId,
+            planned.Id,
+            plannedDate,
+            amount,
+            PlannedTransactionStatus.Planned));
         return planned;
     }
 

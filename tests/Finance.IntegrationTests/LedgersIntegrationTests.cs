@@ -76,7 +76,7 @@ public sealed class LedgersIntegrationTests : IClassFixture<FinanceApiFactory>
         planned.Should().NotBeNull();
         var fromPlan = planned!.Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId).ToList();
         fromPlan.Should().NotBeEmpty("planned transactions do plano devem existir após a geração");
-        fromPlan.Should().Contain(p => p.Amount == 400m); // 1200/3
+        fromPlan.Should().Contain(p => p.Amount == -400m); // 1200/3, valor negativo (saída)
     }
 
     private async Task<Guid> CreateLedgerAsync()

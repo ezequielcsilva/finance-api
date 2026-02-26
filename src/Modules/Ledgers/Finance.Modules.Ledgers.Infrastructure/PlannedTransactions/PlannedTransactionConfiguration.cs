@@ -63,7 +63,7 @@ internal sealed class DateOnlyConverter : ValueConverter<DateOnly, DateTime>
 {
     public DateOnlyConverter()
         : base(
-            d => d.ToDateTime(TimeOnly.MinValue),
+            d => DateTime.SpecifyKind(d.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc),
             d => DateOnly.FromDateTime(d))
     {
     }

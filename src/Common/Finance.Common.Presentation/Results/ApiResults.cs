@@ -36,6 +36,7 @@ public static class ApiResults
                 ErrorType.Problem => error.Description,
                 ErrorType.NotFound => error.Description,
                 ErrorType.Conflict => error.Description,
+                ErrorType.Failure => error.Description,
                 _ => "An unexpected error occurred"
             };
 

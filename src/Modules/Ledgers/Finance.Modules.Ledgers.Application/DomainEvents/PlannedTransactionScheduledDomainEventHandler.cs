@@ -14,14 +14,13 @@ internal sealed class PlannedTransactionScheduledDomainEventHandler(IEventBus ev
 
     public async Task Handle(PlannedTransactionScheduledDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        var pt = domainEvent.PlannedTransaction;
         await eventBus.PublishAsync(
             new PlannedTransactionScheduledIntegrationEvent(
-                pt.TenantId,
-                pt.Id,
-                pt.PlannedDate,
-                pt.Amount,
-                pt.Status),
+                domainEvent.TenantId,
+                domainEvent.PlannedTransactionId,
+                domainEvent.PlannedDate,
+                domainEvent.Amount,
+                domainEvent.Status),
             cancellationToken);
     }
 }
