@@ -200,18 +200,6 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = supportedCultures
 });
 
-/*
-if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "IntegrationTest")
-{
-    app.MapOpenApi().AllowAnonymous();
-
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/openapi/v1.json", "v1");
-    });
-    
-} */
-
 app.MapOpenApi().AllowAnonymous();
 
 app.UseSwaggerUI(options =>
