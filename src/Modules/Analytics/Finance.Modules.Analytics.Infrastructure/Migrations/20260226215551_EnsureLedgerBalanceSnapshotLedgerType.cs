@@ -4,11 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Finance.Modules.Analytics.Infrastructure.Migrations;
 
-/// <summary>
-/// Garante que a coluna ledger_type existe em analytics.ledger_balance_snapshots.
-/// Corrige 42703 (column l.ledger_type does not exist) em GetDashboardSummary quando
-/// a migration AddLedgerTypeToLedgerBalanceSnapshot não foi aplicada no ambiente.
-/// </summary>
+/// <inheritdoc />
 public partial class EnsureLedgerBalanceSnapshotLedgerType : Migration
 {
     /// <inheritdoc />
@@ -23,6 +19,6 @@ public partial class EnsureLedgerBalanceSnapshotLedgerType : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        // Não remove a coluna no Down para evitar quebrar consumidores que já dependem dela.
+        // Não remove a coluna para não quebrar consumidores que já a utilizam.
     }
 }

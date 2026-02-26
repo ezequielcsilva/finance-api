@@ -9,8 +9,17 @@ internal sealed class AnalyticsDesignTimeDbContextFactory : IDesignTimeDbContext
 {
     public AnalyticsDbContext CreateDbContext(string[] args)
     {
+        string basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "API", "Finance.Api"));
+        if (!Directory.Exists(basePath))
+        {
+            string cwd = Directory.GetCurrentDirectory();
+            basePath = File.Exists(Path.Combine(cwd, "appsettings.json"))
+                ? cwd
+                : Path.Combine(cwd, "src", "API", "Finance.Api");
+        }
+
         IConfiguration configuration = new ConfigurationBuilder()
-            .SetBasePath(Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "API", "Finance.Api"))
+            .SetBasePath(basePath)
             .AddJsonFile("appsettings.json", optional: false)
             .AddJsonFile("appsettings.Development.json", optional: true)
             .AddEnvironmentVariables()
