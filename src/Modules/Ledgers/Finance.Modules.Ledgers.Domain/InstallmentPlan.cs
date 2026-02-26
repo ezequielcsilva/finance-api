@@ -1,4 +1,5 @@
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Domain.InstallmentPlans;
 
 namespace Finance.Modules.Ledgers.Domain;
 
@@ -75,7 +76,7 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
         DateOnly purchaseDate,
         DateOnly firstInstallmentDate)
     {
-        return new InstallmentPlan(
+        var plan = new InstallmentPlan(
             Guid.NewGuid(),
             tenantId,
             ledgerId,
@@ -88,6 +89,8 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
             purchaseDate,
             firstInstallmentDate,
             DateTime.UtcNow);
+        plan.Raise(new InstallmentPlanCreatedDomainEvent(plan));
+        return plan;
     }
 
     public bool IsActiveForMonth(int year, int month)

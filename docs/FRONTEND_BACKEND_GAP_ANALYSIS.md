@@ -118,8 +118,9 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 | `GET /installment-plans` | Listar planos de parcelamento (com `kind`) | OK |
 | `POST /installment-plans` | Criar plano de parcelamento (`CreditCardPurchase`/`DebtFinancing`) | OK |
 | `POST /installment-plans/{id}/settlements` (quitar) | Registrar quitação de parcela | OK |
+| `POST /installment-plans/{id}/generate-planned-transactions` | Gerar planned transactions para um plano já existente (ex.: criado antes da geração automática) | OK |
 
-**Importante**: Parcelas alimentam `planned-transactions` por mês (`sourceType = InstallmentPlan`) e podem ser executadas em transações reais.
+**Importante**: Ao criar um plano (`POST /installment-plans`), a entidade dispara `InstallmentPlanCreatedDomainEvent`; o outbox/Worker gera as `planned_transactions` de todas as parcelas (`sourceType = InstallmentPlan`), que alimentam lançamentos, dashboard e limite do cartão. Parcelas podem ser executadas em transações reais.
 
 ### 3.5 Orçamentos ✅ Implementado v1.1
 

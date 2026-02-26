@@ -35,7 +35,7 @@ internal sealed class CreateInstallmentPlan : IEndpoint
         })
         .WithName("CreateInstallmentPlan")
         .WithSummary("Create installment plan")
-        .WithDescription("Creates an installment plan (`CreditCardPurchase` or `DebtFinancing`) and enables monthly planned transactions generation.")
+        .WithDescription("Creates an installment plan (`CreditCardPurchase` or `DebtFinancing`). The entity raises InstallmentPlanCreatedDomainEvent; the outbox/Worker processes it and generates planned transactions for all installments so they appear in lançamentos, dashboard and card limit (may be a short delay). For plans created before this, use POST installment-plans/{id}/generate-planned-transactions.")
         .Produces<object>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
