@@ -64,7 +64,12 @@ public sealed class LedgersIntegrationTests : IClassFixture<FinanceApiFactory>
         var generateResponse = await _client.PostAsync(
             $"/api/v1/installment-plans/{planId}/generate-planned-transactions",
             null);
-        generateResponse.EnsureSuccessStatusCode();
+        if (!generateResponse.IsSuccessStatusCode)
+        {
+            string body = await generateResponse.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(
+                $"generate-planned-transactions returned {(int)generateResponse.StatusCode}: {body}");
+        }
 
         var planned = await _client.GetFromJsonAsync<List<PlannedTransactionDto>>(
             "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);

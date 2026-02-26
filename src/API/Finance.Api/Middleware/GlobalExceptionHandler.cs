@@ -22,8 +22,8 @@ internal sealed class GlobalExceptionHandler(
             Title = "Server failure"
         };
 
-        // Em Development, inclui detalhes do erro para facilitar debug
-        if (env.IsDevelopment())
+        // Em Development ou IntegrationTest, inclui detalhes do erro para facilitar debug
+        if (env.IsDevelopment() || env.EnvironmentName == "IntegrationTest")
         {
             problemDetails.Detail = exception.Message;
             problemDetails.Extensions["exception"] = exception.GetType().Name;
