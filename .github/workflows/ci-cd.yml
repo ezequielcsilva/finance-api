@@ -11,8 +11,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_API_NAME: ${{ github.repository_owner }}/finance-api-api
-  IMAGE_WORKER_NAME: ${{ github.repository_owner }}/finance-api-worker
+  IMAGE_API_NAME: ezequielcsilva/finance-api
+  IMAGE_WORKER_NAME: ezequielcsilva/finance-worker
 
 jobs:
   test:
@@ -81,7 +81,7 @@ jobs:
   deploy_to_vm:
     runs-on: ubuntu-latest
     needs: build_and_push_images
-    environment: homelab
+    environment: dev
     steps:
       - uses: actions/checkout@v4
 

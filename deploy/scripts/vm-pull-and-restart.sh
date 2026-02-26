@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-COMPOSE_FILE="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.yml"
+COMPOSE_MAIN="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.yml"
+COMPOSE_PORTS="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.ports.yml"
 ENV_FILE="${ROOT_DIR}/deploy/env/apps.env"
 REMOVE_ORPHANS="${REMOVE_ORPHANS:-false}"
+PUBLISH_API_PORT="${PUBLISH_API_PORT:-false}"
 
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" pull
-if [[ "${REMOVE_ORPHANS}" == "true" ]]; then
-  docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d --remove-orphans
+if [[ "${PUBLISH_API_PORT}" == "true" ]]; then
+  COMPOSE_ARGS=(-f "${COMPOSE_MAIN}" -f "${COMPOSE_PORTS}")
 else
-  docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d
+  COMPOSE_ARGS=(-f "${COMPOSE_MAIN}")
 fi
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps
+
+docker network create finance_stack >/dev/null 2>&1 || true
+docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" pull
+if [[ "${REMOVE_ORPHANS}" == "true" ]]; then
+  docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d --remove-orphans
+else
+  docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d
+fi
+docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" ps

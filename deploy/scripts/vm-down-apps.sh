@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-docker compose --env-file "${ROOT_DIR}/deploy/env/apps.env" \
-  -f "${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.yml" down
+COMPOSE_MAIN="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.yml"
+COMPOSE_PORTS="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.ports.yml"
+ENV_FILE="${ROOT_DIR}/deploy/env/apps.env"
+PUBLISH_API_PORT="${PUBLISH_API_PORT:-false}"
+
+if [[ "${PUBLISH_API_PORT}" == "true" ]]; then
+  docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_MAIN}" -f "${COMPOSE_PORTS}" down
+else
+  docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_MAIN}" down
+fi

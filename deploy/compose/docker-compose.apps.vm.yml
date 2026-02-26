@@ -1,17 +1,15 @@
 services:
-  api:
-    image: ${GHCR_API_IMAGE}
+  finance-api:
+    image: ${GHCR_API_IMAGE:-ghcr.io/ezequielcsilva/finance-api:main}
     container_name: finance-api
     restart: unless-stopped
     env_file:
       - ../env/apps.env
-    ports:
-      - "${API_PORT:-8088}:8080"
     networks:
       - finance_stack
 
-  worker:
-    image: ${GHCR_WORKER_IMAGE}
+  finance-worker:
+    image: ${GHCR_WORKER_IMAGE:-ghcr.io/ezequielcsilva/finance-worker:main}
     container_name: finance-worker
     restart: unless-stopped
     env_file:
@@ -22,3 +20,4 @@ services:
 networks:
   finance_stack:
     external: true
+    name: finance_stack

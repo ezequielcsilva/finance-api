@@ -520,13 +520,13 @@ Ao publicar a API em um servidor (docker compose nas VMs), configure as variáve
 
 | Variável | Descrição | Exemplo |
 |----------|------------|---------|
-| `Keycloak__Authority` ou `Keycloak__BaseUrl` | URL base do Keycloak **acessível pelo container da API** (não use `localhost` se Keycloak estiver em outro container) | `http://keycloak:8080` ou `http://finance.identity:8080` |
+| `Keycloak__Authority` ou `Keycloak__BaseUrl` | URL base do Keycloak **acessível pelo container da API** (não use `localhost` se Keycloak estiver em outro container) | `https://keycloak.dev.contaclara.app` |
 | `Keycloak__AdminUsername` | Usuário admin do realm **master** do Keycloak | `admin` |
 | `Keycloak__AdminPassword` | Senha do usuário admin master | (ex.: mesma do `KEYCLOAK_ADMIN_PASSWORD`) |
 | `ConnectionStrings__Database` | String de conexão com Postgres | `Host=postgres;Port=5432;Database=finance;...` |
-| `Authentication__MetadataAddress` | URL do OpenID Config do realm finance | `http://keycloak:8080/realms/finance/.well-known/openid-configuration` |
-| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer do JWT (URL que o frontend usa para acessar o Keycloak) | `http://finance-infra-vm:8081/realms/finance` |
-| `KEYCLOAK_PUBLIC_HOST` | Hostname público do Keycloak (para `iss` consistente nos tokens) | `finance-infra-vm` |
+| `Authentication__MetadataAddress` | URL do OpenID Config do realm finance | `https://keycloak.dev.contaclara.app/realms/finance/.well-known/openid-configuration` |
+| `Authentication__TokenValidationParameters__ValidIssuers__0` | Issuer do JWT (URL que o frontend usa para acessar o Keycloak) | `https://keycloak.dev.contaclara.app/realms/finance` |
+| `KEYCLOAK_PUBLIC_HOST` | Hostname público do Keycloak (para `iss` consistente nos tokens) | `keycloak.dev.contaclara.app` |
 
 **Alternativa ao AdminUsername/AdminPassword:** use `Keycloak__AdminClientId` e `Keycloak__AdminClientSecret` (service account do client `finance-api`). O client precisa ter a role `manage-users` em `realm-management` e a role `tenant-admin` no realm `finance` para poder atribuir essa role a novos usuários.
 

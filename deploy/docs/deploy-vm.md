@@ -15,10 +15,14 @@ chmod +x deploy/scripts/*.sh
 docker ps | grep finance-api
 ```
 
-Portas recomendadas na `apps-vm`:
+No padrao com Caddy, a API nao publica porta na LAN.
+Entrada recomendada: `https://finance.dev.contaclara.app/api`.
 
-- API externa: `8088` (`API_PORT=8088`)
-- frontend externa: `8080` (quando subir o `finance-app`)
+Se precisar expor temporariamente:
+
+```bash
+PUBLISH_API_PORT=true ./deploy/scripts/vm-up-apps.sh
+```
 
 ## Deploy contínuo (GitHub Actions)
 
@@ -26,7 +30,7 @@ Workflow `ci-cd.yml`:
 
 1. `dotnet test`
 2. build/push imagens API e Worker no GHCR
-3. job `deploy_to_vm` com `environment: homelab` (aprovação manual)
+3. job `deploy_to_vm` com `environment: dev` (aprovação manual)
 4. conexão Tailscale + SSH e `vm-pull-and-restart.sh`
 
 ## Secrets necessários
@@ -49,4 +53,4 @@ No Portainer da infra:
 
 1. `Environments` -> `Add environment`
 2. `Docker Standalone` + `Agent`
-3. URL: `finance-apps-vm.tail572d0b.ts.net:9001` (ou IP Tailscale da apps-vm)
+3. URL: `192.168.1.29:9001` (ou hostname da apps-vm)

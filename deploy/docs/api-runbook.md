@@ -4,8 +4,8 @@
 
 ```bash
 ./deploy/scripts/vm-up-apps.sh
-./deploy/scripts/vm-logs.sh api
-./deploy/scripts/vm-logs.sh worker
+./deploy/scripts/vm-logs.sh finance-api
+./deploy/scripts/vm-logs.sh finance-worker
 ./deploy/scripts/vm-down-apps.sh
 ```
 
@@ -16,10 +16,11 @@
 
 ## Troubleshooting rápido
 
-- API não sobe: validar `ConnectionStrings__Default`
-- erro auth: validar `Authentication__Authority` e reachability para `finance-infra-vm:8081`
-- fila/Rabbit: validar `RabbitMQ__Host`, `RabbitMQ__Username`, `RabbitMQ__Password`
-- API sem porta publicada: validar `API_PORT` em `deploy/env/apps.env` e `docker ps | grep finance-api` (esperado `0.0.0.0:8088->8080/tcp`)
+- API não sobe: validar `ConnectionStrings__Database`
+- erro auth: validar `Authentication__MetadataAddress` e reachability para `https://keycloak.dev.contaclara.app`
+- fila/Rabbit: validar `ConnectionStrings__RabbitMQ`
+- API sem porta publicada: comportamento esperado no modo com Caddy (acesso via `https://finance.dev.contaclara.app/api`)
+- Se precisar publicar porta em LAN: `PUBLISH_API_PORT=true ./deploy/scripts/vm-pull-and-restart.sh`
 
 ## Portainer Agent
 

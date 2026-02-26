@@ -1,22 +1,29 @@
-# Local Debug apontando para infra-vm
+# Local Debug contra infra-vm
 
-## Opção 1: script direto
+## Modo rapido (script)
 
 ```bash
-INFRA_HOST=finance-infra-vm ./deploy/scripts/local-run-against-infra-vm.sh
+INFRA_HOST=192.168.1.32 ./deploy/scripts/local-run-against-infra-vm.sh
 ```
 
-## Opção 2: arquivo local
+## Modo arquivo local
 
-Crie `.env.local-infra` (nao commitar) com suas variáveis e exporte:
+Crie `.env.local-infra` (nao commitar), exporte e rode a API:
 
 ```bash
 ./deploy/scripts/local-export-env-from-file.sh .env.local-infra
 dotnet run --project src/API/Finance.Api/Finance.Api.csproj
 ```
 
-## Checklist Keycloak
+## Keycloak (cliente do frontend)
 
-- `Authentication__Authority` aponta para `http://finance-infra-vm:8081/realms/finance`
-- client da API configurado no realm importado
-- para testes de frontend local, manter redirect URIs/origins de `http://localhost:3000/*`
+No cliente do Keycloak usado pelo frontend, configure:
+
+- Redirect URIs: `https://finance.dev.contaclara.app/*`
+- Web Origins: `https://finance.dev.contaclara.app`
+
+## Checklist CORS do backend
+
+- Permitir origin `https://finance.dev.contaclara.app`
+- Se usar cookies/auth stateful, habilitar credenciais no CORS
+- Confirmar `Authentication__MetadataAddress` e `Keycloak__Authority` com `https://keycloak.dev.contaclara.app`
