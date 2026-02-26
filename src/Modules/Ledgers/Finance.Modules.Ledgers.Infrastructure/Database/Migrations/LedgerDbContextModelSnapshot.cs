@@ -881,9 +881,7 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnName("installment_count");
 
                     b.Property<int>("Kind")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(0)
                         .HasColumnName("kind");
 
                     b.Property<Guid>("LedgerId")
