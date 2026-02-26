@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
-using Quartz;
 using Xunit;
 
 namespace Finance.IntegrationTests;
@@ -47,7 +45,8 @@ public sealed class LedgersIntegrationTests : IClassFixture<FinanceApiFactory>
     }
 
     /// <summary>
-    /// Cobre a integração: criar plano via API → evento no outbox → ProcessOutboxJob → geração de planned transactions.
+    /// Cobre a integração: criar plano via API → geração de planned transactions (via endpoint de reparo;
+    /// em produção o outbox/Worker faz isso após o evento InstallmentPlanCreated).
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
@@ -60,15 +59,18 @@ public sealed class LedgersIntegrationTests : IClassFixture<FinanceApiFactory>
         Guid creditCardAccountId = await CreateCreditCardAccountAsync(ledgerId, paymentAccountId);
         Guid planId = await CreateInstallmentPlanAsync(creditCardAccountId);
 
-        await TriggerLedgerOutboxJobAsync();
-
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        // No TestServer o Quartz/IScheduler não está disponível; usamos o endpoint de geração
+        // para exercitar a mesma lógica que o ProcessOutboxJob dispara (InstallmentPlanCreated → handler).
+        var generateResponse = await _client.PostAsync(
+            $"/api/v1/installment-plans/{planId}/generate-planned-transactions",
+            null);
+        generateResponse.EnsureSuccessStatusCode();
 
         var planned = await _client.GetFromJsonAsync<List<PlannedTransactionDto>>(
             "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
         planned.Should().NotBeNull();
         var fromPlan = planned!.Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId).ToList();
-        fromPlan.Should().NotBeEmpty("planned transactions do plano devem existir após o outbox processar");
+        fromPlan.Should().NotBeEmpty("planned transactions do plano devem existir após a geração");
         fromPlan.Should().Contain(p => p.Amount == 400m); // 1200/3
     }
 
@@ -125,14 +127,6 @@ public sealed class LedgersIntegrationTests : IClassFixture<FinanceApiFactory>
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
         return body!.Id;
-    }
-
-    private async Task TriggerLedgerOutboxJobAsync()
-    {
-        using var scope = _factory.Server.Services.CreateScope();
-        var scheduler = scope.ServiceProvider.GetRequiredService<IScheduler>();
-        var jobKey = new JobKey("Finance.Modules.Ledgers.Infrastructure.Outbox.ProcessOutboxJob");
-        await scheduler.TriggerJob(jobKey);
     }
 
     private sealed record IdResponse(Guid Id);
