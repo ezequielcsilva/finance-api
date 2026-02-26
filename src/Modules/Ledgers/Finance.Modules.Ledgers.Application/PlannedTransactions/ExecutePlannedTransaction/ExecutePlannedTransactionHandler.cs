@@ -4,6 +4,7 @@ using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Bills;
+using Finance.Modules.Ledgers.Application.InstallmentPlans;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Application.TransferPlans;
@@ -17,6 +18,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
 {
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
     private readonly IBillRepository _billRepository;
+    private readonly IInstallmentPlanRepository _installmentPlanRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
     private readonly IAccountRepository _accountRepository;
@@ -27,6 +29,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
     public ExecutePlannedTransactionHandler(
         IPlannedTransactionRepository plannedTransactionRepository,
         IBillRepository billRepository,
+        IInstallmentPlanRepository installmentPlanRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
         IAccountRepository accountRepository,
@@ -36,6 +39,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
     {
         _plannedTransactionRepository = plannedTransactionRepository;
         _billRepository = billRepository;
+        _installmentPlanRepository = installmentPlanRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
         _accountRepository = accountRepository;
@@ -64,22 +68,21 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
             return Result.Failure<Guid>(Error.Validation("PlannedTransaction.Skipped", "Cannot execute a skipped planned transaction"));
         }
 
-        Guid? targetAccountId = await ResolveAccountAsync(planned, tenantId, cancellationToken);
-        if (targetAccountId is null)
+        ExecutionData? executionData = await ResolveExecutionDataAsync(planned, tenantId, cancellationToken);
+        if (executionData is null)
         {
             return Result.Failure<Guid>(Error.Failure("PlannedTransaction.NoAccount", "Could not resolve target account for planned transaction"));
         }
 
         DateTime occurredAt = planned.PlannedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        string description = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
 
         Result<Guid> createResult = await _sender.Send(
             new CreateTransactionCommand(
-                targetAccountId.Value,
+                executionData.AccountId,
                 planned.Amount,
-                description,
+                executionData.Description,
                 occurredAt,
-                CategoryId: null,
+                CategoryId: executionData.CategoryId,
                 CostCenterId: null,
                 Tags: null),
             cancellationToken);
@@ -94,18 +97,19 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
         return Result.Success(createResult.Value);
     }
 
-    private async Task<Guid?> ResolveAccountAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    private async Task<ExecutionData?> ResolveExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
     {
         return planned.SourceType switch
         {
-            PlannedTransactionSourceType.Bill => await ResolveBillAccountAsync(planned, tenantId, cancellationToken),
-            PlannedTransactionSourceType.TransferPlan => await ResolveTransferPlanAccountAsync(planned, tenantId, cancellationToken),
-            PlannedTransactionSourceType.Goal => await ResolveGoalAccountAsync(planned, tenantId, cancellationToken),
+            PlannedTransactionSourceType.Bill => await ResolveBillExecutionDataAsync(planned, tenantId, cancellationToken),
+            PlannedTransactionSourceType.TransferPlan => await ResolveTransferPlanExecutionDataAsync(planned, tenantId, cancellationToken),
+            PlannedTransactionSourceType.Goal => await ResolveGoalExecutionDataAsync(planned, tenantId, cancellationToken),
+            PlannedTransactionSourceType.InstallmentPlan => await ResolveInstallmentExecutionDataAsync(planned, tenantId, cancellationToken),
             _ => null
         };
     }
 
-    private async Task<Guid?> ResolveBillAccountAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    private async Task<ExecutionData?> ResolveBillExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
     {
         if (planned.SourceId is null)
         {
@@ -113,10 +117,16 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
         }
 
         Bill? bill = await _billRepository.FindByIdAsync(tenantId, planned.SourceId.Value, cancellationToken);
-        return bill?.PaymentAccountId;
+        if (bill is null)
+        {
+            return null;
+        }
+
+        string description = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
+        return new ExecutionData(bill.PaymentAccountId, null, description);
     }
 
-    private async Task<Guid?> ResolveTransferPlanAccountAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    private async Task<ExecutionData?> ResolveTransferPlanExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
     {
         if (planned.SourceId is null)
         {
@@ -130,10 +140,16 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
         }
 
         Account? account = await _accountRepository.GetFirstByLedgerAsync(tenantId, planned.LedgerId, cancellationToken);
-        return account?.Id;
+        if (account is null)
+        {
+            return null;
+        }
+
+        string description = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
+        return new ExecutionData(account.Id, null, description);
     }
 
-    private async Task<Guid?> ResolveGoalAccountAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    private async Task<ExecutionData?> ResolveGoalExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
     {
         if (planned.SourceId is null)
         {
@@ -149,10 +165,45 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
         if (goal.ReserveAccountId.HasValue)
         {
             Account? account = await _accountRepository.FindByIdAsync(tenantId, goal.ReserveAccountId.Value, cancellationToken);
-            return account?.Id;
+            if (account is null)
+            {
+                return null;
+            }
+
+            string description = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
+            return new ExecutionData(account.Id, null, description);
         }
 
         Account? firstAccount = await _accountRepository.GetFirstByLedgerAsync(tenantId, goal.LedgerId, cancellationToken);
-        return firstAccount?.Id;
+        if (firstAccount is null)
+        {
+            return null;
+        }
+
+        string fallbackDescription = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
+        return new ExecutionData(firstAccount.Id, null, fallbackDescription);
     }
+
+    private async Task<ExecutionData?> ResolveInstallmentExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    {
+        if (planned.SourceId is null)
+        {
+            return null;
+        }
+
+        InstallmentPlan? installmentPlan = await _installmentPlanRepository.FindByIdAsync(tenantId, planned.SourceId.Value, cancellationToken);
+        if (installmentPlan is null)
+        {
+            return null;
+        }
+
+        int installmentNumber = installmentPlan.GetInstallmentNumberForMonth(planned.PlannedDate.Year, planned.PlannedDate.Month);
+        string installmentPrefix = installmentPlan.Kind == InstallmentPlanKind.DebtFinancing
+            ? "Financiamento"
+            : "Parcela";
+        string description = $"{installmentPrefix} {installmentNumber}/{installmentPlan.InstallmentCount} - {installmentPlan.Description}";
+        return new ExecutionData(installmentPlan.AccountId, installmentPlan.CategoryId, description);
+    }
+
+    private sealed record ExecutionData(Guid AccountId, Guid? CategoryId, string Description);
 }

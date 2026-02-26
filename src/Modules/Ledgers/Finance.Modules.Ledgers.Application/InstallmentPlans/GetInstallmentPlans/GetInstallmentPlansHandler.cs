@@ -25,9 +25,15 @@ public sealed class GetInstallmentPlansHandler : IQueryHandler<GetInstallmentPla
         var response = plans
             .Select(p => new InstallmentPlanResponse(
                 p.Id,
+                p.LedgerId,
                 p.AccountId,
+                p.Kind,
+                p.Description,
+                p.CategoryId,
                 p.TotalAmount,
                 p.InstallmentCount,
+                p.PurchaseDate,
+                p.FirstInstallmentDate,
                 p.CreatedAtUtc))
             .ToList();
 

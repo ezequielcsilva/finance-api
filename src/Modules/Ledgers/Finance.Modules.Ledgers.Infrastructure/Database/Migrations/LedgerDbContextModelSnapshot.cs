@@ -858,13 +858,41 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime>("FirstInstallmentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("first_installment_date");
+
                     b.Property<int>("InstallmentCount")
                         .HasColumnType("integer")
                         .HasColumnName("installment_count");
+
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ledger_id");
+
+                    b.Property<DateTime>("PurchaseDate")
+                        .HasColumnType("date")
+                        .HasColumnName("purchase_date");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -881,8 +909,17 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                     b.HasIndex("AccountId")
                         .HasDatabaseName("ix_installment_plans_account_id");
 
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_installment_plans_category_id");
+
+                    b.HasIndex("LedgerId")
+                        .HasDatabaseName("ix_installment_plans_ledger_id");
+
                     b.HasIndex("TenantId", "AccountId")
                         .HasDatabaseName("ix_installment_plans_tenant_id_account_id");
+
+                    b.HasIndex("TenantId", "LedgerId", "FirstInstallmentDate")
+                        .HasDatabaseName("ix_installment_plans_tenant_id_ledger_id_first_installment_date");
 
                     b.ToTable("installment_plans", "ledger");
                 });
@@ -1325,6 +1362,19 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_installment_plans_accounts_account_id");
+
+                    b.HasOne("Finance.Modules.Ledgers.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_installment_plans_categories_category_id");
+
+                    b.HasOne("Finance.Modules.Ledgers.Domain.Ledger", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_installment_plans_ledgers_ledger_id");
                 });
 
             modelBuilder.Entity("Finance.Modules.Ledgers.Domain.InstallmentSettlement", b =>

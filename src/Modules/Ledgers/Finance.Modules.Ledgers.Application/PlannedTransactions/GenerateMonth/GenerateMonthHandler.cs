@@ -4,6 +4,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Bills;
 using Finance.Modules.Ledgers.Application.Goals;
+using Finance.Modules.Ledgers.Application.InstallmentPlans;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
@@ -13,6 +14,7 @@ namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand, GenerateMonthResponse>
 {
     private readonly IBillRepository _billRepository;
+    private readonly IInstallmentPlanRepository _installmentPlanRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
@@ -21,6 +23,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
 
     public GenerateMonthHandler(
         IBillRepository billRepository,
+        IInstallmentPlanRepository installmentPlanRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
         IPlannedTransactionRepository plannedTransactionRepository,
@@ -28,6 +31,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
         ICurrentTenant currentTenant)
     {
         _billRepository = billRepository;
+        _installmentPlanRepository = installmentPlanRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
         _plannedTransactionRepository = plannedTransactionRepository;
@@ -67,6 +71,39 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 bill.Id);
 
             await _plannedTransactionRepository.AddAsync(planned, cancellationToken);
+            generatedCount++;
+        }
+
+        IReadOnlyList<InstallmentPlan> installmentPlans = await _installmentPlanRepository.GetByTenantAsync(tenantId, cancellationToken);
+        foreach (InstallmentPlan installmentPlan in installmentPlans)
+        {
+            if (!installmentPlan.IsActiveForMonth(request.Year, request.Month))
+            {
+                continue;
+            }
+
+            DateOnly installmentDate = installmentPlan.GetInstallmentDateForMonth(request.Year, request.Month);
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
+                    tenantId,
+                    PlannedTransactionSourceType.InstallmentPlan,
+                    installmentPlan.Id,
+                    installmentPlan.LedgerId,
+                    installmentDate,
+                    cancellationToken))
+            {
+                continue;
+            }
+
+            decimal installmentAmount = installmentPlan.GetInstallmentAmountForMonth(request.Year, request.Month);
+            var plannedInstallment = PlannedTransaction.Create(
+                tenantId,
+                installmentPlan.LedgerId,
+                -installmentAmount,
+                installmentDate,
+                PlannedTransactionSourceType.InstallmentPlan,
+                installmentPlan.Id);
+
+            await _plannedTransactionRepository.AddAsync(plannedInstallment, cancellationToken);
             generatedCount++;
         }
 

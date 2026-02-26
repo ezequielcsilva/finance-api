@@ -267,6 +267,16 @@ flowchart TB
 
 ### 6.7 Planejamento
 
+**Installment plans (parcelado de cartão e financiamento)**
+- `GET /installment-plans`
+- Response: `[{ id, ledgerId, accountId, kind, description, categoryId, totalAmount, installmentCount, purchaseDate, firstInstallmentDate, createdAtUtc }]`
+
+- `POST /installment-plans` — body: `{ accountId, kind, description, categoryId?, totalAmount, installmentCount, purchaseDate, firstInstallmentDate }`
+- `kind`: `CreditCardPurchase` | `DebtFinancing`
+- Regras:
+  - `CreditCardPurchase`: exige conta de cartão (`AccountType.CreditCard`)
+  - `DebtFinancing`: exige conta corrente (`AccountType.Checking`)
+
 **Transfer plans**
 - `GET /transfer-plans`
 - Response: `[{ id, fromLedgerId, toLedgerId, ruleType, dayOfMonth, amountType, fixedAmount, transferKind, isEnabled }]`
@@ -276,9 +286,10 @@ flowchart TB
 **Planned transactions**
 - `GET /planned-transactions` — query: `?year=2026&month=2&ledgerId=guid` (ledgerId opcional)
 - Response: `[{ id, ledgerId, amount, plannedDate, sourceType, sourceId, status, linkedTransactionId }]`
+- `sourceType` inclui: `Bill`, `InstallmentPlan`, `TransferPlan`, `Goal`.
 
 - `POST /planned-transactions/generate-month` — query: `?year=2026&month=2`
-- Response: `{ generatedCount: 15 }`
+- Response: `{ generatedCount: 15 }` (gera previstos de contas fixas, parcelados, transferências e metas)
 
 ---
 

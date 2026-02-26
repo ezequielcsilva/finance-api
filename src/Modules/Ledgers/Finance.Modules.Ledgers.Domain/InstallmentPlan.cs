@@ -3,7 +3,7 @@ using Finance.Common.Domain;
 namespace Finance.Modules.Ledgers.Domain;
 
 /// <summary>
-/// Compra parcelada. Scaffold-only (sem regras completas nesta entrega).
+/// Compra parcelada com agenda para geração mensal de previsões.
 /// </summary>
 public sealed class InstallmentPlan : Entity, ITenantEntity
 {
@@ -14,16 +14,28 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
     private InstallmentPlan(
         Guid id,
         Guid tenantId,
+        Guid ledgerId,
         Guid accountId,
+        InstallmentPlanKind kind,
+        string description,
+        Guid? categoryId,
         decimal totalAmount,
         int installmentCount,
+        DateOnly purchaseDate,
+        DateOnly firstInstallmentDate,
         DateTime createdAtUtc)
     {
         Id = id;
         TenantId = tenantId;
+        LedgerId = ledgerId;
         AccountId = accountId;
+        Kind = kind;
+        Description = description;
+        CategoryId = categoryId;
         TotalAmount = totalAmount;
         InstallmentCount = installmentCount;
+        PurchaseDate = purchaseDate;
+        FirstInstallmentDate = firstInstallmentDate;
         CreatedAtUtc = createdAtUtc;
     }
 
@@ -31,22 +43,89 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
 
     public Guid TenantId { get; private set; }
 
+    public Guid LedgerId { get; private set; }
+
     public Guid AccountId { get; private set; }
+
+    public InstallmentPlanKind Kind { get; private set; }
+
+    public string Description { get; private set; } = string.Empty;
+
+    public Guid? CategoryId { get; private set; }
 
     public decimal TotalAmount { get; private set; }
 
     public int InstallmentCount { get; private set; }
 
+    public DateOnly PurchaseDate { get; private set; }
+
+    public DateOnly FirstInstallmentDate { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
 
-    public static InstallmentPlan Create(Guid tenantId, Guid accountId, decimal totalAmount, int installmentCount)
+    public static InstallmentPlan Create(
+        Guid tenantId,
+        Guid ledgerId,
+        Guid accountId,
+        InstallmentPlanKind kind,
+        string description,
+        Guid? categoryId,
+        decimal totalAmount,
+        int installmentCount,
+        DateOnly purchaseDate,
+        DateOnly firstInstallmentDate)
     {
         return new InstallmentPlan(
             Guid.NewGuid(),
             tenantId,
+            ledgerId,
             accountId,
+            kind,
+            description,
+            categoryId,
             totalAmount,
             installmentCount,
+            purchaseDate,
+            firstInstallmentDate,
             DateTime.UtcNow);
+    }
+
+    public bool IsActiveForMonth(int year, int month)
+    {
+        int installmentNumber = GetInstallmentNumberForMonth(year, month);
+        return installmentNumber >= 1 && installmentNumber <= InstallmentCount;
+    }
+
+    public decimal GetInstallmentAmountForMonth(int year, int month)
+    {
+        int installmentNumber = GetInstallmentNumberForMonth(year, month);
+        if (installmentNumber < 1 || installmentNumber > InstallmentCount)
+        {
+            throw new InvalidOperationException("The installment plan is not active for the requested month.");
+        }
+
+        decimal regularInstallment = Math.Round(TotalAmount / InstallmentCount, 2, MidpointRounding.AwayFromZero);
+        if (installmentNumber < InstallmentCount)
+        {
+            return regularInstallment;
+        }
+
+        return TotalAmount - regularInstallment * (InstallmentCount - 1);
+    }
+
+    public DateOnly GetInstallmentDateForMonth(int year, int month)
+    {
+        if (!IsActiveForMonth(year, month))
+        {
+            throw new InvalidOperationException("The installment plan is not active for the requested month.");
+        }
+
+        int day = Math.Min(FirstInstallmentDate.Day, DateTime.DaysInMonth(year, month));
+        return new DateOnly(year, month, day);
+    }
+
+    public int GetInstallmentNumberForMonth(int year, int month)
+    {
+        return (year - FirstInstallmentDate.Year) * 12 + (month - FirstInstallmentDate.Month) + 1;
     }
 }

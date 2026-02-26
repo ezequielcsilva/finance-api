@@ -2,6 +2,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Bills;
 using Finance.Modules.Ledgers.Application.Goals;
+using Finance.Modules.Ledgers.Application.InstallmentPlans;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 using Finance.Modules.Ledgers.Application.TransferPlans;
@@ -40,6 +41,10 @@ public sealed class GenerateMonthHandlerTests
         transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<TransferPlan>());
 
+        var installmentPlanRepository = Substitute.For<IInstallmentPlanRepository>();
+        installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<InstallmentPlan>());
+
         var goalRepository = Substitute.For<IGoalRepository>();
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
@@ -61,6 +66,7 @@ public sealed class GenerateMonthHandlerTests
 
         var handler = new GenerateMonthHandler(
             billRepository,
+            installmentPlanRepository,
             transferPlanRepository,
             goalRepository,
             plannedTransactionRepository,
@@ -100,6 +106,10 @@ public sealed class GenerateMonthHandlerTests
         transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<TransferPlan> { plan });
 
+        var installmentPlanRepository = Substitute.For<IInstallmentPlanRepository>();
+        installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<InstallmentPlan>());
+
         var goalRepository = Substitute.For<IGoalRepository>();
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
@@ -121,6 +131,7 @@ public sealed class GenerateMonthHandlerTests
 
         var handler = new GenerateMonthHandler(
             billRepository,
+            installmentPlanRepository,
             transferPlanRepository,
             goalRepository,
             plannedTransactionRepository,
@@ -132,5 +143,75 @@ public sealed class GenerateMonthHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.GeneratedCount.Should().Be(2);
         await plannedTransactionRepository.Received(2).AddAsync(Arg.Any<PlannedTransaction>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WithInstallmentPlan_GeneratesPlannedTransactionForMonth()
+    {
+        var tenantId = Guid.NewGuid();
+        var ledgerId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+
+        var installmentPlan = InstallmentPlan.Create(
+            tenantId,
+            ledgerId,
+            accountId,
+            InstallmentPlanKind.CreditCardPurchase,
+            "Notebook",
+            null,
+            1000m,
+            3,
+            new DateOnly(2026, 2, 1),
+            new DateOnly(2026, 3, 10));
+
+        var billRepository = Substitute.For<IBillRepository>();
+        billRepository.GetByTenantAndLedgerAsync(tenantId, null, Arg.Any<CancellationToken>())
+            .Returns(new List<Bill>());
+
+        var installmentPlanRepository = Substitute.For<IInstallmentPlanRepository>();
+        installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<InstallmentPlan> { installmentPlan });
+
+        var transferPlanRepository = Substitute.For<ITransferPlanRepository>();
+        transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<TransferPlan>());
+
+        var goalRepository = Substitute.For<IGoalRepository>();
+        goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
+            .Returns(new List<Goal>());
+
+        var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
+        plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
+                tenantId,
+                PlannedTransactionSourceType.InstallmentPlan,
+                installmentPlan.Id,
+                ledgerId,
+                new DateOnly(2026, 3, 10),
+                Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var currentTenant = Substitute.For<ICurrentTenant>();
+        currentTenant.GetRequiredTenantId().Returns(tenantId);
+
+        var handler = new GenerateMonthHandler(
+            billRepository,
+            installmentPlanRepository,
+            transferPlanRepository,
+            goalRepository,
+            plannedTransactionRepository,
+            unitOfWork,
+            currentTenant);
+
+        var result = await handler.Handle(new GenerateMonthCommand(2026, 3), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.GeneratedCount.Should().Be(1);
+        await plannedTransactionRepository.Received(1).AddAsync(
+            Arg.Is<PlannedTransaction>(p =>
+                p.SourceType == PlannedTransactionSourceType.InstallmentPlan &&
+                p.SourceId == installmentPlan.Id &&
+                p.Amount == -333.33m),
+            Arg.Any<CancellationToken>());
     }
 }

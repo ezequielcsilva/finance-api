@@ -1,7 +1,7 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.28  
+**Versão:** 1.29  
 **Data:** 2026-02-25  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
@@ -115,11 +115,11 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 
 | Lacuna | Impacto | Status |
 |--------|---------|--------|
-| `GET /installment-plans` | Listar planos de parcelamento | OK |
-| `POST /installment-plans` | Criar plano de parcelamento | OK |
+| `GET /installment-plans` | Listar planos de parcelamento (com `kind`) | OK |
+| `POST /installment-plans` | Criar plano de parcelamento (`CreditCardPurchase`/`DebtFinancing`) | OK |
 | `POST /installment-plans/{id}/settlements` (quitar) | Registrar quitação de parcela | OK |
 
-**Importante**: Parcelas são lançamentos. Integração completa com Transaction (baixa automática) ainda pendente.
+**Importante**: Parcelas alimentam `planned-transactions` por mês (`sourceType = InstallmentPlan`) e podem ser executadas em transações reais.
 
 ### 3.5 Orçamentos ✅ Implementado v1.1
 
@@ -302,6 +302,13 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
   - **Rate limiting por endpoint sensível:** Limites mais restritivos (5 req/min anônimos, 10 req/min autenticados) para import/upload, webhooks (POST/PATCH), advice/generate, tenants, memberships, transfers/pj-to-pf.
   - **Auditoria de 401/403:** `SecurityAuditMiddleware` persiste em `event_log` (event_types `auth.401`, `auth.403`) com Path, Method, IpAddress, UserId, TenantId; logging estruturado para SIEM.
   - **Rotação de credenciais:** `POST /api/v1/webhooks/{id}/rotate-secret` — gera novo segredo HMAC e invalida o anterior; requer feature Webhooks; retorna `{ NewSecret }` no corpo.
+
+### v1.29 (2026-02-25)
+- **Parcelamento profissional (cartão e financiamento):**
+  - `InstallmentPlan` passou a ter `kind` (`CreditCardPurchase`, `DebtFinancing`) com validação por tipo de conta.
+  - `POST /installment-plans` agora recebe metadados de agenda (`purchaseDate`, `firstInstallmentDate`) e contexto (`description`, `categoryId`).
+  - `GenerateMonth` inclui parcelas em `planned-transactions` (`sourceType = InstallmentPlan`) com idempotência por mês.
+  - `ExecutePlannedTransaction` passou a executar parcelas com descrição/categoria adequadas ao plano.
 
 ### v1.28 (2026-02-25)
 - **Categorias com separação Entrada/Saída:**

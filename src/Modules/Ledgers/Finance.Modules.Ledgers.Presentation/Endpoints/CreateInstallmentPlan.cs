@@ -2,6 +2,7 @@ using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Common.Presentation.Results;
 using Finance.Modules.Ledgers.Application.InstallmentPlans.CreateInstallmentPlan;
+using Finance.Modules.Ledgers.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -19,8 +20,13 @@ internal sealed class CreateInstallmentPlan : IEndpoint
             Result<Guid> result = await sender.Send(
                 new CreateInstallmentPlanCommand(
                     request.AccountId,
+                    request.Kind,
+                    request.Description,
+                    request.CategoryId,
                     request.TotalAmount,
-                    request.InstallmentCount),
+                    request.InstallmentCount,
+                    request.PurchaseDate,
+                    request.FirstInstallmentDate),
                 cancellationToken);
 
             return result.Match(
@@ -29,7 +35,7 @@ internal sealed class CreateInstallmentPlan : IEndpoint
         })
         .WithName("CreateInstallmentPlan")
         .WithSummary("Create installment plan")
-        .WithDescription("Creates a new installment plan for an account.")
+        .WithDescription("Creates an installment plan (`CreditCardPurchase` or `DebtFinancing`) and enables monthly planned transactions generation.")
         .Produces<object>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
@@ -41,7 +47,12 @@ internal sealed class CreateInstallmentPlan : IEndpoint
     internal sealed class Request
     {
         public Guid AccountId { get; init; }
+        public InstallmentPlanKind Kind { get; init; } = InstallmentPlanKind.CreditCardPurchase;
+        public string Description { get; init; } = string.Empty;
+        public Guid? CategoryId { get; init; }
         public decimal TotalAmount { get; init; }
         public int InstallmentCount { get; init; }
+        public DateOnly PurchaseDate { get; init; }
+        public DateOnly FirstInstallmentDate { get; init; }
     }
 }

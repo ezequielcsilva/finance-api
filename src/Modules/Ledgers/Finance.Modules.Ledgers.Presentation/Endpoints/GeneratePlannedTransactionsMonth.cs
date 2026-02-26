@@ -26,7 +26,7 @@ internal sealed class GeneratePlannedTransactionsMonth : IEndpoint
         })
         .WithName("GeneratePlannedTransactionsMonth")
         .WithSummary("Generate planned transactions for month")
-        .WithDescription("Generates planned transactions from bills and transfer plans for the given year/month. Idempotent.")
+        .WithDescription("Generates planned transactions from bills, installment plans, transfer plans and goals for the given year/month. Idempotent.")
         .Produces<GenerateMonthResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)

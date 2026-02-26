@@ -50,7 +50,7 @@ src/
 - Reconciliation: `GET /api/v1/reconciliation/discrepancies` (divergências detectadas pelo job)
 - Ledger periods: `POST /ledgers/{id}/periods/{year}/{month}/close`, `/reopen` (fechamento mensal)
 - Tenants: `POST /tenants` (platform-admin, sem tenant), `PATCH /tenants/{tenantId}/subscription` (platform-admin, upgrade de plano), `POST /memberships` (memberships:manage), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin)
-- Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET /banks` (catálogo global), `GET`/`POST`/`PATCH`/`DELETE /accounts` (com `bankId` + `clearBank` no update), `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans`, `POST /installment-plans/{id}/settlements`, etc.
+- Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET /banks` (catálogo global), `GET`/`POST`/`PATCH`/`DELETE /accounts` (com `bankId` + `clearBank` no update), `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /planned-transactions/generate-month`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans`, `POST /installment-plans/{id}/settlements`, etc.
 - Receivables: `GET`/`POST`/`PATCH`/`DELETE /customers`, `POST /lgpd/customers/{id}/anonymize`, `GET`/`POST /receivables`, `POST /receivables/{id}/cancel`, `POST /receivables/{id}/payments`, `GET /receivables/aging`
 - Products: `GET`/`POST`/`PATCH`/`DELETE /products`, `POST /sales`, `GET /sales`
 - Analytics: `GET /dashboard/summary`, `GET /dashboard/admin`
@@ -65,6 +65,7 @@ src/
 - **Persistência:** `SaveChangesAsync` em cada DbContext seta `TenantId` em inserts para `ITenantEntity`. **HasQueryFilter** aplicado a todas as entidades `ITenantEntity`.
 - **Regra:** Tenant nunca vem do body; sempre do header validado.
 - **Categorias:** categorias de sistema são persistidas em português (com acentuação). Há separação explícita de natureza financeira via `type` (`Income`/`Expense`) em `GET/POST/PATCH /categories`, e `displayGroup`/`displayName` localizados por `Accept-Language` (`pt-BR`, `en-US`).
+- **Parcelamento (cartão e financiamento):** `installment_plans` possui `kind` (`CreditCardPurchase` | `DebtFinancing`) e metadados (`description`, `categoryId`, `purchaseDate`, `firstInstallmentDate`). A geração mensal inclui `sourceType = InstallmentPlan` em `planned_transactions`, cobrindo tanto compras parceladas no cartão quanto dívidas financiadas fora do cartão.
 
 ## 3. Autenticação e autorização
 
