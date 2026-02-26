@@ -83,7 +83,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
     /// <summary>
     /// Soma o impacto líquido de transações planejadas (próximos 30d) por conta.
-    /// Considera Bills (payment_account_id), InstallmentPlans (account_id) e Goals (reserve_account_id, se a coluna existir).
+    /// Considera Bills (payment_account_id), InstallmentPlans (account_id) e Goals (reserve_account_id).
     /// </summary>
     private static async Task<Dictionary<Guid, decimal>> GetPlannedImpactByAccountAsync(
         NpgsqlConnection connection,
@@ -95,40 +95,23 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
     {
         var impact = new Dictionary<Guid, decimal>();
 
-        bool goalsHaveReserveAccount = await HasGoalsReserveAccountColumnAsync(connection, cancellationToken);
-
         string ledgerFilter = ledgerId.HasValue
             ? " AND pt.ledger_id = @ledgerId"
             : "";
 
-        string sql = goalsHaveReserveAccount
-            ? $@"
-                SELECT COALESCE(b.payment_account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
-                FROM ledger.planned_transactions pt
-                LEFT JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
-                LEFT JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
-                LEFT JOIN ledger.goals g ON pt.source_type = 'Goal' AND pt.source_id = g.id AND g.tenant_id = @tenantId
-                WHERE pt.tenant_id = @tenantId
-                AND pt.planned_date >= @startDate
-                AND pt.planned_date <= @endDate
-                AND pt.status = 'Planned'
-                AND (b.payment_account_id IS NOT NULL OR ip.account_id IS NOT NULL OR g.reserve_account_id IS NOT NULL)
-                {ledgerFilter}"
-            : $@"
-                SELECT COALESCE(b.payment_account_id, ip.account_id) AS account_id, pt.amount
-                FROM ledger.planned_transactions pt
-                LEFT JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
-                LEFT JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
-                WHERE pt.tenant_id = @tenantId
-                AND pt.planned_date >= @startDate
-                AND pt.planned_date <= @endDate
-                AND pt.status = 'Planned'
-                AND pt.source_type != 'Goal'
-                AND (b.payment_account_id IS NOT NULL OR ip.account_id IS NOT NULL)
-                {ledgerFilter}";
-
         await using var cmd = connection.CreateCommand();
-        cmd.CommandText = sql;
+        cmd.CommandText = $@"
+            SELECT COALESCE(b.payment_account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
+            FROM ledger.planned_transactions pt
+            LEFT JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+            LEFT JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
+            LEFT JOIN ledger.goals g ON pt.source_type = 'Goal' AND pt.source_id = g.id AND g.tenant_id = @tenantId
+            WHERE pt.tenant_id = @tenantId
+            AND pt.planned_date >= @startDate
+            AND pt.planned_date <= @endDate
+            AND pt.status = 'Planned'
+            AND (b.payment_account_id IS NOT NULL OR ip.account_id IS NOT NULL OR g.reserve_account_id IS NOT NULL)
+            {ledgerFilter}";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         cmd.Parameters.AddWithValue("@startDate", startDate);
         cmd.Parameters.AddWithValue("@endDate", endDate);
@@ -150,18 +133,5 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         }
 
         return impact;
-    }
-
-    private static async Task<bool> HasGoalsReserveAccountColumnAsync(
-        NpgsqlConnection connection,
-        CancellationToken cancellationToken)
-    {
-        await using var cmd = connection.CreateCommand();
-        cmd.CommandText = @"
-            SELECT 1 FROM information_schema.columns
-            WHERE table_schema = 'ledger' AND table_name = 'goals' AND column_name = 'reserve_account_id'
-            LIMIT 1";
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken);
     }
 }
