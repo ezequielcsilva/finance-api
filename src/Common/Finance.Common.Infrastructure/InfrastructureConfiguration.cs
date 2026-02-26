@@ -170,6 +170,36 @@ public static class InfrastructureConfiguration
     }
 
     /// <summary>
+    /// Registers OpenTelemetry tracing (and metrics) for a worker/console host. Use when the process does not use AddInfrastructure (e.g. Finance.Worker).
+    /// Reads endpoint from OpenTelemetry:OtlpEndpoint or OTEL_EXPORTER_OTLP_ENDPOINT.
+    /// </summary>
+    public static IServiceCollection AddOpenTelemetryForWorker(this IServiceCollection services, IConfiguration configuration, string serviceName = "Finance.Worker")
+    {
+        string? otlpEndpoint = configuration["OpenTelemetry:OtlpEndpoint"]
+            ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
+
+        services.AddOpenTelemetry()
+            .ConfigureResource(r => r.AddService(
+                serviceName,
+                serviceVersion: typeof(InfrastructureConfiguration).Assembly.GetName().Version?.ToString() ?? "1.0.0"))
+            .WithTracing(tracing =>
+            {
+                tracing.AddSource("Finance.Worker");
+                tracing.AddHttpClientInstrumentation();
+                if (!string.IsNullOrEmpty(otlpEndpoint))
+                    tracing.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+            })
+            .WithMetrics(metrics =>
+            {
+                metrics.AddRuntimeInstrumentation();
+                if (!string.IsNullOrEmpty(otlpEndpoint))
+                    metrics.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+            });
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers IDateTimeProvider for use in workers or tests when full infrastructure is not needed.
     /// </summary>
     public static IServiceCollection AddClock(this IServiceCollection services)

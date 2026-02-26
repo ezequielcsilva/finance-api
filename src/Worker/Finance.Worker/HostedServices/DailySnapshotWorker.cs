@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Finance.Common.Application.Clock;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -10,6 +11,7 @@ namespace Finance.Worker.HostedServices;
 /// </summary>
 public sealed class DailySnapshotWorker : BackgroundService
 {
+    private static readonly ActivitySource ActivitySource = new("Finance.Worker");
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<DailySnapshotWorker> _logger;
 
@@ -23,9 +25,13 @@ public sealed class DailySnapshotWorker : BackgroundService
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
+            using (Activity? activity = ActivitySource.StartActivity("DailySnapshotWorker.cycle", ActivityKind.Internal))
             {
-                _logger.LogInformation("DailySnapshotWorker running at: {Time}", _dateTimeProvider.UtcNow);
+                activity?.SetTag("scheduled_at", _dateTimeProvider.UtcNow.ToString("O"));
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("DailySnapshotWorker running at: {Time}", _dateTimeProvider.UtcNow);
+                }
             }
 
             await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
