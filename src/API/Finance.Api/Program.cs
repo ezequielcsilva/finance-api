@@ -22,6 +22,7 @@ using Finance.Modules.Tenants.Application.Subscriptions;
 using Finance.Modules.Tenants.Domain;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
@@ -34,6 +35,17 @@ builder.Host.UseSerilog((context, config) => config.ReadFrom.Configuration(conte
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto |
+        ForwardedHeaders.XForwardedHost;
+
+    // Homelab/proxy reverse sem IP fixo confiável definido.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocumentation();
@@ -178,6 +190,7 @@ static bool IsSensitiveEndpoint(string path, string method)
 builder.Services.AddLocalization();
 
 WebApplication app = builder.Build();
+app.UseForwardedHeaders();
 
 CultureInfo[] supportedCultures = new[] { new CultureInfo("pt-BR"), new CultureInfo("en-US") };
 app.UseRequestLocalization(new RequestLocalizationOptions
