@@ -6,6 +6,7 @@ public interface ITransactionRepository
 {
     Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default);
     Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<Guid, LinkedTransactionInfo>> GetLinkedInfoByIdsAsync(Guid tenantId, IEnumerable<Guid> transactionIds, CancellationToken cancellationToken = default);
     Task<bool> ExistsByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default);
 
     Task<decimal> GetBalanceByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default);

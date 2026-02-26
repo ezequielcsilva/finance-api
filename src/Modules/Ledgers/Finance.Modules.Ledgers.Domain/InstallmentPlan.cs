@@ -128,4 +128,29 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
     {
         return (year - FirstInstallmentDate.Year) * 12 + (month - FirstInstallmentDate.Month) + 1;
     }
+
+    /// <summary>
+    /// Saldo remanescente do plano considerando o total já quitado.
+    /// </summary>
+    public decimal GetRemainingBalance(decimal totalSettledNetAmount)
+    {
+        decimal remaining = TotalAmount - totalSettledNetAmount;
+        return Math.Max(0, remaining);
+    }
+
+    /// <summary>
+    /// Indica se o plano está totalmente quitado.
+    /// </summary>
+    public bool IsFullySettled(decimal totalSettledNetAmount)
+    {
+        return totalSettledNetAmount >= TotalAmount;
+    }
+
+    /// <summary>
+    /// Valor esperado de uma parcela regular (não a última).
+    /// </summary>
+    public decimal GetRegularInstallmentAmount()
+    {
+        return Math.Round(TotalAmount / InstallmentCount, 2, MidpointRounding.AwayFromZero);
+    }
 }

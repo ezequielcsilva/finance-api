@@ -20,7 +20,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
   - Cada módulo tem seu próprio schema no Postgres
   - Comunicação entre módulos via Integration Events (read-model do Analytics em schema `analytics`)
 
-### Funcionalidades implementadas (v1.25)
+### Funcionalidades implementadas (v1.30)
 
 - **CRUD completo:** Ledgers, Accounts, Transactions, Bills, Goals, Transfer Plans, Categories, Customers, Receivables, Products, Sales, CategoryBudgets, InstallmentPlans, CostCenters
 - **Versionamento:** prefixo `/api/v1` em todas as rotas
@@ -30,11 +30,14 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 - **Webhooks:** Eventos para integrações (plano Business)
 - **Rate limiting:** Por tenant/plano (Free 150, Pro 300, Business 600 req/min). Configurável via `RateLimiting:*` em appsettings ou env.
 - **Exportação:** CSV de transações, reconciliação de divergências, fechamento de períodos
+- **Saldo e projeção:** Contas com `balance` (efetivado) e `balanceProjected`; snapshot com separação realizado/planejado
+- **Quitação mista:** Parcelas por parcela (parcial/total) ou amortização extraordinária; progresso (quitadas/total) e saldo remanescente
+- **Planejado x efetivado:** Métricas de desvio (amountVariance, dateVarianceDays) em transações planejadas executadas
 
 ## Documentação
 
 - [Contexto do projeto](docs/PROJECT_CONTEXT.md) — estrutura, módulos, multi-tenant, RBAC, LGPD, webhooks (fonte única de verdade para prompts).
-- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.25, cobertura funcional.
+- [Análise de Gap (Roadmap)](docs/FRONTEND_BACKEND_GAP_ANALYSIS.md) — backlog técnico, changelog v1.1–v1.30, cobertura funcional.
 - [Referência de arquitetura (Evently)](docs/REFERENCE_ARCHITECTURE.md) — padrões, camadas, CQRS, Integration Events.
 
 ## Como subir o ambiente

@@ -30,7 +30,7 @@ src/
 | Módulo   | DbContext         | Schema     | Entidades principais                                       |
 |----------|-------------------|-----------|------------------------------------------------------------|
 | Tenants  | TenancyDbContext  | tenancy   | Tenant, Membership, UserProfile, Subscription, WebhookSubscription, WebhookDelivery, OutboxMessage |
-| Ledgers  | LedgerDbContext   | ledger    | Ledger, Account, Transaction, Bill, Category, CostCenter, Goal, CategoryBudget, InstallmentPlan, LedgerPeriod, ReconciliationDiscrepancy, Alert, OutboxMessage, etc. |
+| Ledgers  | LedgerDbContext   | ledger    | Ledger, Account, Transaction, Bill, Category, CostCenter, Goal, CategoryBudget, InstallmentPlan, InstallmentSettlement (settlement_kind, installment_number, transaction_id), LedgerPeriod, ReconciliationDiscrepancy, Alert, OutboxMessage, etc. |
 | Receivables | ReceivablesDbContext | receivables | Customer, Receivable, ReceivablePayment                     |
 | Products  | ProductsDbContext   | products   | Product (Name, SKU, Price, StockQuantity, Category), Sale, SaleItem          |
 | Analytics| AnalyticsDbContext| analytics | CashDailySnapshot                                          |
@@ -50,7 +50,7 @@ src/
 - Reconciliation: `GET /api/v1/reconciliation/discrepancies` (divergências detectadas pelo job)
 - Ledger periods: `POST /ledgers/{id}/periods/{year}/{month}/close`, `/reopen` (fechamento mensal)
 - Tenants: `POST /tenants` (platform-admin, sem tenant), `PATCH /tenants/{tenantId}/subscription` (platform-admin, upgrade de plano), `POST /memberships` (memberships:manage), `POST /lgpd/users/{userId}/anonymize-profile` (platform-admin)
-- Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET /banks` (catálogo global), `GET`/`POST`/`PATCH`/`DELETE /accounts` (com `bankId` + `clearBank` no update), `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions`, `POST /planned-transactions/generate-month`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans`, `POST /installment-plans/{id}/settlements`, etc.
+- Ledgers: `GET`/`POST`/`PATCH`/`DELETE /ledgers`, `GET /banks` (catálogo global), `GET`/`POST`/`PATCH`/`DELETE /accounts` (com `bankId` + `clearBank` no update; response inclui `balance` e `balanceProjected`), `POST /transactions`, `DELETE /transactions/{id}`, `GET`/`POST`/`PATCH`/`DELETE /bills`, `GET /categories`, `POST /categories`, `PATCH /categories/{id}`, `GET`/`POST`/`PATCH /cost-centers`, `GET`/`POST`/`PATCH`/`DELETE /goals`, `GET`/`POST`/`PATCH`/`DELETE /transfer-plans`, `POST /transfers/pj-to-pf`, `GET /planned-transactions` (com `linkedAmount`, `linkedOccurredAt`, `amountVariance`, `dateVarianceDays` quando Posted), `POST /planned-transactions/generate-month`, `POST /advice/generate`, `POST /import/upload`, `GET`/`POST`/`PATCH /category-budgets`, `GET`/`POST /installment-plans` (response com `totalSettledAmount`, `remainingBalance`, `settledInstallmentCount`), `POST /installment-plans/{id}/settlements` (payload opcional `installmentNumber` — omitido = amortização extraordinária), etc.
 - Receivables: `GET`/`POST`/`PATCH`/`DELETE /customers`, `POST /lgpd/customers/{id}/anonymize`, `GET`/`POST /receivables`, `POST /receivables/{id}/cancel`, `POST /receivables/{id}/payments`, `GET /receivables/aging`
 - Products: `GET`/`POST`/`PATCH`/`DELETE /products`, `POST /sales`, `GET /sales`
 - Analytics: `GET /dashboard/summary`, `GET /dashboard/admin`
@@ -66,6 +66,9 @@ src/
 - **Regra:** Tenant nunca vem do body; sempre do header validado.
 - **Categorias:** categorias de sistema são persistidas em português (com acentuação). Há separação explícita de natureza financeira via `type` (`Income`/`Expense`) em `GET/POST/PATCH /categories`, e `displayGroup`/`displayName` localizados por `Accept-Language` (`pt-BR`, `en-US`).
 - **Parcelamento (cartão e financiamento):** `installment_plans` possui `kind` (`CreditCardPurchase` | `DebtFinancing`) e metadados (`description`, `categoryId`, `purchaseDate`, `firstInstallmentDate`). A geração mensal inclui `sourceType = InstallmentPlan` em `planned_transactions`, cobrindo tanto compras parceladas no cartão quanto dívidas financiadas fora do cartão.
+- **Quitação mista:** `installment_settlements` suporta `settlement_kind` (`ByInstallment` | `Extraordinary`). Por parcela: `installment_number` (1-based) permite quitação parcial ou total na parcela selecionada. Extraordinária: amortização no saldo total sem parcela fixa. `GET /installment-plans` retorna `totalSettledAmount`, `remainingBalance` e `settledInstallmentCount`.
+- **Saldo e projeção:** `GET /accounts` retorna `balance` (efetivado) e `balanceProjected` (efetivado + impacto de planejados nos próximos 30 dias por Bills, InstallmentPlans, Goals). Snapshot financeiro expõe `totalBalance` (realizado), `totalBalanceProjected` e `plannedIncomes30d`.
+- **Planejado x efetivado:** Quando `PlannedTransaction` tem `status = Posted`, a resposta de `GET /planned-transactions` inclui `linkedAmount`, `linkedOccurredAt`, `amountVariance` e `dateVarianceDays` para comparação planejado vs efetivado.
 
 ## 3. Autenticação e autorização
 

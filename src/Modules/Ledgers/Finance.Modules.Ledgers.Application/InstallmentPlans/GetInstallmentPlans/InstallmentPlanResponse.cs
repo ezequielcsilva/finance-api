@@ -13,4 +13,7 @@ public sealed record InstallmentPlanResponse(
     int InstallmentCount,
     DateOnly PurchaseDate,
     DateOnly FirstInstallmentDate,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    decimal TotalSettledAmount,
+    decimal RemainingBalance,
+    int SettledInstallmentCount);

@@ -24,4 +24,29 @@ internal sealed class InstallmentSettlementRepository : IInstallmentSettlementRe
         return await _dbContext.InstallmentSettlements
             .CountAsync(s => s.InstallmentPlanId == installmentPlanId, cancellationToken);
     }
+
+    public async Task<decimal> GetTotalSettledNetAmountByPlanAsync(Guid installmentPlanId, CancellationToken cancellationToken = default)
+    {
+        var total = await _dbContext.InstallmentSettlements
+            .Where(s => s.InstallmentPlanId == installmentPlanId)
+            .SumAsync(s => s.SettledAmount - s.DiscountAmount, cancellationToken);
+        return total;
+    }
+
+    public async Task<IReadOnlyList<int>> GetSettledInstallmentNumbersAsync(Guid installmentPlanId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.InstallmentSettlements
+            .Where(s => s.InstallmentPlanId == installmentPlanId && s.InstallmentNumber != null)
+            .Select(s => s.InstallmentNumber!.Value)
+            .Distinct()
+            .OrderBy(n => n)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<decimal> GetSettledNetAmountByInstallmentAsync(Guid installmentPlanId, int installmentNumber, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.InstallmentSettlements
+            .Where(s => s.InstallmentPlanId == installmentPlanId && s.InstallmentNumber == installmentNumber)
+            .SumAsync(s => s.SettledAmount - s.DiscountAmount, cancellationToken);
+    }
 }

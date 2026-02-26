@@ -7,6 +7,7 @@ namespace Finance.Modules.Ledgers.Infrastructure.Accounts;
 
 internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 {
+    private const int ProjectionHorizonDays = 30;
     private readonly string _connectionString;
 
     public AccountWithBalanceReader(IConfiguration configuration)
@@ -22,6 +23,12 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
     {
         await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var endDate = today.AddDays(ProjectionHorizonDays);
+
+        Dictionary<Guid, decimal> plannedImpactByAccount = await GetPlannedImpactByAccountAsync(
+            connection, tenantId, ledgerId, today, endDate, cancellationToken);
 
         const string baseSql = @"
             SELECT a.id, a.ledger_id, a.name, a.account_number, a.bank_id, b.name, a.agency, a.account_type,
@@ -50,8 +57,13 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
+            Guid accountId = reader.GetGuid(0);
+            decimal balance = reader.GetDecimal(8);
+            decimal plannedImpact = plannedImpactByAccount.GetValueOrDefault(accountId, 0m);
+            decimal balanceProjected = balance + plannedImpact;
+
             results.Add(new AccountWithBalanceDto(
-                reader.GetGuid(0),
+                accountId,
                 reader.GetGuid(1),
                 reader.GetString(2),
                 reader.GetString(3),
@@ -59,12 +71,67 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
                 await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
                 (AccountType)reader.GetInt32(7),
-                reader.GetDecimal(8),
+                balance,
+                balanceProjected,
                 await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetInt32(9),
                 await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetInt32(10),
                 await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11)));
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Soma o impacto líquido de transações planejadas (próximos 30d) por conta.
+    /// Considera Bills (payment_account_id) e InstallmentPlans (account_id).
+    /// </summary>
+    private static async Task<Dictionary<Guid, decimal>> GetPlannedImpactByAccountAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        Guid? ledgerId,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken)
+    {
+        var impact = new Dictionary<Guid, decimal>();
+
+        string ledgerFilter = ledgerId.HasValue
+            ? " AND pt.ledger_id = @ledgerId"
+            : "";
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = $@"
+            SELECT COALESCE(b.payment_account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
+            FROM ledger.planned_transactions pt
+            LEFT JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+            LEFT JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
+            LEFT JOIN ledger.goals g ON pt.source_type = 'Goal' AND pt.source_id = g.id AND g.tenant_id = @tenantId
+            WHERE pt.tenant_id = @tenantId
+            AND pt.planned_date >= @startDate
+            AND pt.planned_date <= @endDate
+            AND pt.status = 'Planned'
+            AND (b.payment_account_id IS NOT NULL OR ip.account_id IS NOT NULL OR g.reserve_account_id IS NOT NULL)
+            {ledgerFilter}";
+        cmd.Parameters.AddWithValue("@tenantId", tenantId);
+        cmd.Parameters.AddWithValue("@startDate", startDate);
+        cmd.Parameters.AddWithValue("@endDate", endDate);
+        if (ledgerId.HasValue)
+        {
+            cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+        }
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            Guid accountId = reader.GetGuid(0);
+            decimal amount = reader.GetDecimal(1);
+            if (!impact.TryGetValue(accountId, out decimal current))
+            {
+                current = 0m;
+            }
+            impact[accountId] = current + amount;
+        }
+
+        return impact;
     }
 }

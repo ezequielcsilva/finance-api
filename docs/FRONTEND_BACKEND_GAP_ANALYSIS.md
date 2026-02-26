@@ -1,8 +1,8 @@
 # ROADMAP de Evolução — Finance API
 
 **Documento:** Roadmap técnico de implementação e lançamento da API  
-**Versão:** 1.29  
-**Data:** 2026-02-25  
+**Versão:** 1.30  
+**Data:** 2026-02-26  
 **Objetivo:** Guiar a evolução contínua do produto (backend + integração frontend), reduzindo risco de lançamento e acelerando adoção em produção.
 
 ---
@@ -66,8 +66,8 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 | | Editar / Excluir | `PATCH /customers/{id}`, `DELETE /customers/{id}` | OK |
 | **Produtos** | CRUD completo | `GET`/`POST`/`PATCH`/`DELETE /products` | OK |
 | **Vendas** | Registro de vendas | `POST /sales`, `GET /sales` | OK |
-| **Parcelas** | Listar parcelas | `GET /installment-plans` | OK |
-| | Quitar parcela | `POST /installment-plans/{id}/settlements` | OK |
+| **Parcelas** | Listar parcelas | `GET /installment-plans` (com totalSettledAmount, remainingBalance, settledInstallmentCount) | OK |
+| | Quitar parcela / amortização extraordinária | `POST /installment-plans/{id}/settlements` (installmentNumber opcional) | OK |
 | **Orçamentos** | CRUD orçamentos | `GET /category-budgets`, `POST`, `PATCH /category-budgets/{id}` | OK |
 | **Importação** | Upload OFX/CSV + processamento inicial | `POST /import/upload` | OK (mapeamento colunas + categorização opcional v1.8) |
 | **Admin** | Dashboard admin | `GET /dashboard/admin` | OK (placeholder) |
@@ -265,13 +265,21 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
 |------|---------------------|-----------------|--------|
 | GET /customers | Retorna lista de clientes do tenant | Baixo | OK |
 | CategoryBudget endpoints | CRUD por tenant/category/year/month | Conflito com Goals (conceito similar) | OK |
-| InstallmentPlan endpoints | Integração com Transaction (baixa automática) | Regras de quitação antecipada e desconto | Parcial (CRUD OK; integração Transaction pendente) |
+| InstallmentPlan endpoints | Integração com Transaction (baixa automática) | Regras de quitação antecipada e desconto | OK (CRUD; quitação cria Transaction; por parcela + extraordinária) |
 | Import | Upload, parser OFX/CSV, mapeamento colunas, categorização | Formato OFX varia por banco | OK |
 | Products/Sales | CRUD Products e Sales OK | Transações atômicas complexas | OK |
 
 ---
 
 ## 7. Changelog de implementação
+
+### v1.30 (2026-02-26)
+- **Alinhamento saldo, planejado e parcelamentos:**
+  - **Saldo e projeção:** `GET /accounts` retorna `balance` (efetivado) e `balanceProjected` (efetivado + impacto de planejados em 30d). Snapshot financeiro expõe `totalBalance`, `totalBalanceProjected` e `plannedIncomes30d`.
+  - **Quitação mista:** `POST /installment-plans/{id}/settlements` aceita `installmentNumber` opcional — omitido = amortização extraordinária; informado = quitação por parcela (parcial ou total). Entidade `InstallmentSettlement` com `settlement_kind` (ByInstallment, Extraordinary) e `installment_number`.
+  - **Progresso de parcelas:** `GET /installment-plans` retorna `totalSettledAmount`, `remainingBalance` e `settledInstallmentCount`.
+  - **Planejado x efetivado:** `GET /planned-transactions` inclui `linkedAmount`, `linkedOccurredAt`, `amountVariance` e `dateVarianceDays` quando status = Posted.
+  - **GenerateMonth:** considera planos quitados e saldo remanescente; não gera planejados para planos totalmente quitados.
 
 ### v1.23 (2026-02-23)
 - **Roadmap:** documento reposicionado como roadmap oficial do produto.

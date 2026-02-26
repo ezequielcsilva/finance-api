@@ -43,11 +43,14 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         decimal goalsReservations30d = goals.Where(g => g.IsActive).Sum(g => g.MonthlyContribution);
         decimal obligationsExcludingGoals30d = await GetObligationsExcludingGoalsInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
         decimal obligations30d = obligationsExcludingGoals30d + goalsReservations30d;
-        decimal projectedFreeCash30d = totalBalance + plannedIncomes30d - obligations30d - creditCards.Sum(c => c.CurrentBalance);
+        decimal totalBalanceProjected = totalBalance + plannedIncomes30d - obligations30d;
+        decimal projectedFreeCash30d = totalBalanceProjected - creditCards.Sum(c => c.CurrentBalance);
 
         return new FinancialSnapshot(
             TenantId: tenantId,
             TotalBalance: totalBalance,
+            TotalBalanceProjected: totalBalanceProjected,
+            PlannedIncomes30d: plannedIncomes30d,
             Obligations30d: obligations30d,
             Obligations60d: obligations60d,
             Obligations90d: obligations90d,

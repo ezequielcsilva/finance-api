@@ -22,7 +22,8 @@ internal sealed class SettleInstallmentPlan : IEndpoint
                     request.AccountId,
                     request.SettledAmount,
                     request.DiscountAmount,
-                    request.OccurredAtUtc),
+                    request.OccurredAtUtc,
+                    request.InstallmentNumber),
                 cancellationToken);
 
             return result.Match(
@@ -46,5 +47,9 @@ internal sealed class SettleInstallmentPlan : IEndpoint
         public decimal SettledAmount { get; init; }
         public decimal DiscountAmount { get; init; }
         public DateTime? OccurredAtUtc { get; init; }
+        /// <summary>
+        /// Número da parcela (1-based). Se omitido, registra amortização extraordinária.
+        /// </summary>
+        public int? InstallmentNumber { get; init; }
     }
 }

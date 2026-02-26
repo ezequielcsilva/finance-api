@@ -1,5 +1,9 @@
 namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GetPlannedTransactions;
 
+/// <summary>
+/// Resposta de transação planejada com dados da transação efetivada quando Status = Posted.
+/// LinkedTransactionId, LinkedAmount e LinkedOccurredAt permitem comparar planejado x efetivado.
+/// </summary>
 public sealed record PlannedTransactionResponse(
     Guid Id,
     Guid LedgerId,
@@ -8,4 +12,8 @@ public sealed record PlannedTransactionResponse(
     string SourceType,
     Guid? SourceId,
     string Status,
-    Guid? LinkedTransactionId);
+    Guid? LinkedTransactionId,
+    decimal? LinkedAmount,
+    DateOnly? LinkedOccurredAt,
+    decimal? AmountVariance,
+    int? DateVarianceDays);

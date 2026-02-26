@@ -45,6 +45,8 @@ public sealed class GenerateMonthHandlerTests
         installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<InstallmentPlan>());
 
+        var settlementRepository = Substitute.For<IInstallmentSettlementRepository>();
+
         var goalRepository = Substitute.For<IGoalRepository>();
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
@@ -67,6 +69,7 @@ public sealed class GenerateMonthHandlerTests
         var handler = new GenerateMonthHandler(
             billRepository,
             installmentPlanRepository,
+            settlementRepository,
             transferPlanRepository,
             goalRepository,
             plannedTransactionRepository,
@@ -110,6 +113,8 @@ public sealed class GenerateMonthHandlerTests
         installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<InstallmentPlan>());
 
+        var settlementRepository = Substitute.For<IInstallmentSettlementRepository>();
+
         var goalRepository = Substitute.For<IGoalRepository>();
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
@@ -132,6 +137,7 @@ public sealed class GenerateMonthHandlerTests
         var handler = new GenerateMonthHandler(
             billRepository,
             installmentPlanRepository,
+            settlementRepository,
             transferPlanRepository,
             goalRepository,
             plannedTransactionRepository,
@@ -172,6 +178,10 @@ public sealed class GenerateMonthHandlerTests
         installmentPlanRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<InstallmentPlan> { installmentPlan });
 
+        var settlementRepository = Substitute.For<IInstallmentSettlementRepository>();
+        settlementRepository.GetTotalSettledNetAmountByPlanAsync(installmentPlan.Id, Arg.Any<CancellationToken>())
+            .Returns(0m);
+
         var transferPlanRepository = Substitute.For<ITransferPlanRepository>();
         transferPlanRepository.GetEnabledByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<TransferPlan>());
@@ -197,6 +207,7 @@ public sealed class GenerateMonthHandlerTests
         var handler = new GenerateMonthHandler(
             billRepository,
             installmentPlanRepository,
+            settlementRepository,
             transferPlanRepository,
             goalRepository,
             plannedTransactionRepository,

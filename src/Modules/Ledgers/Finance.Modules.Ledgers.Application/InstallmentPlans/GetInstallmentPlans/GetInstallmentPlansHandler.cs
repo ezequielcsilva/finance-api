@@ -8,11 +8,16 @@ namespace Finance.Modules.Ledgers.Application.InstallmentPlans.GetInstallmentPla
 public sealed class GetInstallmentPlansHandler : IQueryHandler<GetInstallmentPlansQuery, IReadOnlyList<InstallmentPlanResponse>>
 {
     private readonly IInstallmentPlanRepository _repository;
+    private readonly IInstallmentSettlementRepository _settlementRepository;
     private readonly ICurrentTenant _currentTenant;
 
-    public GetInstallmentPlansHandler(IInstallmentPlanRepository repository, ICurrentTenant currentTenant)
+    public GetInstallmentPlansHandler(
+        IInstallmentPlanRepository repository,
+        IInstallmentSettlementRepository settlementRepository,
+        ICurrentTenant currentTenant)
     {
         _repository = repository;
+        _settlementRepository = settlementRepository;
         _currentTenant = currentTenant;
     }
 
@@ -22,8 +27,14 @@ public sealed class GetInstallmentPlansHandler : IQueryHandler<GetInstallmentPla
 
         IReadOnlyList<InstallmentPlan> plans = await _repository.GetByTenantAsync(tenantId, cancellationToken);
 
-        var response = plans
-            .Select(p => new InstallmentPlanResponse(
+        var response = new List<InstallmentPlanResponse>();
+        foreach (InstallmentPlan p in plans)
+        {
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(p.Id, cancellationToken);
+            IReadOnlyList<int> settledNumbers = await _settlementRepository.GetSettledInstallmentNumbersAsync(p.Id, cancellationToken);
+            decimal remaining = p.GetRemainingBalance(totalSettled);
+
+            response.Add(new InstallmentPlanResponse(
                 p.Id,
                 p.LedgerId,
                 p.AccountId,
@@ -34,8 +45,11 @@ public sealed class GetInstallmentPlansHandler : IQueryHandler<GetInstallmentPla
                 p.InstallmentCount,
                 p.PurchaseDate,
                 p.FirstInstallmentDate,
-                p.CreatedAtUtc))
-            .ToList();
+                p.CreatedAtUtc,
+                totalSettled,
+                remaining,
+                settledNumbers.Count));
+        }
 
         return Result.Success<IReadOnlyList<InstallmentPlanResponse>>(response);
     }

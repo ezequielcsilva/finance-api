@@ -2,9 +2,17 @@ using Finance.Common.Application.Shared;
 
 namespace Finance.Modules.Ledgers.Application.FinancialInsights;
 
+/// <summary>
+/// Snapshot financeiro com saldo atual (realizado) e projeção.
+/// TotalBalance = saldo atual (somente efetivado).
+/// TotalBalanceProjected = saldo projetado considerando planejados nos próximos 30 dias.
+/// ProjectedFreeCash30d = caixa livre projetada (já desconsidera cartões).
+/// </summary>
 public sealed record FinancialSnapshot(
     Guid TenantId,
     decimal TotalBalance,
+    decimal TotalBalanceProjected,
+    decimal PlannedIncomes30d,
     decimal Obligations30d,
     decimal Obligations60d,
     decimal Obligations90d,

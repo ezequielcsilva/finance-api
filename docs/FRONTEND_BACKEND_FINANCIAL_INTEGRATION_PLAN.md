@@ -60,13 +60,11 @@ flowchart LR
 
 | Ação | Endpoint | Payload response | Erros |
 |------|----------|-------------------|-------|
-| Resumo tenant | `GET /dashboard/summary` | `{ totalBalance, projectedFreeCash30d, monthlyCommitment, burnRate?, totalCardEstimate?, alerts? }` | — |
+| Resumo tenant | `GET /dashboard/summary` | `{ totalBalance, **totalBalanceProjected**?, **plannedIncomes30d**?, projectedFreeCash30d, monthlyCommitment, burnRate?, totalCardEstimate?, alerts? }` | — |
 
-**Mudanças futuras (pós-implementação backend):**
-- `projectedFreeCash30d` passa a descontar reservas de metas
-- `monthlyCommitment` já inclui metas (via `GetGoalsAsync` + `ComputeMonthlyCommitment`)
+**Saldo e projeção:** `totalBalance` = realizado; `totalBalanceProjected` = realizado + receitas planejadas - obrigações planejadas (30d); `projectedFreeCash30d` já descontava cartões. `plannedIncomes30d` expõe receitas planejadas separadamente.
 
-**Estados de UI:** loading, summary, error
+**Estados de UI:** loading, summary (saldo principal + projeção secundária), error
 
 ---
 
@@ -74,12 +72,12 @@ flowchart LR
 
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
-| Listar planos | `GET /installment-plans` | — | `{ items: [{ id, description, totalAmount, ... }] }` | — |
-| Quitar parcela | `POST /installment-plans/{id}/settlements` | `{ installmentIndex, amount?, discountAmount?, **accountId**, occurredAtUtc? }` | `201`, `{ settlementId }` | 400, 404, 409 (já quitada) |
+| Listar planos | `GET /installment-plans` | — | `{ items: [{ id, description, totalAmount, **totalSettledAmount**, **remainingBalance**, **settledInstallmentCount**, ... }] }` | — |
+| Quitar parcela | `POST /installment-plans/{id}/settlements` | `{ **accountId**, settledAmount, discountAmount?, occurredAtUtc?, **installmentNumber?** }` | `204` | 400, 404, 409 (plano já quitado) |
 
-**Mudança:** `accountId` passa a ser **obrigatório**; backend cria `Transaction` automaticamente.
+**Contrato:** `accountId` obrigatório; `installmentNumber` opcional — se omitido, registra **amortização extraordinária** (reduz saldo sem parcela específica); se informado (1-based), quita parcela parcial ou total.
 
-**Estados de UI:** loading, list, quitar (modal), success, error, conflict
+**Estados de UI:** loading, list (com progresso 3/12 quitadas), quitar (modal: parcela ou extraordinária), success, error, conflict
 
 ---
 
@@ -101,12 +99,14 @@ flowchart LR
 
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
-| Listar planejados | `GET /planned-transactions?year=&month=&ledgerId=` | — | `{ items: [{ id, plannedDate, amount, description, sourceType, sourceId, status }] }` | — |
+| Listar planejados | `GET /planned-transactions?year=&month=&ledgerId=` | — | `{ items: [{ id, plannedDate, amount, sourceType, sourceId, status, linkedTransactionId?, **linkedAmount?**, **linkedOccurredAt?**, **amountVariance?**, **dateVarianceDays?** }] }` | — |
 | Gerar mês | `POST /planned-transactions/generate-month` | `{ year, month }` (query) | 201, `{ generatedCount }` | 400 |
-| Executar | `POST /planned-transactions/{id}/execute` | (novo) | 201, `{ transactionId }` | 400, 404, 409 (já executado) |
-| Pular | `POST /planned-transactions/{id}/skip` | (novo) | 204 | 404, 409 |
+| Executar | `POST /planned-transactions/{id}/execute` | — | 201, `{ transactionId }` | 400, 404, 409 (já executado) |
+| Pular | `POST /planned-transactions/{id}/skip` | — | 204 | 404, 409 |
 
-**Estados de UI:** loading, list (filtro por status), execute/skip (ações), success, error
+**Comparação planejado x efetivado:** Quando `status = Posted`, `linkedAmount` e `linkedOccurredAt` trazem a transação efetivada; `amountVariance` e `dateVarianceDays` permitem destacar desvios.
+
+**Estados de UI:** loading, list (filtro por status), execute/skip (ações), badge de desvio quando variance != 0, success, error
 
 ---
 
@@ -126,11 +126,13 @@ flowchart LR
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
 | Listar bancos | `GET /banks` | — | `[{ id, code, name }]` | 401 |
+| Listar contas | `GET /accounts?ledgerId=` | — | `[{ id, ledgerId, name, accountNumber, ..., **balance**, **balanceProjected**, ... }]` | — |
 | Criar conta | `POST /accounts` | `{ ledgerId, name, accountNumber, bankId?, agency?, initialBalance? }` | `200`, `{ id }` | 400, 404 (`Bank.NotFound`) |
 | Criar cartão | `POST /accounts/credit-card` | `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit?, bankId?, agency? }` | `200`, `{ id }` | 400, 404 |
 | Atualizar conta | `PATCH /accounts/{id}` | Partial + `clearBank?` | 204 | 400, 404 |
 
 Notas:
+- `balance` = saldo efetivado; `balanceProjected` = saldo + impacto de planejados (Bills, InstallmentPlans, Goals) nos próximos 30 dias.
 - `bank` (texto livre) foi substituído por `bankId` (catálogo global).
 - Para remover o banco de uma conta existente, enviar `clearBank: true`.
 
@@ -144,11 +146,14 @@ Quando o backend mudar, o frontend deve atualizar:
 |-----------------|----------------------------|
 | DTOs de Goals com `reserveAccountId`, `dayOfMonth` | Tipagem TypeScript, formulários de meta |
 | `GET /category-budgets` com `amountSpent`, `remaining`, `percentageUsed` | Tipo de response, exibição de status (%, barra, badge) |
-| `POST /installment-plans/{id}/settlements` exige `accountId` | Modal de quitar parcela: campo obrigatório conta |
+| `POST /installment-plans/{id}/settlements` exige `accountId`; opcional `installmentNumber` | Modal de quitar: conta obrigatória; seletor parcela vs extraordinária |
+| `GET /installment-plans` com `totalSettledAmount`, `remainingBalance`, `settledInstallmentCount` | Lista: barra de progresso (ex.: 3/12 quitadas), saldo restante |
+| `GET /accounts` com `balance`, `balanceProjected` | Contas: saldo principal (efetivado) + projeção em destaque secundário |
+| `GET /planned-transactions` com `linkedAmount`, `amountVariance`, `dateVarianceDays` | Lista planejados: badge de desvio quando Posted e variance != 0 |
 | Novo `POST /planned-transactions/{id}/execute` | Botão/ação "Executar" na lista de planejados |
 | Novo `POST /planned-transactions/{id}/skip` | Botão "Pular" na lista de planejados |
 | Novo `POST /bills/{id}/pay` | Botão "Pagar" na tela de contas a pagar |
-| `projectedFreeCash30d` descontando metas | Nenhum (mesmo campo, valor já correto) |
+| `projectedFreeCash30d` descontando metas; `totalBalanceProjected`, `plannedIncomes30d` | Dashboard: separação visual saldo x projeção |
 
 ---
 

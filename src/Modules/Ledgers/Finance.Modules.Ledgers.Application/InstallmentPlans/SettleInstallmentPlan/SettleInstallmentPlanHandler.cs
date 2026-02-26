@@ -71,17 +71,48 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
             return Result.Failure(Error.Validation("InstallmentPlan.Invalid", "Discount amount cannot be negative"));
         }
 
-        int parcelIndex = await _settlementRepository.CountByPlanAsync(plan.Id, cancellationToken) + 1;
+        SettlementKind kind;
+        int? installmentNumber = request.InstallmentNumber;
+
+        if (installmentNumber.HasValue)
+        {
+            if (installmentNumber.Value < 1 || installmentNumber.Value > plan.InstallmentCount)
+            {
+                return Result.Failure(Error.Validation("InstallmentPlan.Invalid", $"Installment number must be between 1 and {plan.InstallmentCount}"));
+            }
+
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken);
+            if (plan.IsFullySettled(totalSettled))
+            {
+                return Result.Failure(Error.Validation("InstallmentPlan.Invalid", "Plan is already fully settled"));
+            }
+
+            kind = SettlementKind.ByInstallment;
+        }
+        else
+        {
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken);
+            if (plan.IsFullySettled(totalSettled))
+            {
+                return Result.Failure(Error.Validation("InstallmentPlan.Invalid", "Plan is already fully settled"));
+            }
+
+            kind = SettlementKind.Extraordinary;
+        }
 
         var settlement = InstallmentSettlement.Create(
             request.InstallmentPlanId,
             request.SettledAmount,
-            request.DiscountAmount);
+            request.DiscountAmount,
+            kind,
+            installmentNumber);
 
         await _settlementRepository.AddAsync(settlement, cancellationToken);
 
         decimal transactionAmount = -(request.SettledAmount - request.DiscountAmount);
-        string description = $"Parcela {parcelIndex}/{plan.InstallmentCount} - Plano {plan.Id:N}";
+        string description = kind == SettlementKind.ByInstallment
+            ? $"Parcela {installmentNumber}/{plan.InstallmentCount} - {plan.Description}"
+            : $"Amortização extraordinária - {plan.Description}";
 
         DateTime occurredAt = request.OccurredAtUtc ?? DateTime.UtcNow;
 
@@ -91,7 +122,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
                 transactionAmount,
                 description,
                 occurredAt,
-                CategoryId: null,
+                CategoryId: plan.CategoryId,
                 CostCenterId: null,
                 Tags: null),
             cancellationToken);
@@ -100,6 +131,8 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
         {
             return Result.Failure(createResult.Error);
         }
+
+        settlement.LinkTransaction(createResult.Value);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();

@@ -934,6 +934,10 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("discount_amount");
 
+                    b.Property<int?>("InstallmentNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("installment_number");
+
                     b.Property<Guid>("InstallmentPlanId")
                         .HasColumnType("uuid")
                         .HasColumnName("installment_plan_id");
@@ -947,11 +951,22 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("settled_at_utc");
 
+                    b.Property<int>("SettlementKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("settlement_kind");
+
+                    b.Property<Guid?>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
                     b.HasKey("Id")
                         .HasName("pk_installment_settlements");
 
                     b.HasIndex("InstallmentPlanId")
                         .HasDatabaseName("ix_installment_settlements_installment_plan_id");
+
+                    b.HasIndex("InstallmentPlanId", "InstallmentNumber")
+                        .HasDatabaseName("ix_installment_settlements_installment_plan_id_installment_num");
 
                     b.ToTable("installment_settlements", "ledger");
                 });

@@ -1,6 +1,7 @@
 using Finance.Modules.Ledgers.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Finance.Modules.Ledgers.Infrastructure.InstallmentSettlements;
 
@@ -33,11 +34,25 @@ internal sealed class InstallmentSettlementConfiguration : IEntityTypeConfigurat
             .HasColumnName("settled_at_utc")
             .IsRequired();
 
+        builder.Property(s => s.SettlementKind)
+            .HasColumnName("settlement_kind")
+            .HasConversion(new EnumToNumberConverter<SettlementKind, int>())
+            .IsRequired();
+
+        builder.Property(s => s.InstallmentNumber)
+            .HasColumnName("installment_number");
+
+        builder.Property(s => s.TransactionId)
+            .HasColumnName("transaction_id");
+
         builder.HasIndex(s => s.InstallmentPlanId);
+        builder.HasIndex(s => new { s.InstallmentPlanId, s.InstallmentNumber });
 
         builder.HasOne<InstallmentPlan>()
             .WithMany()
             .HasForeignKey(s => s.InstallmentPlanId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Ignore(s => s.NetAmount);
     }
 }

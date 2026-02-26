@@ -25,6 +25,26 @@ internal sealed class TransactionRepository : ITransactionRepository
             .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, LinkedTransactionInfo>> GetLinkedInfoByIdsAsync(
+        Guid tenantId,
+        IEnumerable<Guid> transactionIds,
+        CancellationToken cancellationToken = default)
+    {
+        Guid[] ids = transactionIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return new Dictionary<Guid, LinkedTransactionInfo>();
+        }
+
+        return await _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId && ids.Contains(t.Id))
+            .Select(t => new { t.Id, t.Amount, t.OccurredAtUtc })
+            .ToDictionaryAsync(
+                t => t.Id,
+                t => new LinkedTransactionInfo(t.Amount, DateOnly.FromDateTime(t.OccurredAtUtc)),
+                cancellationToken);
+    }
+
     public async Task<bool> ExistsByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Transactions

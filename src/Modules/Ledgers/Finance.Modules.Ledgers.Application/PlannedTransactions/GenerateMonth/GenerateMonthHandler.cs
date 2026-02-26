@@ -15,6 +15,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
 {
     private readonly IBillRepository _billRepository;
     private readonly IInstallmentPlanRepository _installmentPlanRepository;
+    private readonly IInstallmentSettlementRepository _settlementRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
@@ -24,6 +25,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
     public GenerateMonthHandler(
         IBillRepository billRepository,
         IInstallmentPlanRepository installmentPlanRepository,
+        IInstallmentSettlementRepository settlementRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
         IPlannedTransactionRepository plannedTransactionRepository,
@@ -32,6 +34,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
     {
         _billRepository = billRepository;
         _installmentPlanRepository = installmentPlanRepository;
+        _settlementRepository = settlementRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
         _plannedTransactionRepository = plannedTransactionRepository;
@@ -82,6 +85,12 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 continue;
             }
 
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(installmentPlan.Id, cancellationToken);
+            if (installmentPlan.IsFullySettled(totalSettled))
+            {
+                continue;
+            }
+
             DateOnly installmentDate = installmentPlan.GetInstallmentDateForMonth(request.Year, request.Month);
             if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                     tenantId,
@@ -94,7 +103,9 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 continue;
             }
 
-            decimal installmentAmount = installmentPlan.GetInstallmentAmountForMonth(request.Year, request.Month);
+            decimal regularAmount = installmentPlan.GetInstallmentAmountForMonth(request.Year, request.Month);
+            decimal remainingBalance = installmentPlan.GetRemainingBalance(totalSettled);
+            decimal installmentAmount = Math.Min(regularAmount, remainingBalance);
             var plannedInstallment = PlannedTransaction.Create(
                 tenantId,
                 installmentPlan.LedgerId,
