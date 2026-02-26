@@ -6,6 +6,7 @@ COMPOSE_PORTS="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.ports.yml"
 ENV_FILE="${ROOT_DIR}/deploy/env/apps.env"
 REMOVE_ORPHANS="${REMOVE_ORPHANS:-false}"
 PUBLISH_API_PORT="${PUBLISH_API_PORT:-false}"
+PROJECT_NAME="${COMPOSE_PROJECT_NAME:-finance_api}"
 
 if [[ "${PUBLISH_API_PORT}" == "true" ]]; then
   COMPOSE_ARGS=(-f "${COMPOSE_MAIN}" -f "${COMPOSE_PORTS}")
@@ -14,15 +15,15 @@ else
 fi
 
 docker network create finance_stack >/dev/null 2>&1 || true
-docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" pull
+docker compose -p "${PROJECT_NAME}" --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" pull
 
 # Evita conflito de nome quando existem containers legados/manuais
 # com os mesmos nomes usados no compose.
 docker rm -f finance-api finance-worker >/dev/null 2>&1 || true
 
 if [[ "${REMOVE_ORPHANS}" == "true" ]]; then
-  docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d --remove-orphans
+  docker compose -p "${PROJECT_NAME}" --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d --remove-orphans
 else
-  docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d
+  docker compose -p "${PROJECT_NAME}" --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d
 fi
-docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" ps
+docker compose -p "${PROJECT_NAME}" --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" ps
