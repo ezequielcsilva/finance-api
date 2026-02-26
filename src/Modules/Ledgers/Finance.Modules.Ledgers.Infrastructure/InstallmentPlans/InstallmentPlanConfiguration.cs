@@ -38,7 +38,6 @@ internal sealed class InstallmentPlanConfiguration : IEntityTypeConfiguration<In
 
         builder.Property(p => p.Kind)
             .HasColumnName("kind")
-            .HasDefaultValue(InstallmentPlanKind.CreditCardPurchase)
             .IsRequired();
 
         builder.Property(p => p.TotalAmount)
