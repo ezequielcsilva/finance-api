@@ -19,11 +19,12 @@ dotnet run --project src/API/Finance.Api/Finance.Api.csproj
 
 No cliente do Keycloak usado pelo frontend, configure:
 
-- Redirect URIs: `https://finance.dev.contaclara.app/*`
-- Web Origins: `https://finance.dev.contaclara.app`
+- Redirect URIs: `https://finance.dev.contaclara.app/*`, `http://localhost:5173/*` (se frontend local)
+- Web Origins: `https://finance.dev.contaclara.app`, `http://localhost:5173` (se frontend local)
 
 ## Checklist CORS do backend
 
 - Permitir origin `https://finance.dev.contaclara.app`
+- **Frontend local contra API remota:** adicione `Cors__AllowedOrigins__1=http://localhost:5173` (e `__2` para 3000 se React) no `apps.env` da VM/deploy. Sem isso, requisições de `localhost:5173` para `finance.dev.contaclara.app` falham por CORS.
 - Se usar cookies/auth stateful, habilitar credenciais no CORS
 - Confirmar `Authentication__MetadataAddress` e `Keycloak__Authority` com `https://keycloak.dev.contaclara.app`

@@ -20,6 +20,7 @@
 - erro auth: validar `Authentication__MetadataAddress` e reachability para `https://keycloak.dev.contaclara.app`
 - fila/Rabbit: validar `ConnectionStrings__RabbitMQ`
 - API sem porta publicada: comportamento esperado no modo com Caddy (acesso via `https://finance.dev.contaclara.app/api`)
+- **CORS:** Frontend em `localhost:5173` chamando API em `finance.dev.contaclara.app` → adicione em `deploy/env/apps.env`: `Cors__AllowedOrigins__1=http://localhost:5173` e rode `vm-pull-and-restart.sh` ou reinicie o container da API. Keycloak também precisa ter `http://localhost:5173` em Redirect URIs e Web Origins.
 - Se precisar publicar porta em LAN: `PUBLISH_API_PORT=true ./deploy/scripts/vm-pull-and-restart.sh`
 
 ## Portainer Agent
