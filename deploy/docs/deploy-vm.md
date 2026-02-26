@@ -30,14 +30,17 @@ Workflow `ci-cd.yml`:
 
 1. `dotnet test`
 2. build/push imagens API e Worker no GHCR
-3. job `deploy_to_vm` com `environment: dev` (aprovação manual)
-4. validação de secrets + SSH direto e `vm-pull-and-restart.sh`
+3. job `deploy_to_vm` em runner self-hosted (`finance-home`) com `environment: dev`
+4. validação de secrets + SSH LAN e `vm-pull-and-restart.sh`
 
 ## Secrets necessários
 
-- `VM_HOST_APPS` (ex.: `finance.dev.contaclara.app` ou `192.168.1.29`)
-- `VM_USER` (ex.: `deployer`)
+- `VM_HOST_APPS_SSH` (recomendado; ex.: `192.168.1.29`)
+- `VM_HOST_APPS` (fallback legado, se `VM_HOST_APPS_SSH` nao existir)
+- `VM_USER` (ex.: `ezequiel`)
 - `SSH_PRIVATE_KEY`
+
+Importante: `finance.dev.contaclara.app` é dominio HTTP/HTTPS da aplicacao, nao host SSH de deploy. No modo self-hosted, use IP/hostname LAN para SSH.
 
 ## Portainer Agent (opcional, recomendado)
 

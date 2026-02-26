@@ -79,7 +79,7 @@ jobs:
           tags: ${{ steps.vars.outputs.worker_tags }}
 
   deploy_to_vm:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, finance-home]
     needs: build_and_push_images
     environment: dev
     steps:
@@ -95,40 +95,40 @@ jobs:
       - name: Validate deploy secrets and SSH access
         env:
           VM_HOST_APPS: ${{ secrets.VM_HOST_APPS }}
+          VM_HOST_APPS_SSH: ${{ secrets.VM_HOST_APPS_SSH }}
           VM_USER: ${{ secrets.VM_USER }}
         run: |
           set -euo pipefail
-          test -n "${VM_HOST_APPS}" || (echo "Secret VM_HOST_APPS vazio" && exit 1)
+          SSH_HOST="${VM_HOST_APPS_SSH:-${VM_HOST_APPS:-}}"
+          test -n "${SSH_HOST}" || (echo "Secrets VM_HOST_APPS_SSH/VM_HOST_APPS vazios" && exit 1)
           test -n "${VM_USER}" || (echo "Secret VM_USER vazio" && exit 1)
-          case "${VM_HOST_APPS}" in
-            100.*|*.ts.net|*.tailnet*|*-vm)
-              echo "VM_HOST_APPS parece host Tailscale (${VM_HOST_APPS}). Use IP/DNS acessivel sem tailnet."
-              exit 1
-              ;;
-          esac
-          ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${VM_HOST_APPS}" "echo ssh-ok"
+          ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${SSH_HOST}" "echo ssh-ok"
 
       - name: Sync repo to apps VM
         env:
           VM_HOST_APPS: ${{ secrets.VM_HOST_APPS }}
+          VM_HOST_APPS_SSH: ${{ secrets.VM_HOST_APPS_SSH }}
           VM_USER: ${{ secrets.VM_USER }}
         run: |
           set -euo pipefail
+          SSH_HOST="${VM_HOST_APPS_SSH:-${VM_HOST_APPS:-}}"
           rsync -az --delete \
             --exclude ".git" \
             --exclude "deploy/env/*.env" \
             -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
-            ./ "${VM_USER}@${VM_HOST_APPS}:/srv/finance/finance-api/"
+            ./ "${VM_USER}@${SSH_HOST}:/srv/finance/finance-api/"
 
       - name: Deploy on apps VM
         env:
           VM_HOST_APPS: ${{ secrets.VM_HOST_APPS }}
+          VM_HOST_APPS_SSH: ${{ secrets.VM_HOST_APPS_SSH }}
           VM_USER: ${{ secrets.VM_USER }}
           IMAGE_API: ${{ needs.build_and_push_images.outputs.image_api }}
           IMAGE_WORKER: ${{ needs.build_and_push_images.outputs.image_worker }}
         run: |
           set -euo pipefail
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${VM_HOST_APPS}" <<EOF
+          SSH_HOST="${VM_HOST_APPS_SSH:-${VM_HOST_APPS:-}}"
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${SSH_HOST}" <<EOF
           set -euo pipefail
           cd /srv/finance/finance-api
           chmod +x deploy/scripts/*.sh
