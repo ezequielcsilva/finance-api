@@ -572,7 +572,7 @@ Envie o header `X-Tenant-Id` com o GUID do tenant em todas as requisições (exc
 
 ## Migrations
 
-As migrations são aplicadas automaticamente em Development ao iniciar a API.
+As migrations são aplicadas automaticamente ao iniciar a API (em todos os ambientes, incluindo Production no deploy).
 
 Para criar novas migrations:
 

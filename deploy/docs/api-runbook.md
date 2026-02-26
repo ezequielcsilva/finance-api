@@ -104,8 +104,13 @@ Isso indica que o Jaeger está recebendo apenas tráfego interno; a API e o Work
 
 ## Erros de banco / migrations
 
+As migrations (Ledger, Tenancy, Analytics, Receivables, Products, EventLog) são aplicadas **na subida da API** em todos os ambientes (Development, IntegrationTest e Production). Ao fazer deploy, o container da API executa `ApplyMigrations()` no startup; pendências como `reserve_account_id` em `ledger.goals` são resolvidas nessa hora. Se um erro 42703 aparecer após deploy, confira os logs do container no momento do startup para ver se alguma migration falhou.
+
 - **42703: column l.ledger_type does not exist (POSITION: 47)**  
   A coluna na tabela `ledger.ledgers` é `"type"` (palavra reservada no PostgreSQL). A query em `FinancialSnapshotReader` deve referenciar como `l."type"` (identificador entre aspas), não `l.type`. A correção está no código desse reader.
+
+- **42703: column g.reserve_account_id does not exist**  
+  A coluna é criada pela migration `AddGoalReserveAccountAndDayOfMonth`. Com migrations rodando no startup (em todos os ambientes), o próximo deploy deve aplicá-la. Se o erro persistir, rodar manualmente: `dotnet ef database update --project src/Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure --startup-project src/API/Finance.Api --context LedgerDbContext`.
 
 ## Portainer Agent
 
