@@ -21,7 +21,10 @@ internal sealed class InstallmentPlanRepository : IInstallmentPlanRepository
 
     public async Task<InstallmentPlan?> FindByIdAsync(Guid tenantId, Guid installmentPlanId, CancellationToken cancellationToken = default)
     {
+        // IgnoreQueryFilters: o tenant já é passado explicitamente; evita que o filtro global
+        // (que depende de ICurrentTenant no escopo) falhe quando o contexto é processado fora do HTTP (ex.: inbox).
         return await _dbContext.InstallmentPlans
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == installmentPlanId, cancellationToken);
     }
 
