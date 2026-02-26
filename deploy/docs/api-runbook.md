@@ -112,6 +112,9 @@ As migrations (Ledger, Tenancy, Analytics, Receivables, Products, EventLog) são
 - **42703: column g.reserve_account_id does not exist**  
   A coluna é criada pela migration `AddGoalReserveAccountAndDayOfMonth`. Com migrations rodando no startup (em todos os ambientes), o próximo deploy deve aplicá-la. Se o erro persistir, rodar manualmente: `dotnet ef database update --project src/Modules/Ledgers/Finance.Modules.Ledgers.Infrastructure --startup-project src/API/Finance.Api --context LedgerDbContext`.
 
+- **42703: column l.ledger_type does not exist** em **GetDashboardSummaryQuery** / `/api/v1/dashboard/summary`  
+  A tabela é `analytics.ledger_balance_snapshots` (módulo Analytics). A coluna `ledger_type` é adicionada pela migration `AddLedgerTypeToLedgerBalanceSnapshot` ou pela de reparo `EnsureLedgerBalanceSnapshotLedgerType`. O próximo deploy (com migrations no startup) deve aplicá-la. Se persistir: `dotnet ef database update --project src/Modules/Analytics/Finance.Modules.Analytics.Infrastructure --startup-project src/API/Finance.Api --context AnalyticsDbContext`.
+
 ## Portainer Agent
 
 Subir:
