@@ -75,12 +75,12 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         cmd.CommandText = @"
             SELECT l.id, l.name,
                 COALESCE(SUM(t.amount), 0) as balance,
-                l.type as ledger_type
+                l.""type"" as ledger_type
             FROM ledger.ledgers l
             LEFT JOIN ledger.accounts a ON a.ledger_id = l.id AND a.tenant_id = @tenantId
             LEFT JOIN ledger.transactions t ON t.account_id = a.id AND t.tenant_id = @tenantId
             WHERE l.tenant_id = @tenantId
-            GROUP BY l.id, l.name, l.type";
+            GROUP BY l.id, l.name, l.""type""";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
         await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);

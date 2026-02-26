@@ -20,9 +20,42 @@
 - erro auth: validar `Authentication__MetadataAddress` e reachability para `https://keycloak.dev.contaclara.app`
 - fila/Rabbit: validar `ConnectionStrings__RabbitMQ`
 - API sem porta publicada: comportamento esperado no modo com Caddy (acesso via `https://finance.dev.contaclara.app/api`)
+- **API não acessível pela URL:** Ver seção [API não responde pela URL](#api-não-responde-pela-url) abaixo.
 - **CORS:** Frontend em `localhost:5173` chamando API em `finance.dev.contaclara.app` → adicione em `deploy/env/apps.env`: `Cors__AllowedOrigins__1=http://localhost:5173` e rode `vm-pull-and-restart.sh` ou reinicie o container da API. Keycloak também precisa ter `http://localhost:5173` em Redirect URIs e Web Origins.
 - Se precisar publicar porta em LAN: `PUBLISH_API_PORT=true ./deploy/scripts/vm-pull-and-restart.sh`
 - **Jaeger sem traces:** Ver seção [Jaeger e tracing](#jaeger-e-tracing) abaixo.
+- **42703: column l.ledger_type does not exist:** Causado por `type` ser palavra reservada no PostgreSQL; a query em `FinancialSnapshotReader` deve referenciar `l."type"`. Ver [Erros de banco / migrations](#erros-de-banco--migrations).
+
+## API não responde pela URL
+
+Se `https://finance.dev.contaclara.app/api` (ou a URL que você usa) parar de responder após alterações (ex.: ativar UFW), confira na **VM onde rodam os apps**:
+
+1. **Containers da API e do Worker**
+   ```bash
+   docker ps -a | grep -E "finance-api|finance-worker"
+   ```
+   Ambos devem estar `Up`. Se estiverem `Exited`, veja os logs: `docker logs finance-api`.
+
+2. **Firewall (UFW) na apps VM**  
+   Se o UFW foi ativado (ex.: durante troubleshooting do Jaeger), ele pode estar bloqueando HTTP/HTTPS. Libere as portas do tráfego web:
+   ```bash
+   sudo ufw allow 80/tcp
+   sudo ufw allow 443/tcp
+   sudo ufw reload
+   sudo ufw status
+   ```
+   Depois teste de novo no browser ou: `curl -sI https://finance.dev.contaclara.app/api/health` (ou a URL que você usa).
+
+3. **Caddy / proxy reverso**  
+   O acesso pela URL normalmente passa por um proxy (ex.: Caddy). Se o Caddy estiver na mesma VM, confira se o container/serviço do Caddy está de pé e se o Caddyfile aponta para o serviço `finance-api:8080` na rede `finance_stack`. Se o Caddy estiver em outra VM (infra), confira firewall e conectividade entre elas.
+
+4. **Acesso direto na LAN (teste)**  
+   Para isolar se o problema é rede/proxy ou a API em si, publique a porta da API temporariamente e teste pelo IP da VM:
+   ```bash
+   PUBLISH_API_PORT=true ./deploy/scripts/vm-up-apps.sh
+   curl -s http://192.168.1.29:8080/health
+   ```
+   (troque o IP pelo da sua apps VM). Se responder, a API está ok e o problema é proxy/DNS/firewall.
 
 ## Jaeger e tracing
 
@@ -68,6 +101,11 @@ Isso indica que o Jaeger está recebendo apenas tráfego interno; a API e o Work
 - Infra: Jaeger com `COLLECTOR_OTLP_ENABLED=true` e porta 4317 exposta; UFW permitindo 4317 da rede dos apps.
 - Verificar: `docker exec finance-api env | grep OTEL` e `docker exec finance-worker env | grep OTEL`.
 - No Jaeger UI, buscar pelos serviços **Finance.Api** e **Finance.Worker** (não "jaeger-all-in-one").
+
+## Erros de banco / migrations
+
+- **42703: column l.ledger_type does not exist (POSITION: 47)**  
+  A coluna na tabela `ledger.ledgers` é `"type"` (palavra reservada no PostgreSQL). A query em `FinancialSnapshotReader` deve referenciar como `l."type"` (identificador entre aspas), não `l.type`. A correção está no código desse reader.
 
 ## Portainer Agent
 
