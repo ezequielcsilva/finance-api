@@ -142,5 +142,5 @@ jobs:
           else
             echo "GHCR_WORKER_IMAGE=${IMAGE_WORKER}" >> deploy/env/apps.env
           fi
-          ./deploy/scripts/vm-pull-and-restart.sh
+          REMOVE_ORPHANS=true ./deploy/scripts/vm-pull-and-restart.sh
           EOF

@@ -15,6 +15,11 @@ fi
 
 docker network create finance_stack >/dev/null 2>&1 || true
 docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" pull
+
+# Evita conflito de nome quando existem containers legados/manuais
+# com os mesmos nomes usados no compose.
+docker rm -f finance-api finance-worker >/dev/null 2>&1 || true
+
 if [[ "${REMOVE_ORPHANS}" == "true" ]]; then
   docker compose --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" up -d --remove-orphans
 else
