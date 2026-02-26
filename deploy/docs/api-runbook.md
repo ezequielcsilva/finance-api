@@ -26,23 +26,48 @@
 
 ## Jaeger e tracing
 
-**Por que o Jaeger não mostrava traces da API, Worker e Frontend:**
+**Serviços que enviam traces:** a API aparece como **Finance.Api** e o Worker como **Finance.Worker**. No Jaeger UI, use o dropdown "Service" e procure por esses nomes (não por "jaeger-all-in-one", que é só o próprio Jaeger).
 
-1. **API**
-   - A API já usa OpenTelemetry (em `AddInfrastructure`) e envia para `OTEL_EXPORTER_OTLP_ENDPOINT` ou `OpenTelemetry:OtlpEndpoint`.
-   - Se não aparecer nada no Jaeger: (1) use **IP explícito** no env (ex: `http://192.168.1.32:4317`), pois `${INFRA_HOST}` **não é expandido** pelo Docker no `env_file`; (2) confira conectividade e firewall: `docker exec finance-api env | grep OTEL` e teste acesso à infra na porta 4317.
+### Se no Jaeger só aparece o serviço "jaeger-all-in-one"
 
-2. **Worker**
-   - O Worker **não tinha instrumentação OpenTelemetry** (apenas `AddClock` e o hosted service). Foi adicionado `AddOpenTelemetryForWorker(builder.Configuration)` e o mesmo `env_file` (`apps.env`) com `OTEL_EXPORTER_OTLP_ENDPOINT` passa a enviar traces (e métricas) para o Jaeger. Serviço aparece como `Finance.Worker`.
+Isso indica que o Jaeger está recebendo apenas tráfego interno; a API e o Worker não estão conseguindo enviar OTLP ou o coletor OTLP está desligado.
 
-3. **Frontend**
-   - O frontend (finance-app) **não tem** OpenTelemetry/Jaeger configurado. Para ver traces do browser seria necessário instrumentar com algo como `@opentelemetry/sdk-trace-web` e exporter OTLP (tarefa separada).
+1. **Habilitar OTLP no Jaeger (obrigatório)**  
+   O container Jaeger all-in-one precisa aceitar OTLP gRPC na porta 4317. Suba o Jaeger com:
+   ```bash
+   COLLECTOR_OTLP_ENABLED=true
+   ```
+   e exponha a porta **4317** (gRPC). Sem isso, só aparecem traces do próprio Jaeger.
+
+2. **Confirmar env nos containers**  
+   Na VM onde rodam os apps:
+   ```bash
+   docker exec finance-api env | grep OTEL
+   docker exec finance-worker env | grep OTEL
+   ```
+   Deve aparecer `OTEL_EXPORTER_OTLP_ENDPOINT=http://<IP_INFRA>:4317` (IP numérico, ex: `http://192.168.1.32:4317`). Se estiver vazio ou com `${INFRA_HOST}`, o Docker não expande variáveis no `env_file` — use o IP explícito em `deploy/env/apps.env`.
+
+3. **Conectividade e firewall**  
+   Da VM dos apps, a infra na porta 4317 precisa ser acessível (ex: `nc -zv 192.168.1.32 4317`). Se usar UFW na infra, libere a porta 4317 para a rede dos apps: `sudo ufw allow from 192.168.1.0/24 to any port 4317` (na **VM de infra**).
+
+4. **"Connection refused" mesmo com UFW aberto**  
+   Se na infra `nc -zv 127.0.0.1 4317` funciona mas o teste da apps-vm falha, dentro do container o Jaeger escuta em **127.0.0.1:4317** por padrão. No compose do Jaeger (repo **finance-infra**), adicione no serviço `jaeger` a variável de ambiente **`COLLECTOR_OTLP_GRPC_HOST_PORT: "0.0.0.0:4317"`**. Depois: `docker compose ... up -d --force-recreate jaeger`. Exemplo: [docker-compose.observability.jaeger-example.yml](docker-compose.observability.jaeger-example.yml).
+
+5. **Reiniciar os apps após alterar env**  
+   Depois de mudar `apps.env`, rode `./deploy/scripts/vm-pull-and-restart.sh` ou reinicie os containers da API e do Worker. Faça algumas requisições à API para gerar traces.
+
+**Resumo (API e Worker):**
+
+- **API:** OpenTelemetry em `AddInfrastructure`; envia para `OTEL_EXPORTER_OTLP_ENDPOINT` ou `OpenTelemetry:OtlpEndpoint`.
+- **Worker:** `AddOpenTelemetryForWorker(builder.Configuration)`; mesmo `env_file` com `OTEL_EXPORTER_OTLP_ENDPOINT`; serviço aparece como `Finance.Worker`.
+- **Frontend:** não tem OpenTelemetry; para traces do browser seria necessário instrumentar o frontend (tarefa separada).
 
 **Checklist rápido**
 
 - `deploy/env/apps.env`: `OTEL_EXPORTER_OTLP_ENDPOINT=http://<IP_INFRA>:4317` (IP explícito).
 - Infra: Jaeger com `COLLECTOR_OTLP_ENABLED=true` e porta 4317 exposta; UFW permitindo 4317 da rede dos apps.
 - Verificar: `docker exec finance-api env | grep OTEL` e `docker exec finance-worker env | grep OTEL`.
+- No Jaeger UI, buscar pelos serviços **Finance.Api** e **Finance.Worker** (não "jaeger-all-in-one").
 
 ## Portainer Agent
 

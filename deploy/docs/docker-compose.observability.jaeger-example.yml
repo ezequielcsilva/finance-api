@@ -1,0 +1,28 @@
+# Exemplo de compose para Jaeger na VM de infra (finance-infra).
+# Use na infra: publicar 4317 em 0.0.0.0 para a API/Worker na apps-vm conectarem.
+#
+# Copie ou adapte no repo finance-infra em:
+#   deploy/compose/docker-compose.observability.yml
+#
+# Após alterar, na infra VM:
+#   cd /srv/finance/finance-infra
+#   docker compose -f deploy/compose/docker-compose.observability.yml up -d
+#   nc -zv 192.168.1.32 4317
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.59
+    container_name: finance-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      # Obrigatório: por padrão o Jaeger escuta em 127.0.0.1:4317; sem isso conexões externas recebem RST
+      COLLECTOR_OTLP_GRPC_HOST_PORT: "0.0.0.0:4317"
+    ports:
+      # OTLP gRPC: publicar em 0.0.0.0 para aceitar conexões da apps-vm (não use 127.0.0.1)
+      - "4317:4317"
+      # UI
+      - "16686:16686"
+    # Opcional: usar variável do .env
+    # ports:
+    #   - "${JAEGER_OTLP_GRPC_PORT:-4317}:4317"
+    #   - "16686:16686"
