@@ -187,13 +187,17 @@ public static class InfrastructureConfiguration
                 tracing.AddSource("Finance.Worker");
                 tracing.AddHttpClientInstrumentation();
                 if (!string.IsNullOrEmpty(otlpEndpoint))
+                {
                     tracing.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+                }
             })
             .WithMetrics(metrics =>
             {
                 metrics.AddRuntimeInstrumentation();
                 if (!string.IsNullOrEmpty(otlpEndpoint))
+                {
                     metrics.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));
+                }
             });
 
         return services;
