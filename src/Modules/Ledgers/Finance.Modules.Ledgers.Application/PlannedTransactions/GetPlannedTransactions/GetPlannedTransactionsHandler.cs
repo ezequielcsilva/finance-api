@@ -245,6 +245,11 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
 
     private static string BuildInstallmentPlanDescription(InstallmentPlan plan, DateOnly plannedDate)
     {
+        if (plan.InstallmentCount == 1 && plan.Kind == InstallmentPlanKind.CreditCardPurchase)
+        {
+            return $"Compra à vista - {plan.Description}";
+        }
+
         int installmentNumber = plan.GetInstallmentNumberForMonth(plannedDate.Year, plannedDate.Month);
         string prefix = plan.Kind == InstallmentPlanKind.DebtFinancing ? "Financiamento" : "Parcela";
         return $"{prefix} {installmentNumber}/{plan.InstallmentCount} - {plan.Description}";
