@@ -228,4 +228,63 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         Guid? CategoryId,
         Guid? TransferGroupId,
         string? TransferKind);
+
+    private sealed record AccountWithBalanceDto(
+        Guid Id,
+        int AccountType,
+        decimal Balance,
+        decimal? CurrentBill,
+        DateOnly? CurrentBillDueDate,
+        decimal? CreditLimit,
+        decimal? CommittedLimit,
+        decimal? AvailableLimit);
+
+    /// <summary>
+    /// Bill (assinatura recorrente) no cartão: gera planned; currentBill e limite devem refletir o compromisso.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task BillOnCreditCard_AppearsInCurrentBillAndImpactsLimit()
+    {
+        await Factory.SeedTestDataAsync();
+
+        Guid ledgerId = await HttpClient.CreateLedgerAsync();
+        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
+        Guid creditCardAccountId = await HttpClient.CreateCreditCardAccountAsync(ledgerId, paymentAccountId, creditLimit: 5000m);
+
+        _ = await HttpClient.CreateBillAsync(
+            ledgerId,
+            paymentAccountId: creditCardAccountId,
+            name: "Streaming mensal",
+            amount: 55m,
+            dueDay: 15);
+
+        var utc = DateTime.UtcNow;
+        int y = utc.Year;
+        int m = utc.Month;
+        for (int i = 0; i < 3; i++)
+        {
+            int ym = m + i;
+            int yy = y;
+            if (ym > 12)
+            {
+                ym -= 12;
+                yy++;
+            }
+            await HttpClient.PostAsync(
+                $"/api/v1/planned-transactions/generate-month?year={yy}&month={ym}",
+                null);
+        }
+
+        var accounts = await HttpClient.GetFromJsonAsync<List<AccountWithBalanceDto>>(
+            "/api/v1/accounts",
+            JsonOptions);
+        accounts.Should().NotBeNull();
+        var card = accounts!.FirstOrDefault(a => a.Id == creditCardAccountId);
+        card.Should().NotBeNull("cartão deve existir");
+        card!.CurrentBill.Should().BeGreaterThan(0, "fatura atual deve incluir Bill planejada no ciclo");
+        card.CurrentBill.Should().BeGreaterOrEqualTo(55m, "fatura deve incluir pelo menos o valor da Bill (55)");
+        card.CommittedLimit.Should().BeGreaterThan(0);
+        card.AvailableLimit.Should().BeLessThan(card.CreditLimit ?? 5000m);
+    }
 }

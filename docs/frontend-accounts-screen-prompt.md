@@ -12,10 +12,10 @@ O backend expõe as contas com os seguintes campos relevantes:
 
 ### Cartão de crédito (accountType: 1)
 - **balance**: saldo contábil (compras − pagamentos). Uso interno; exibir **currentBill** como fatura.
-- **currentBill**: valor da próxima fatura (compras do ciclo + parcelas do ciclo). Exibir como "Fatura atual".
+- **currentBill**: valor da próxima fatura. Inclui: transações do ciclo + compromissos planejados do ciclo (InstallmentPlan + Bill). Exibir como "Fatura atual".
 - **currentBillDueDate**: data de vencimento da próxima fatura (formato `yyyy-MM-dd`).
 - **creditLimit**: limite total.
-- **committedLimit**: limite comprometido (currentBill + parcelas de ciclos futuros).
+- **committedLimit**: limite comprometido (currentBill + cobranças planejadas de ciclos futuros: InstallmentPlan + Bill).
 - **availableLimit**: limite disponível.
 - **closingDay**, **dueDay**: dia de fechamento e vencimento (para referência).
 
@@ -86,6 +86,14 @@ Para cartões, exibir a data de vencimento em destaque:
   "dueDay": 20
 }
 ```
+
+## Compromissos do cartão (planned-transactions)
+
+Para exibir os itens que compõem a fatura (compras, parcelas, assinaturas recorrentes), use:
+
+`GET /api/v1/planned-transactions?year=YYYY&month=MM&ledgerId=<opcional>`
+
+Filtre por `accountId` do cartão para ver apenas compromissos desse cartão. O retorno inclui `description`, `accountId`, `accountName`, `categoryId`, `categoryName` para cada item (InstallmentPlan, Bill, etc.).
 
 ## Resumo de comportamento esperado
 

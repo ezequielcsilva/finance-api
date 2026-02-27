@@ -30,7 +30,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         Dictionary<Guid, decimal> plannedImpactByAccount = await GetPlannedImpactByAccountAsync(
             connection, tenantId, ledgerId, today, endDate, cancellationToken);
 
-        Dictionary<Guid, decimal> futureInstallmentsByAccount = await GetTotalFutureInstallmentsByAccountAsync(
+        Dictionary<Guid, decimal> futurePlannedChargesByAccount = await GetTotalFuturePlannedChargesByAccountAsync(
             connection, tenantId, ledgerId, cancellationToken);
 
         const string baseSql = @"
@@ -72,11 +72,11 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 : balance + plannedImpact;
             decimal? creditLimit = await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11);
 
-            decimal futureInstallments = futureInstallmentsByAccount.GetValueOrDefault(accountId, 0m);
-            var (currentBill, currentBillDueDate, installmentsInCycle) = currentBillByAccount.GetValueOrDefault(
+            decimal futurePlannedCharges = futurePlannedChargesByAccount.GetValueOrDefault(accountId, 0m);
+            var (currentBill, currentBillDueDate, plannedChargesInCycle) = currentBillByAccount.GetValueOrDefault(
                 accountId, (0m, default, 0m));
             (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(
-                accountType, creditLimit, currentBill, futureInstallments, installmentsInCycle);
+                accountType, creditLimit, currentBill, futurePlannedCharges, plannedChargesInCycle);
 
             decimal? dtoCurrentBill = accountType == AccountType.CreditCard ? currentBill : null;
             DateOnly? dtoCurrentBillDueDate = accountType == AccountType.CreditCard && currentBillDueDate != default ? currentBillDueDate : null;
@@ -105,8 +105,8 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
     }
 
     /// <summary>
-    /// Para cartão de crédito: limite comprometido (fatura atual + parcelas de ciclos futuros) e limite disponível.
-    /// currentBill já inclui as parcelas do ciclo atual; totalFutureInstallments inclui todas as parcelas.
+    /// Para cartão de crédito: limite comprometido (fatura atual + cobranças planejadas de ciclos futuros) e limite disponível.
+    /// currentBill já inclui transações + InstallmentPlan + Bill do ciclo atual; totalFuturePlannedCharges inclui InstallmentPlan + Bill de todos os períodos.
     /// </summary>
     private static (decimal? CommittedLimit, decimal? AvailableLimit) ComputeCreditCardLimitFields(
         AccountType accountType,
@@ -130,7 +130,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
     /// <summary>
     /// Para cartões com closingDay/dueDay: valor da próxima fatura e data de vencimento.
-    /// Fatura = transações do ciclo + parcelas planejadas do ciclo. Ciclo: (closingDay+1) do mês anterior até closingDay do mês da fatura.
+    /// Fatura = transações do ciclo + parcelas planejadas do ciclo (InstallmentPlan + Bill). Ciclo: (closingDay+1) do mês anterior até dueDay do mês da fatura.
     /// </summary>
     private static async Task<Dictionary<Guid, (decimal CurrentBill, DateOnly DueDate, decimal InstallmentsInCycle)>> GetCurrentBillByAccountAsync(
         NpgsqlConnection connection,
@@ -212,9 +212,33 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     instSum = (decimal)(await cmdPt.ExecuteScalarAsync(cancellationToken) ?? 0m);
                 }
 
-                decimal cycleNet = txSum + instSum;
+                decimal billSum = 0m;
+                await using (var cmdBill = connection.CreateCommand())
+                {
+                    string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
+                    cmdBill.CommandText = $@"
+                        SELECT COALESCE(SUM(pt.amount), 0)
+                        FROM ledger.planned_transactions pt
+                        INNER JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+                        WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned'
+                        AND b.payment_account_id = @accountId
+                        AND pt.planned_date >= @cycleStart AND pt.planned_date <= @cycleEnd
+                        {ptLedgerFilter}";
+                    cmdBill.Parameters.AddWithValue("@accountId", card.Id);
+                    cmdBill.Parameters.AddWithValue("@tenantId", tenantId);
+                    cmdBill.Parameters.AddWithValue("@cycleStart", cycleStart);
+                    cmdBill.Parameters.AddWithValue("@cycleEnd", cycleEnd);
+                    if (ledgerId.HasValue)
+                    {
+                        cmdBill.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+                    }
+                    billSum = (decimal)(await cmdBill.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                }
+
+                decimal cycleNet = txSum + instSum + billSum;
                 decimal currentBill = cycleNet < 0 ? -cycleNet : 0m;
-                result[card.Id] = (currentBill, dueDate, instSum);
+                decimal plannedChargesInCycle = instSum + billSum;
+                result[card.Id] = (currentBill, dueDate, plannedChargesInCycle);
             }
         }
 
@@ -222,10 +246,10 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
     }
 
     /// <summary>
-    /// Soma de todas as parcelas futuras (planned_transactions InstallmentPlan) por conta.
+    /// Soma de todas as cobranças planejadas futuras (InstallmentPlan + Bill) por conta de cartão.
     /// Valores são negativos (débito no cartão). Usado para limite comprometido do cartão.
     /// </summary>
-    private static async Task<Dictionary<Guid, decimal>> GetTotalFutureInstallmentsByAccountAsync(
+    private static async Task<Dictionary<Guid, decimal>> GetTotalFuturePlannedChargesByAccountAsync(
         NpgsqlConnection connection,
         Guid tenantId,
         Guid? ledgerId,
@@ -239,13 +263,18 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = $@"
-            SELECT ip.account_id, COALESCE(SUM(pt.amount), 0)
-            FROM ledger.planned_transactions pt
-            INNER JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
-            WHERE pt.tenant_id = @tenantId
-            AND pt.status = 'Planned'
-            {ledgerFilter}
-            GROUP BY ip.account_id";
+            SELECT account_id, SUM(amount) FROM (
+                SELECT ip.account_id, pt.amount
+                FROM ledger.planned_transactions pt
+                INNER JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
+                WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned' {ledgerFilter}
+                UNION ALL
+                SELECT b.payment_account_id, pt.amount
+                FROM ledger.planned_transactions pt
+                INNER JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+                WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned' {ledgerFilter}
+            ) sub
+            GROUP BY account_id";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         if (ledgerId.HasValue)
         {

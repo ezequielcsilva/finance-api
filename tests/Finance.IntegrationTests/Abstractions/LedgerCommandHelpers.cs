@@ -82,6 +82,30 @@ internal static class LedgerCommandHelpers
         return body!.Id;
     }
 
+    internal static async Task<Guid> CreateBillAsync(
+        this HttpClient client,
+        Guid ledgerId,
+        Guid paymentAccountId,
+        string name,
+        decimal amount,
+        int dueDay = 15,
+        bool isEssential = false)
+    {
+        var response = await client.PostAsJsonAsync("/api/v1/bills", new
+        {
+            LedgerId = ledgerId,
+            Name = name,
+            Amount = amount,
+            DueDay = dueDay,
+            Category = "Assinaturas",
+            IsEssential = isEssential,
+            PaymentAccountId = paymentAccountId
+        });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
+        return body!.Id;
+    }
+
     internal static async Task PayCreditCardAsync(
         this HttpClient client,
         Guid creditCardAccountId,

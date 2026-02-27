@@ -95,15 +95,23 @@ Quando o usuário confirmar o pagamento da fatura:
    - extrato / transações reais (as compras e parcelas passam a aparecer como transações)
 2. Atualizar o `currentBill` do cartão (deve zerar ou diminuir conforme o pagamento).
 
-## 3. Listar compromissos da fatura
+## 3. Assinaturas recorrentes no cartão (Bills)
+
+Bills com `paymentAccountId` = conta do cartão geram compromissos mensais (assim como compras). Use:
+
+**Endpoint:** `POST /api/v1/bills` com `paymentAccountId` = ID da conta do cartão
+
+O `currentBill` e `committedLimit` do cartão já incluem essas assinaturas. Para exibir na tela do cartão, filtre `planned-transactions` por `accountId` — os itens com `sourceType === "Bill"` aparecem junto com InstallmentPlan.
+
+## 4. Listar compromissos da fatura
 
 Para exibir os itens que compõem a fatura antes do pagamento:
 
 **Endpoint:** `GET /api/v1/planned-transactions?year=2026&month=3&ledgerId=<opcional>`
 
-Os compromissos com `sourceType === "InstallmentPlan"` e `accountId` do cartão correspondem às compras/parcelas do cartão para aquele mês.
+Filtre por `accountId` do cartão. Os compromissos com `sourceType === "InstallmentPlan"` ou `sourceType === "Bill"` e `accountId` do cartão correspondem às compras/parcelas/assinaturas do cartão para aquele mês. O retorno inclui `description`, `accountName`, `categoryName`.
 
-## 4. Fluxo recomendado na UI
+## 5. Fluxo recomendado na UI
 
 ```
 [Novo lançamento em conta cartão]
@@ -121,7 +129,7 @@ Os compromissos com `sourceType === "InstallmentPlan"` e `accountId` do cartão 
   Refresh: planned-transactions + transações + currentBill
 ```
 
-## 5. Observações
+## 6. Observações
 
 - **Não** criar transações diretas (`POST /transactions`) para compras no cartão. Use sempre `installment-plans` para manter o fluxo de compromisso até pagar.
 - Enviar `statementDueDate` no pagamento evita erro de mês quando o usuário pagar antecipado ou atrasado.
