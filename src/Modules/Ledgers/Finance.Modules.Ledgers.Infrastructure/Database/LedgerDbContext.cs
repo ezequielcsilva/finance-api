@@ -102,7 +102,9 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new LedgerPeriodConfiguration());
         modelBuilder.ApplyConfiguration(new ReconciliationDiscrepancyConfiguration());
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration(Schemas.Ledger));
+        modelBuilder.ApplyConfiguration(new OutboxMessageConsumerConfiguration(Schemas.Ledger));
         modelBuilder.ApplyConfiguration(new InboxMessageConfiguration(Schemas.Ledger));
+        modelBuilder.ApplyConfiguration(new InboxMessageConsumerConfiguration(Schemas.Ledger));
 
         ApplyTenantQueryFilters(modelBuilder);
     }

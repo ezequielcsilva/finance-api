@@ -5,7 +5,9 @@ using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Infrastructure.Inbox;
 using Finance.Common.Infrastructure.Serialization;
+using Finance.Modules.Ledgers.IntegrationEvents;
 using Finance.Modules.Ledgers.Presentation;
+using Finance.Modules.Tenants.IntegrationEvents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -24,6 +26,13 @@ internal sealed class ProcessInboxJob(
 {
     private const string Schema = "ledger";
 
+    private static readonly IReadOnlyDictionary<string, Type> IntegrationEventTypeMap = new Dictionary<string, Type>(StringComparer.Ordinal)
+    {
+        [nameof(InstallmentPlanCreatedIntegrationEvent)] = typeof(InstallmentPlanCreatedIntegrationEvent),
+        [nameof(TenantCreatedIntegrationEvent)] = typeof(TenantCreatedIntegrationEvent),
+        [nameof(SubscriptionPlanUpgradedIntegrationEvent)] = typeof(SubscriptionPlanUpgradedIntegrationEvent)
+    };
+
     public async Task Execute(IJobExecutionContext context)
     {
         logger.LogInformation("Ledger - Beginning to process inbox messages");
@@ -39,22 +48,32 @@ internal sealed class ProcessInboxJob(
 
             try
             {
-                IIntegrationEvent? integrationEvent = JsonConvert.DeserializeObject<IIntegrationEvent>(
-                    inboxMessage.Content,
-                    SerializerSettings.Instance);
-
-                if (integrationEvent is not null)
+                Type? eventType = IntegrationEventTypeMap.GetValueOrDefault(inboxMessage.Type);
+                if (eventType is null)
                 {
-                    using IServiceScope scope = serviceScopeFactory.CreateScope();
+                    exception = new InvalidOperationException($"Unknown inbox message type: {inboxMessage.Type}");
+                    logger.LogWarning("Ledger - Unknown inbox message type {Type}, message {MessageId}", inboxMessage.Type, inboxMessage.Id);
+                }
+                else
+                {
+                    IIntegrationEvent? integrationEvent = (IIntegrationEvent?)JsonConvert.DeserializeObject(
+                        inboxMessage.Content,
+                        eventType,
+                        SerializerSettings.Instance);
 
-                    IEnumerable<IIntegrationEventHandler> handlers = IntegrationEventHandlersFactory.GetHandlers(
-                        integrationEvent.GetType(),
-                        scope.ServiceProvider,
-                        AssemblyReference.Assembly);
-
-                    foreach (IIntegrationEventHandler handler in handlers)
+                    if (integrationEvent is not null)
                     {
-                        await handler.Handle(integrationEvent, context.CancellationToken);
+                        using IServiceScope scope = serviceScopeFactory.CreateScope();
+
+                        IEnumerable<IIntegrationEventHandler> handlers = IntegrationEventHandlersFactory.GetHandlers(
+                            integrationEvent.GetType(),
+                            scope.ServiceProvider,
+                            AssemblyReference.Assembly);
+
+                        foreach (IIntegrationEventHandler handler in handlers)
+                        {
+                            await handler.Handle(integrationEvent, context.CancellationToken);
+                        }
                     }
                 }
             }
@@ -83,6 +102,7 @@ internal sealed class ProcessInboxJob(
         string sql = $"""
             SELECT
                 id AS {nameof(InboxMessageResponse.Id)},
+                type AS {nameof(InboxMessageResponse.Type)},
                 content AS {nameof(InboxMessageResponse.Content)}
             FROM {Schema}.inbox_messages
             WHERE processed_on_utc IS NULL
@@ -122,5 +142,5 @@ internal sealed class ProcessInboxJob(
             transaction: transaction);
     }
 
-    internal sealed record InboxMessageResponse(Guid Id, string Content);
+    internal sealed record InboxMessageResponse(Guid Id, string Type, string Content);
 }

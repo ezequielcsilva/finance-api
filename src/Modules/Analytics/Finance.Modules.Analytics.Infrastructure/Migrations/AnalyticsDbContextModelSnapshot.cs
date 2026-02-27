@@ -32,8 +32,7 @@ namespace Finance.Modules.Analytics.Infrastructure.Migrations
 
                     b.Property<string>("Content")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
+                        .HasColumnType("jsonb")
                         .HasColumnName("content");
 
                     b.Property<string>("Error")
@@ -58,6 +57,23 @@ namespace Finance.Modules.Analytics.Infrastructure.Migrations
                         .HasName("pk_inbox_messages");
 
                     b.ToTable("inbox_messages", "analytics");
+                });
+
+            modelBuilder.Entity("Finance.Common.Infrastructure.Inbox.InboxMessageConsumer", b =>
+                {
+                    b.Property<Guid>("InboxMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inbox_message_id");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("name");
+
+                    b.HasKey("InboxMessageId", "Name")
+                        .HasName("pk_inbox_message_consumers");
+
+                    b.ToTable("inbox_message_consumers", "analytics");
                 });
 
             modelBuilder.Entity("Finance.Modules.Analytics.Domain.CashDailySnapshot", b =>

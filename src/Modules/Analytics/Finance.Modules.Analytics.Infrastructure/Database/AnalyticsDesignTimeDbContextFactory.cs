@@ -9,7 +9,7 @@ internal sealed class AnalyticsDesignTimeDbContextFactory : IDesignTimeDbContext
 {
     public AnalyticsDbContext CreateDbContext(string[] args)
     {
-        string basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "API", "Finance.Api"));
+        string basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "API", "Finance.Api"));
         if (!Directory.Exists(basePath))
         {
             string cwd = Directory.GetCurrentDirectory();

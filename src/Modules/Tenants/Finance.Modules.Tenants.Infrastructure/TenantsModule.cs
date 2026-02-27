@@ -102,6 +102,14 @@ public static class TenantsModule
         foreach (Type handlerType in handlerTypes)
         {
             services.AddScoped(handlerType);
+
+            Type domainEvent = handlerType
+                .GetInterfaces()
+                .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>))
+                .GetGenericArguments()[0];
+
+            Type closedIdempotentHandler = typeof(Outbox.IdempotentDomainEventHandler<>).MakeGenericType(domainEvent);
+            services.Decorate(handlerType, closedIdempotentHandler);
         }
 
         return services;

@@ -4,20 +4,24 @@ using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Infrastructure.Inbox;
 using Finance.Common.Infrastructure.Serialization;
-using Finance.Modules.Tenants.IntegrationEvents;
 using MassTransit;
 using Newtonsoft.Json;
 
 namespace Finance.Modules.Ledgers.Infrastructure.Inbox;
 
-internal sealed class TenantCreatedIntegrationEventConsumer(IDbConnectionFactory dbConnectionFactory)
-    : IConsumer<TenantCreatedIntegrationEvent>
+/// <summary>
+/// Consumer genérico que grava qualquer integration event no inbox.
+/// Segue o padrão do Evently: um consumer por tipo de evento, registrado dinamicamente.
+/// </summary>
+internal sealed class IntegrationEventConsumer<TIntegrationEvent>(IDbConnectionFactory dbConnectionFactory)
+    : IConsumer<TIntegrationEvent>
+    where TIntegrationEvent : class, IIntegrationEvent
 {
-    public async Task Consume(ConsumeContext<TenantCreatedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<TIntegrationEvent> context)
     {
         await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
 
-        TenantCreatedIntegrationEvent integrationEvent = context.Message;
+        TIntegrationEvent integrationEvent = context.Message;
 
         var inboxMessage = new
         {
@@ -29,7 +33,7 @@ internal sealed class TenantCreatedIntegrationEventConsumer(IDbConnectionFactory
 
         const string sql = """
             INSERT INTO ledger.inbox_messages(id, type, content, occurred_on_utc)
-            VALUES (@Id, @Type, @Content, @OccurredOnUtc)
+            VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
             """;
 
         await connection.ExecuteAsync(sql, inboxMessage);

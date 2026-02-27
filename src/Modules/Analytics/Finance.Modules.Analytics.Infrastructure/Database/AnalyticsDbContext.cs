@@ -32,6 +32,7 @@ public sealed class AnalyticsDbContext : DbContext
         modelBuilder.ApplyConfiguration(new LedgerBalanceSnapshotConfiguration());
         modelBuilder.ApplyConfiguration(new ObligationSnapshotConfiguration());
         modelBuilder.ApplyConfiguration(new InboxMessageConfiguration(Schemas.Analytics));
+        modelBuilder.ApplyConfiguration(new InboxMessageConsumerConfiguration(Schemas.Analytics));
 
         modelBuilder.Entity<CashDailySnapshot>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<LedgerBalanceSnapshot>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);

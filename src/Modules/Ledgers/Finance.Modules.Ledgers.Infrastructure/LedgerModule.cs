@@ -52,11 +52,34 @@ namespace Finance.Modules.Ledgers.Infrastructure;
 
 public static class LedgerModule
 {
+    /// <summary>
+    /// Registra um consumer genérico por tipo de integration event que o módulo Ledger consome.
+    /// Padrão Evently: descobre os tipos a partir dos IIntegrationEventHandler e adiciona IntegrationEventConsumer&lt;T&gt;.
+    /// </summary>
     public static void ConfigureConsumers(IBusRegistrationConfigurator configure)
     {
-        configure.AddConsumer<Inbox.TenantCreatedIntegrationEventConsumer>();
-        configure.AddConsumer<Inbox.SubscriptionPlanUpgradedIntegrationEventConsumer>();
-        configure.AddConsumer<Inbox.InstallmentPlanCreatedIntegrationEventConsumer>();
+        Assembly presentationAssembly = Presentation.AssemblyReference.Assembly;
+
+        Type[] integrationEventTypes = presentationAssembly
+            .GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract &&
+                        t.GetInterfaces().Any(i =>
+                            i.IsGenericType &&
+                            i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))
+            .Select(t =>
+            {
+                Type handlerInterface = t.GetInterfaces()
+                    .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>));
+                return handlerInterface.GetGenericArguments()[0];
+            })
+            .Distinct()
+            .ToArray();
+
+        foreach (Type eventType in integrationEventTypes)
+        {
+            Type consumerType = typeof(Inbox.IntegrationEventConsumer<>).MakeGenericType(eventType);
+            configure.AddConsumer(consumerType);
+        }
     }
 
     public static IServiceCollection AddLedgerModule(
@@ -85,6 +108,14 @@ public static class LedgerModule
         foreach (Type handlerType in handlerTypes)
         {
             services.AddScoped(handlerType);
+
+            Type domainEvent = handlerType
+                .GetInterfaces()
+                .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>))
+                .GetGenericArguments()[0];
+
+            Type closedIdempotentHandler = typeof(Outbox.IdempotentDomainEventHandler<>).MakeGenericType(domainEvent);
+            services.Decorate(handlerType, closedIdempotentHandler);
         }
 
         return services;
@@ -104,6 +135,14 @@ public static class LedgerModule
         foreach (Type handlerType in handlerTypes)
         {
             services.AddScoped(handlerType);
+
+            Type integrationEvent = handlerType
+                .GetInterfaces()
+                .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>))
+                .GetGenericArguments()[0];
+
+            Type closedIdempotentHandler = typeof(Inbox.IdempotentIntegrationEventHandler<>).MakeGenericType(integrationEvent);
+            services.Decorate(handlerType, closedIdempotentHandler);
         }
 
         return services;

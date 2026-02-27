@@ -49,6 +49,7 @@ public sealed class TenancyDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new WebhookSubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new WebhookDeliveryConfiguration());
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration(Schemas.Tenancy));
+        modelBuilder.ApplyConfiguration(new OutboxMessageConsumerConfiguration(Schemas.Tenancy));
 
         modelBuilder.Entity<Membership>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Subscription>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);

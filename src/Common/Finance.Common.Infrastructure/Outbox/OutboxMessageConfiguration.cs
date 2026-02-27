@@ -24,7 +24,7 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
 
         builder.Property(x => x.Content)
             .IsRequired()
-            .HasMaxLength(2000);
+            .HasColumnType("jsonb");
 
         builder.Property(x => x.OccurredOnUtc)
             .IsRequired();
