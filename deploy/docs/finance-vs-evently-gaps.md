@@ -76,6 +76,7 @@
 - `IntegrationEventConsumer<T>` genérico com registro dinâmico
 - `IdempotentDomainEventHandler` e `IdempotentIntegrationEventHandler` com tabelas `*_message_consumers`
 - Coluna `content` como `jsonb` no PostgreSQL
+- **MassTransit Newtonsoft** (2026-02-27): uso de `MassTransit.Newtonsoft` com `SerializerSettings.Instance` alinhado ao Evently; evita Guid.Empty em TenantId/InstallmentPlanId no inbox
 - **Finance melhor que Evently:** uso de coluna `Type` + mapa de tipos para deserialização (mais seguro)
 - **Finance melhor que Evently:** commit explícito em `ProcessInboxJob`
 

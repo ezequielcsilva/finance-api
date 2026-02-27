@@ -15,6 +15,7 @@ using Finance.Common.Infrastructure.Database;
 using Finance.Common.Infrastructure.EventBus;
 using Finance.Common.Infrastructure.EventLog;
 using Finance.Common.Infrastructure.Outbox;
+using Finance.Common.Infrastructure.Serialization;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Infrastructure.Tenancy;
 using Finance.Common.Resources;
@@ -99,12 +100,29 @@ public static class InfrastructureConfiguration
                     {
                         h.ConfigureBatchPublish(x => x.Enabled = true);
                     });
+                    cfg.ConfigureNewtonsoftJsonSerializer(settings =>
+                    {
+                        settings.TypeNameHandling = SerializerSettings.Instance.TypeNameHandling;
+                        settings.MetadataPropertyHandling = SerializerSettings.Instance.MetadataPropertyHandling;
+                        return settings;
+                    });
+                    cfg.UseNewtonsoftJsonSerializer();
                     cfg.ConfigureEndpoints(context);
                 });
             }
             else
             {
-                configure.UsingInMemory((context, cfg) => cfg.ConfigureEndpoints(context));
+                configure.UsingInMemory((context, cfg) =>
+                {
+                    cfg.ConfigureNewtonsoftJsonSerializer(settings =>
+                    {
+                        settings.TypeNameHandling = SerializerSettings.Instance.TypeNameHandling;
+                        settings.MetadataPropertyHandling = SerializerSettings.Instance.MetadataPropertyHandling;
+                        return settings;
+                    });
+                    cfg.UseNewtonsoftJsonSerializer();
+                    cfg.ConfigureEndpoints(context);
+                });
             }
         });
 
@@ -149,7 +167,8 @@ public static class InfrastructureConfiguration
                     .AddHttpClientInstrumentation()
                     .AddEntityFrameworkCoreInstrumentation()
                     .AddNpgsql()
-                    .AddSource("MassTransit");
+                    .AddSource("MassTransit")
+                    .AddSource("Finance.OutboxJobs");
                 if (!string.IsNullOrEmpty(otlpEndpoint))
                 {
                     tracing.AddOtlpExporter(opts => opts.Endpoint = new Uri(otlpEndpoint));

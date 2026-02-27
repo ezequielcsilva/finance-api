@@ -4,7 +4,6 @@ using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Infrastructure.Inbox;
 using Finance.Common.Infrastructure.Serialization;
-using Finance.Modules.Ledgers.IntegrationEvents;
 using MassTransit;
 using Newtonsoft.Json;
 
@@ -22,15 +21,6 @@ internal sealed class IntegrationEventConsumer<TIntegrationEvent>(IDbConnectionF
     public async Task Consume(ConsumeContext<TIntegrationEvent> context)
     {
         TIntegrationEvent integrationEvent = context.Message;
-
-        if (integrationEvent is InstallmentPlanCreatedIntegrationEvent ev &&
-            (ev.TenantId == Guid.Empty || ev.InstallmentPlanId == Guid.Empty))
-        {
-            throw new InvalidOperationException(
-                "InstallmentPlanCreatedIntegrationEvent requires non-empty TenantId and InstallmentPlanId. " +
-                $"Received TenantId={ev.TenantId}, InstallmentPlanId={ev.InstallmentPlanId}. " +
-                "Check message publisher serialization (ProcessOutboxJob/MassTransit).");
-        }
 
         await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
 

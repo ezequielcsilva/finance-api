@@ -272,6 +272,7 @@ flowchart TB
 - Response: `[{ id, ledgerId, accountId, kind, description, categoryId, totalAmount, installmentCount, purchaseDate, firstInstallmentDate, createdAtUtc }]`
 
 - `POST /installment-plans` — body: `{ accountId, kind, description, categoryId?, totalAmount, installmentCount, purchaseDate, firstInstallmentDate }`
+- `PATCH /installment-plans/{id}` — body: `{ description?, categoryId?, totalAmount?, installmentCount?, purchaseDate?, firstInstallmentDate? }` — regenera parcelas planejadas via InstallmentPlanUpdatedDomainEvent
 - `kind`: `CreditCardPurchase` | `DebtFinancing`
 - Regras:
   - `CreditCardPurchase`: exige conta de cartão (`AccountType.CreditCard`)

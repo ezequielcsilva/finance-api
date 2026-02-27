@@ -162,6 +162,19 @@ Os handlers Idempotent são registrados via `services.Decorate()` no módulo.
 
 ---
 
+## 5.1 Regra DomainEvent vs IntegrationEvent (padrão Evently)
+
+| Cenário | Usar | Pipeline |
+|---------|------|----------|
+| Efeito no **próprio módulo** (ex.: Ledgers gerando planned_transactions) | **DomainEventHandler** | Outbox → ProcessOutboxJob → handler executa lógica diretamente |
+| Efeito **cruza módulo/schema** (ex.: Ledgers → Analytics) | **IntegrationEvent** | Outbox → handler publica IEventBus → MassTransit → Inbox → ProcessInboxJob |
+
+**Checklist ao criar novo evento:** "Este efeito cruza módulo/schema?" Sim → IntegrationEvent. Não → DomainEventHandler interno.
+
+**Exemplo Finance (2026-02):** InstallmentPlan Created/Updated geravam planned transactions no mesmo módulo Ledgers; foram refatorados para DomainEventHandler direto, removendo IntegrationEvent/Inbox locais.
+
+---
+
 ## 6. Implementação concluída (2026-02-27)
 
 - **Analytics**: Consumer genérico `IntegrationEventConsumer<T>`, `ProcessInboxJob` com coluna `type` e mapa de tipos, retrocompatibilidade para `FullName`
@@ -169,3 +182,6 @@ Os handlers Idempotent são registrados via `services.Decorate()` no módulo.
 - **Ledgers**: `IdempotentDomainEventHandler` e `IdempotentIntegrationEventHandler`, migrations para `outbox_message_consumers` e `inbox_message_consumers`
 - **Tenants**: `IdempotentDomainEventHandler`, `TenancyDesignTimeDbContextFactory`, migration para `outbox_message_consumers`
 - **Analytics**: `IdempotentIntegrationEventHandler`, migration para `inbox_message_consumers`
+- **MassTransit**: Configuração com `MassTransit.Newtonsoft` e `SerializerSettings.Instance` (TypeNameHandling.All, MetadataPropertyHandling.ReadAhead) para alinhamento com o pipeline Outbox/Inbox e evitar TenantId/InstallmentPlanId como Guid.Empty no inbox
+- **InstallmentPlan**: PurchaseDate e FirstInstallmentDate opcionais; preenchimento automático quando omitidos (PurchaseDate = hoje; FirstInstallmentDate = para cartão calculada por ClosingDay/DueDay; para outros, igual à PurchaseDate); migration `FixInstallmentPlanInfinityDates` para corrigir dados existentes com -infinity. **Fluxo intra-módulo (padrão Evently):** `InstallmentPlanCreatedDomainEvent` e `InstallmentPlanUpdatedDomainEvent` são processados pelo DomainEventHandler no ProcessOutboxJob; geração/atualização de planned transactions ocorre diretamente (sem IntegrationEvent/Inbox). Edição via `PATCH` dispara `InstallmentPlanUpdatedDomainEvent` e regenera parcelas planejadas (remove pendentes, recria conforme plano atualizado)
+- **Propagação de trace**: Outbox persiste `trace_parent`/`trace_state` (W3C); jobs restauram contexto antes de publicar; MassTransit propaga até consumer; ActivitySource `Finance.OutboxJobs`; fallback seguro para mensagens legacy

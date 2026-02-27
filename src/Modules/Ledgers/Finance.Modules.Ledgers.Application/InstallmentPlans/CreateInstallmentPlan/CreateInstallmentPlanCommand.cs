@@ -10,5 +10,5 @@ public sealed record CreateInstallmentPlanCommand(
     Guid? CategoryId,
     decimal TotalAmount,
     int InstallmentCount,
-    DateOnly PurchaseDate,
-    DateOnly FirstInstallmentDate) : ICommand<Guid>;
+    DateOnly? PurchaseDate,
+    DateOnly? FirstInstallmentDate) : ICommand<Guid>;

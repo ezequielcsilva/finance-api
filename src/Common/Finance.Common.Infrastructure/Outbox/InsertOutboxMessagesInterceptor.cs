@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Finance.Common.Domain;
 using Finance.Common.Infrastructure.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,9 @@ public sealed class InsertOutboxMessagesInterceptor : SaveChangesInterceptor
 
     private static void InsertOutboxMessages(DbContext context)
     {
+        string? traceParent = Activity.Current?.Id;
+        string? traceState = Activity.Current?.TraceStateString;
+
         var outboxMessages = context
             .ChangeTracker
             .Entries<Entity>()
@@ -38,7 +42,9 @@ public sealed class InsertOutboxMessagesInterceptor : SaveChangesInterceptor
                 Id = domainEvent.Id,
                 Type = domainEvent.GetType().Name,
                 Content = JsonConvert.SerializeObject(domainEvent, SerializerSettings.Instance),
-                OccurredOnUtc = DateTime.SpecifyKind(domainEvent.OccurredOnUtc, DateTimeKind.Utc)
+                OccurredOnUtc = DateTime.SpecifyKind(domainEvent.OccurredOnUtc, DateTimeKind.Utc),
+                TraceParent = traceParent,
+                TraceState = traceState
             })
             .ToList();
 

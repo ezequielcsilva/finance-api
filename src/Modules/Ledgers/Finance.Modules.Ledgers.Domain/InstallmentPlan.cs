@@ -156,4 +156,50 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
     {
         return Math.Round(TotalAmount / InstallmentCount, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// Atualiza os campos editáveis do plano. AccountId e Kind são imutáveis após criação.
+    /// Após o update, o handler levanta InstallmentPlanUpdatedDomainEvent; o outbox/Worker processa e regenera
+    /// as planned_transactions (remove parcelas pendentes e recria conforme o novo plano).
+    /// </summary>
+    public void Update(
+        string? description = null,
+        Guid? categoryId = null,
+        decimal? totalAmount = null,
+        int? installmentCount = null,
+        DateOnly? purchaseDate = null,
+        DateOnly? firstInstallmentDate = null)
+    {
+        if (description is not null)
+        {
+            Description = description;
+        }
+
+        if (categoryId.HasValue)
+        {
+            CategoryId = categoryId.Value;
+        }
+
+        if (totalAmount.HasValue)
+        {
+            TotalAmount = totalAmount.Value;
+        }
+
+        if (installmentCount.HasValue)
+        {
+            InstallmentCount = installmentCount.Value;
+        }
+
+        if (purchaseDate.HasValue)
+        {
+            PurchaseDate = purchaseDate.Value;
+        }
+
+        if (firstInstallmentDate.HasValue)
+        {
+            FirstInstallmentDate = firstInstallmentDate.Value;
+        }
+
+        Raise(new InstallmentPlanUpdatedDomainEvent(this));
+    }
 }

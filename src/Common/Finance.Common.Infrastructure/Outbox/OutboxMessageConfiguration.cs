@@ -32,5 +32,13 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
         builder.Property(x => x.ProcessedOnUtc);
 
         builder.Property(x => x.Error);
+
+        builder.Property(x => x.TraceParent)
+            .HasMaxLength(256)
+            .HasColumnName("trace_parent");
+
+        builder.Property(x => x.TraceState)
+            .HasColumnType("text")
+            .HasColumnName("trace_state");
     }
 }

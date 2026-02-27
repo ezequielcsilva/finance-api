@@ -32,6 +32,7 @@ Modular Monolith seguindo o padrão do projeto de referência Evently:
 - **Exportação:** CSV de transações, reconciliação de divergências, fechamento de períodos
 - **Saldo e projeção:** Contas com `balance` (efetivado) e `balanceProjected`; snapshot com separação realizado/planejado
 - **Quitação mista:** Parcelas por parcela (parcial/total) ou amortização extraordinária; progresso (quitadas/total) e saldo remanescente
+- **InstallmentPlan:** `PATCH /installment-plans/{id}` para edição; PurchaseDate e FirstInstallmentDate opcionais; preenchimento automático na criação; edição dispara `InstallmentPlanUpdatedDomainEvent` e regenera parcelas planejadas automaticamente
 - **Planejado x efetivado:** Métricas de desvio (amountVariance, dateVarianceDays) em transações planejadas executadas
 
 ## Documentação

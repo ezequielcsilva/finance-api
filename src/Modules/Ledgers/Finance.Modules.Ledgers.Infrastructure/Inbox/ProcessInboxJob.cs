@@ -5,7 +5,6 @@ using Finance.Common.Application.Data;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Infrastructure.Inbox;
 using Finance.Common.Infrastructure.Serialization;
-using Finance.Modules.Ledgers.IntegrationEvents;
 using Finance.Modules.Ledgers.Presentation;
 using Finance.Modules.Tenants.IntegrationEvents;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +27,6 @@ internal sealed class ProcessInboxJob(
 
     private static readonly IReadOnlyDictionary<string, Type> IntegrationEventTypeMap = new Dictionary<string, Type>(StringComparer.Ordinal)
     {
-        [nameof(InstallmentPlanCreatedIntegrationEvent)] = typeof(InstallmentPlanCreatedIntegrationEvent),
         [nameof(TenantCreatedIntegrationEvent)] = typeof(TenantCreatedIntegrationEvent),
         [nameof(SubscriptionPlanUpgradedIntegrationEvent)] = typeof(SubscriptionPlanUpgradedIntegrationEvent)
     };

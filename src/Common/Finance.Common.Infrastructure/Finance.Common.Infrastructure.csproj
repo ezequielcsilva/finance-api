@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Finance.Tests.Unit" />
+    <InternalsVisibleTo Include="Finance.IntegrationTests" />
+    <InternalsVisibleTo Include="Finance.Modules.Ledgers.UnitTests" />
     <InternalsVisibleTo Include="Finance.Modules.Ledgers.Infrastructure" />
     <InternalsVisibleTo Include="Finance.Modules.Analytics.Infrastructure" />
     <InternalsVisibleTo Include="Finance.Modules.Tenants.Infrastructure" />
@@ -22,6 +24,7 @@
     <PackageReference Include="Dapper" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.Newtonsoft" />
     <PackageReference Include="MassTransit.RabbitMQ" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
     <PackageReference Include="Newtonsoft.Json" />

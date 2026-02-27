@@ -1,3 +1,4 @@
+using Finance.Common.Application.Clock;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
@@ -15,19 +16,22 @@ public sealed class CreateInstallmentPlanHandler : ICommandHandler<CreateInstall
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
     public CreateInstallmentPlanHandler(
         IInstallmentPlanRepository installmentPlanRepository,
         IAccountRepository accountRepository,
         ICategoryRepository categoryRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        IDateTimeProvider dateTimeProvider)
     {
         _installmentPlanRepository = installmentPlanRepository;
         _accountRepository = accountRepository;
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<Result<Guid>> Handle(CreateInstallmentPlanCommand request, CancellationToken cancellationToken)
@@ -61,7 +65,19 @@ public sealed class CreateInstallmentPlanHandler : ICommandHandler<CreateInstall
                 "Description is required"));
         }
 
-        if (request.FirstInstallmentDate < request.PurchaseDate)
+        DateOnly effectivePurchaseDate = request.PurchaseDate ?? DateOnly.FromDateTime(_dateTimeProvider.UtcNow);
+        DateOnly effectiveFirstInstallmentDate = request.FirstInstallmentDate
+            ?? CalculateFirstInstallmentDate(account, request.Kind, effectivePurchaseDate);
+
+        if (request.FirstInstallmentDate is null && request.Kind == InstallmentPlanKind.CreditCardPurchase &&
+            (!account.ClosingDay.HasValue || !account.DueDay.HasValue))
+        {
+            return Result.Failure<Guid>(Error.Validation(
+                "InstallmentPlan.CreditCardRequiresClosingDueDay",
+                "Credit card account must have ClosingDay and DueDay to auto-calculate first installment date. Provide FirstInstallmentDate explicitly or configure the account."));
+        }
+
+        if (effectiveFirstInstallmentDate < effectivePurchaseDate)
         {
             return Result.Failure<Guid>(Error.Validation(
                 "InstallmentPlan.InvalidDates",
@@ -103,11 +119,47 @@ public sealed class CreateInstallmentPlanHandler : ICommandHandler<CreateInstall
             request.CategoryId,
             request.TotalAmount,
             request.InstallmentCount,
-            request.PurchaseDate,
-            request.FirstInstallmentDate);
+            effectivePurchaseDate,
+            effectiveFirstInstallmentDate);
 
         await _installmentPlanRepository.AddAsync(plan, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(plan.Id);
+    }
+
+    /// <summary>
+    /// Calculates FirstInstallmentDate when not provided. For CreditCardPurchase: uses ClosingDay/DueDay.
+    /// Rule: if PurchaseDate.Day &lt;= ClosingDay, first due this month; else next month.
+    /// </summary>
+    private static DateOnly CalculateFirstInstallmentDate(Account account, InstallmentPlanKind kind, DateOnly purchaseDate)
+    {
+        if (kind != InstallmentPlanKind.CreditCardPurchase || account.AccountType != AccountType.CreditCard ||
+            !account.ClosingDay.HasValue || !account.DueDay.HasValue)
+        {
+            return purchaseDate;
+        }
+
+        int closingDay = Math.Clamp(account.ClosingDay!.Value, 1, 31);
+        int dueDay = Math.Clamp(account.DueDay!.Value, 1, 31);
+        int year = purchaseDate.Year;
+        int month = purchaseDate.Month;
+
+        if (purchaseDate.Day <= closingDay)
+        {
+            int day = Math.Min(dueDay, DateTime.DaysInMonth(year, month));
+            var firstDue = new DateOnly(year, month, day);
+            if (firstDue >= purchaseDate)
+            {
+                return firstDue;
+            }
+            var nextMonth = purchaseDate.AddMonths(1);
+            return new DateOnly(nextMonth.Year, nextMonth.Month, Math.Min(dueDay, DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month)));
+        }
+        else
+        {
+            var nextMonth = purchaseDate.AddMonths(1);
+            int day = Math.Min(dueDay, DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month));
+            return new DateOnly(nextMonth.Year, nextMonth.Month, day);
+        }
     }
 }

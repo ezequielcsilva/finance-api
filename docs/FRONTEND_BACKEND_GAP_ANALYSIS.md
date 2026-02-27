@@ -67,6 +67,7 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 | **Produtos** | CRUD completo | `GET`/`POST`/`PATCH`/`DELETE /products` | OK |
 | **Vendas** | Registro de vendas | `POST /sales`, `GET /sales` | OK |
 | **Parcelas** | Listar parcelas | `GET /installment-plans` (com totalSettledAmount, remainingBalance, settledInstallmentCount) | OK |
+| | Editar plano | `PATCH /installment-plans/{id}` — regenera parcelas planejadas automaticamente | OK |
 | | Quitar parcela / amortização extraordinária | `POST /installment-plans/{id}/settlements` (installmentNumber opcional) | OK |
 | **Orçamentos** | CRUD orçamentos | `GET /category-budgets`, `POST`, `PATCH /category-budgets/{id}` | OK |
 | **Importação** | Upload OFX/CSV + processamento inicial | `POST /import/upload` | OK (mapeamento colunas + categorização opcional v1.8) |
@@ -117,10 +118,11 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 |--------|---------|--------|
 | `GET /installment-plans` | Listar planos de parcelamento (com `kind`) | OK |
 | `POST /installment-plans` | Criar plano de parcelamento (`CreditCardPurchase`/`DebtFinancing`) | OK |
+| `PATCH /installment-plans/{id}` | Atualizar plano (description, categoryId, totalAmount, installmentCount, purchaseDate, firstInstallmentDate) | OK |
 | `POST /installment-plans/{id}/settlements` (quitar) | Registrar quitação de parcela | OK |
 | `POST /installment-plans/{id}/generate-planned-transactions` | Gerar planned transactions para um plano já existente (ex.: criado antes da geração automática) | OK |
 
-**Importante**: Ao criar um plano (`POST /installment-plans`), a entidade dispara `InstallmentPlanCreatedDomainEvent`; o outbox/Worker gera as `planned_transactions` de todas as parcelas (`sourceType = InstallmentPlan`), que alimentam lançamentos, dashboard e limite do cartão. Parcelas podem ser executadas em transações reais.
+**Importante**: PurchaseDate e FirstInstallmentDate são opcionais; o backend preenche automaticamente se omitidos (PurchaseDate = hoje; FirstInstallmentDate para cartão calculada por ClosingDay/DueDay). Ao criar um plano (`POST /installment-plans`), a entidade dispara `InstallmentPlanCreatedDomainEvent`; o outbox/Worker gera as `planned_transactions` de todas as parcelas (`sourceType = InstallmentPlan`). Ao editar um plano (`PATCH /installment-plans/{id}`), a entidade dispara `InstallmentPlanUpdatedDomainEvent`; o outbox/Worker processa e o handler remove parcelas planejadas pendentes e as recria conforme o plano atualizado (alterações em totalAmount, installmentCount, purchaseDate, firstInstallmentDate refletem nas parcelas). Parcelas alimentam lançamentos, dashboard e limite do cartão; podem ser executadas em transações reais.
 
 ### 3.5 Orçamentos ✅ Implementado v1.1
 
@@ -445,7 +447,7 @@ Requisitos que normalmente são negligenciados em protótipos e devem ser consid
 - **Transfer Plans:** `PATCH /transfer-plans/{id}`, `DELETE /transfer-plans/{id}`
 - **Goals:** `DELETE /goals/{id}`
 - **CategoryBudget:** `GET /category-budgets?year=&month=`, `POST /category-budgets`, `PATCH /category-budgets/{id}`
-- **InstallmentPlan:** `GET /installment-plans`, `POST /installment-plans`, `POST /installment-plans/{id}/settlements`
+- **InstallmentPlan:** `GET /installment-plans`, `POST /installment-plans`, `PATCH /installment-plans/{id}`, `POST /installment-plans/{id}/settlements`
 
 ---
 

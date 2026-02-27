@@ -25,7 +25,8 @@
 - Se precisar publicar porta em LAN: `PUBLISH_API_PORT=true ./deploy/scripts/vm-pull-and-restart.sh`
 - **Jaeger sem traces:** Ver seção [Jaeger e tracing](#jaeger-e-tracing) abaixo.
 - **42703: column l.ledger_type does not exist:** Causado por `type` ser palavra reservada no PostgreSQL; a query em `FinancialSnapshotReader` deve referenciar `l."type"`. Ver [Erros de banco / migrations](#erros-de-banco--migrations).
-- **Compra parcelada existe no banco mas não aparece em lançamentos, dashboard nem no limite do cartão:** As parcelas só aparecem quando existem linhas em `planned_transactions`. Fluxo: ao criar o plano, a entidade dispara `InstallmentPlanCreatedDomainEvent` → gravado no **outbox** → o **Worker** processa o outbox e o domain event handler publica `InstallmentPlanCreatedIntegrationEvent` → o **consumer** recebe (RabbitMQ) e grava no **inbox** do Ledger → o **ProcessInboxJob** processa o inbox e o integration event handler gera as planned transactions. **O Worker e o RabbitMQ precisam estar em execução.** Se as parcelas não surgiram: (1) confira Worker e fila (`docker ps | grep finance-worker`; logs `docker logs finance-worker`); (2) para reparo imediato, chame `POST /api/v1/installment-plans/{id}/generate-planned-transactions` com o id do plano.
+- **Compra parcelada existe no banco mas não aparece em lançamentos, dashboard nem no limite do cartão:** As parcelas só aparecem quando existem linhas em `planned_transactions`. Fluxo (padrão Evently, intra-módulo): ao criar o plano, a entidade dispara `InstallmentPlanCreatedDomainEvent` → gravado no **outbox** → o **Worker** (ProcessOutboxJob) processa o outbox e o **DomainEventHandler** gera as planned transactions diretamente (sem IntegrationEvent/Inbox). **Edição via PATCH:** ao editar um plano, a entidade dispara `InstallmentPlanUpdatedDomainEvent`; o DomainEventHandler remove parcelas pendentes e as recria conforme o plano atualizado. **O Worker precisa estar em execução** (`docker ps | grep finance-worker`; logs `docker logs finance-worker`). Se as parcelas não surgiram: (1) confira Worker; (2) para reparo imediato, chame `POST /api/v1/installment-plans/{id}/generate-planned-transactions` com o id do plano.
+- **purchase_date ou first_installment_date como -infinity no banco:** A migration `FixInstallmentPlanInfinityDates` corrige registros existentes. Planos novos têm preenchimento automático quando PurchaseDate/FirstInstallmentDate não são enviados (PurchaseDate = hoje; FirstInstallmentDate calculada para cartão pelo ClosingDay/DueDay).
 
 ## API não responde pela URL
 
@@ -93,6 +94,7 @@ Isso indica que o Jaeger está recebendo apenas tráfego interno; a API e o Work
 **Resumo (API e Worker):**
 
 - **API:** OpenTelemetry em `AddInfrastructure`; envia para `OTEL_EXPORTER_OTLP_ENDPOINT` ou `OpenTelemetry:OtlpEndpoint`.
+- **Propagação de trace em mensageria:** o outbox persiste `trace_parent`/`trace_state` (W3C) do request HTTP; jobs restauram o contexto antes de publicar; MassTransit propaga até o consumer. No Jaeger, o trace do request inclui spans `ProcessOutboxJob.*`, `ProcessOutboxMessage` e publish/consume MassTransit.
 - **Worker:** `AddOpenTelemetryForWorker(builder.Configuration)`; mesmo `env_file` com `OTEL_EXPORTER_OTLP_ENDPOINT`; serviço aparece como `Finance.Worker`.
 - **Frontend:** não tem OpenTelemetry; para traces do browser seria necessário instrumentar o frontend (tarefa separada).
 
@@ -101,7 +103,7 @@ Isso indica que o Jaeger está recebendo apenas tráfego interno; a API e o Work
 - `deploy/env/apps.env`: `OTEL_EXPORTER_OTLP_ENDPOINT=http://<IP_INFRA>:4317` (IP explícito).
 - Infra: Jaeger com `COLLECTOR_OTLP_ENABLED=true` e porta 4317 exposta; UFW permitindo 4317 da rede dos apps.
 - Verificar: `docker exec finance-api env | grep OTEL` e `docker exec finance-worker env | grep OTEL`.
-- No Jaeger UI, buscar pelos serviços **Finance.Api** e **Finance.Worker** (não "jaeger-all-in-one").
+- No Jaeger UI, buscar pelos serviços **Finance.Api** e **Finance.Worker** (não "jaeger-all-in-one"). Para validar a propagação de trace em mensageria: trace de um request (ex.: POST installment-plans) deve incluir spans `ProcessOutboxJob.Ledger`, `ProcessOutboxMessage`, publish MassTransit e consume. Mensagens antigas (sem trace no outbox) geram trace novo a partir do job.
 
 ## Erros de banco / migrations
 

@@ -61,4 +61,15 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
                     && p.PlannedDate == plannedDate,
                 cancellationToken);
     }
+
+    public async Task DeletePendingBySourceAsync(Guid tenantId, string sourceType, Guid sourceId, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.PlannedTransactions
+            .Where(p =>
+                p.TenantId == tenantId
+                && p.SourceType == sourceType
+                && p.SourceId == sourceId
+                && p.Status == PlannedTransactionStatus.Planned)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 }

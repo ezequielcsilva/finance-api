@@ -72,6 +72,79 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         fromPlan.Should().Contain(p => p.Amount == -400m); // 1200/3, valor negativo (saída)
     }
 
+    /// <summary>
+    /// Garante que criar plano sem PurchaseDate/FirstInstallmentDate não grava -infinity no banco.
+    /// O backend preenche automaticamente (PurchaseDate=today, FirstInstallmentDate calculado para cartão).
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task CreateInstallmentPlan_WithoutDates_AutoFillsAndDoesNotStoreInfinity()
+    {
+        await Factory.SeedTestDataAsync();
+
+        Guid ledgerId = await HttpClient.CreateLedgerAsync();
+        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
+        Guid creditCardAccountId = await HttpClient.CreateCreditCardAccountAsync(ledgerId, paymentAccountId);
+        Guid planId = await HttpClient.CreateInstallmentPlanAsync(creditCardAccountId, "Compra sem datas explícitas", omitDates: true);
+
+        var plans = await HttpClient.GetFromJsonAsync<List<InstallmentPlanDto>>("/api/v1/installment-plans", JsonOptions);
+        plans.Should().NotBeNull();
+        var plan = plans!.FirstOrDefault(p => p.Id == planId);
+        plan.Should().NotBeNull("plano deve existir após criação");
+        plan!.PurchaseDate.Should().NotBe(default, "PurchaseDate deve ser preenchida automaticamente (não 0001-01-01)");
+        plan.FirstInstallmentDate.Should().NotBe(default, "FirstInstallmentDate deve ser calculada (não 0001-01-01)");
+        plan.FirstInstallmentDate.Should().BeOnOrAfter(plan.PurchaseDate, "primeira cobrança deve ser >= data da compra");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task UpdateInstallmentPlan_WithValidPayload_Returns204AndUpdatesPlan()
+    {
+        await Factory.SeedTestDataAsync();
+
+        Guid ledgerId = await HttpClient.CreateLedgerAsync();
+        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
+        Guid creditCardAccountId = await HttpClient.CreateCreditCardAccountAsync(ledgerId, paymentAccountId);
+        Guid planId = await HttpClient.CreateInstallmentPlanAsync(creditCardAccountId);
+
+        var patchPayload = new
+        {
+            Description = "Compra atualizada via PATCH",
+            TotalAmount = 2400m,
+            InstallmentCount = 6
+        };
+
+        var patchResponse = await HttpClient.PatchAsJsonAsync(
+            $"/api/v1/installment-plans/{planId}",
+            patchPayload);
+
+        patchResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var plans = await HttpClient.GetFromJsonAsync<List<InstallmentPlanDto>>("/api/v1/installment-plans", JsonOptions);
+        plans.Should().NotBeNull();
+        var updatedPlan = plans!.FirstOrDefault(p => p.Id == planId);
+        updatedPlan.Should().NotBeNull();
+        updatedPlan!.Description.Should().Be("Compra atualizada via PATCH");
+        updatedPlan.TotalAmount.Should().Be(2400m);
+        updatedPlan.InstallmentCount.Should().Be(6);
+    }
+
+    private sealed record InstallmentPlanDto(
+        Guid Id,
+        Guid LedgerId,
+        Guid AccountId,
+        int Kind,
+        string Description,
+        Guid? CategoryId,
+        decimal TotalAmount,
+        int InstallmentCount,
+        DateOnly PurchaseDate,
+        DateOnly FirstInstallmentDate,
+        DateTime CreatedAtUtc,
+        decimal TotalSettledAmount,
+        decimal RemainingBalance,
+        int SettledInstallmentCount);
+
     private sealed record PlannedTransactionDto(
         Guid Id,
         Guid LedgerId,

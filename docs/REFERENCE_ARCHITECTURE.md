@@ -135,13 +135,15 @@ Além disso, cada módulo expõe **ConfigureConsumers(IRegistrationConfigurator)
 - **IInitiatorDomainEvent:** interface para eventos auditáveis; propriedade `InitiatorUserId` (Guid?) identifica o usuário que iniciou a operação.
 - Entidades/agregados disparam eventos com **Raise(new MeuDomainEvent(...))**; o dispatching é feito na infra (Outbox + ProcessOutboxJob).
 - **Regra:** Command handlers **não** publicam integration events. Apenas agregados/entidades levantam domain events; `IDomainEventHandler<>` (executado pelo ProcessOutboxJob) é o **único** ponto que publica integration events via IEventBus.
+- **Regra DomainEvent vs IntegrationEvent (padrão Evently):** Use `IntegrationEvent` **apenas** quando o efeito precisa atravessar módulo/schema/banco diferente. Se a alteração é do próprio módulo (ex.: Ledgers gerando planned transactions a partir de InstallmentPlan no mesmo schema), execute a lógica **diretamente no DomainEventHandler** — não publique IntegrationEvent nem use Inbox. **Checklist para novos eventos:** "Este efeito cruza módulo/schema?" Sim → IntegrationEvent + IEventBus + Inbox. Não → DomainEventHandler interno.
 
 ---
 
 ## 9. Outbox e Inbox
 
-- **Outbox:** Domain events levantados por entidades são persistidos na mesma transação do DbContext (InsertOutboxMessagesInterceptor). Job Quartz (ProcessOutboxJob ou ProcessTenancyOutboxJob) lê mensagens, despacha para IDomainEventHandler, marca como processadas. **IDomainEventHandler é o único ponto que publica integration events** (IEventBus.PublishAsync); command handlers nunca publicam diretamente.
-- **Inbox:** Integration events chegam via MassTransit; são persistidos (por consumer) e processados por job (ProcessInboxJob) com **IIntegrationEventHandler**, decorados com **IdempotentIntegrationEventHandler**.
+- **Outbox:** Domain events levantados por entidades são persistidos na mesma transação do DbContext (InsertOutboxMessagesInterceptor). Job Quartz (ProcessOutboxJob ou ProcessTenancyOutboxJob) lê mensagens, despacha para IDomainEventHandler, marca como processadas. **IDomainEventHandler é o único ponto que publica integration events** (IEventBus.PublishAsync) quando o efeito cruza módulo; para efeitos intra-módulo, o handler executa a lógica diretamente sem publicar IntegrationEvent.
+- **Inbox:** Integration events chegam via MassTransit; são persistidos (por consumer) e processados por job (ProcessInboxJob) com **IIntegrationEventHandler**, decorados com **IdempotentIntegrationEventHandler**. Usado apenas para eventos **cross-module**.
+- **DomainEvent vs IntegrationEvent:** Use IntegrationEvent somente quando o efeito precisa atravessar módulo/schema. Efeitos intra-módulo (ex.: Ledgers gerando planned transactions a partir de InstallmentPlan) ficam no DomainEventHandler.
 - Configuração por módulo em `modules.{module}.json`: ex. `"Ticketing": { "Outbox": { "IntervalInSeconds", "BatchSize" }, "Inbox": { ... } }`.
 
 ---
@@ -170,7 +172,7 @@ Além disso, cada módulo expõe **ConfigureConsumers(IRegistrationConfigurator)
 - **InsertOutboxMessagesInterceptor** (EF Core).
 - **IDbConnectionFactory** (Dapper), **IDateTimeProvider**, **ICacheService** (Redis ou memory).
 - Quartz (jobs de Outbox/Inbox).
-- MassTransit: **UsingInMemory**, kebab-case endpoint names. Consumers registrados por cada módulo.
+- MassTransit: **MassTransit.Newtonsoft** com `SerializerSettings.Instance` (TypeNameHandling.All) para alinhamento com Evently e evitar Guid.Empty no inbox. UsingRabbitMq quando configurado; UsingInMemory quando RabbitMQ ausente. Kebab-case endpoint names. Consumers registrados por cada módulo.
 - OpenTelemetry: ASP.NET Core, HttpClient, EF Core, Redis, Npgsql, MassTransit.
 
 ---

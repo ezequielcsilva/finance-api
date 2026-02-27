@@ -1,4 +1,5 @@
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.InstallmentPlans;
 using FluentAssertions;
 using Xunit;
 
@@ -80,5 +81,28 @@ public sealed class InstallmentPlanTests
             new DateOnly(2026, 2, 10));
 
         plan.IsFullySettled(1050m).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Update_RaisesInstallmentPlanUpdatedDomainEvent()
+    {
+        var plan = InstallmentPlan.Create(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            InstallmentPlanKind.CreditCardPurchase,
+            "Original",
+            null,
+            1200m,
+            12,
+            new DateOnly(2026, 1, 1),
+            new DateOnly(2026, 2, 10));
+
+        plan.ClearDomainEvents();
+
+        plan.Update(description: "Updated");
+
+        plan.DomainEvents.Should().ContainSingle()
+            .Which.Should().BeOfType<InstallmentPlanUpdatedDomainEvent>();
     }
 }

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 using Dapper;
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Data;
@@ -30,6 +31,10 @@ internal sealed class ProcessTenancyOutboxJob(
     {
         logger.LogInformation("Tenancy - Beginning to process outbox messages");
 
+        using Activity? jobActivity = OutboxTracePropagation.ActivitySource.StartActivity(
+            "ProcessOutboxJob.Tenancy",
+            ActivityKind.Internal);
+
         await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
         await using DbTransaction transaction = await connection.BeginTransactionAsync();
 
@@ -38,6 +43,14 @@ internal sealed class ProcessTenancyOutboxJob(
         foreach (OutboxMessageResponse outboxMessage in outboxMessages)
         {
             Exception? exception = null;
+
+            ActivityContext? parentContext = OutboxTracePropagation.TryParseContext(outboxMessage.TraceParent, outboxMessage.TraceState);
+            using Activity? messageActivity = parentContext.HasValue
+                ? OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal, parentContext.Value)
+                : OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal);
+
+            messageActivity?.SetTag("outbox.message_id", outboxMessage.Id);
+            messageActivity?.SetTag("outbox.type", outboxMessage.Type);
 
             try
             {
@@ -85,7 +98,10 @@ internal sealed class ProcessTenancyOutboxJob(
         string sql = $"""
             SELECT
                 id AS {nameof(OutboxMessageResponse.Id)},
-                content AS {nameof(OutboxMessageResponse.Content)}
+                type AS {nameof(OutboxMessageResponse.Type)},
+                content AS {nameof(OutboxMessageResponse.Content)},
+                trace_parent AS {nameof(OutboxMessageResponse.TraceParent)},
+                trace_state AS {nameof(OutboxMessageResponse.TraceState)}
             FROM {Schema}.outbox_messages
             WHERE processed_on_utc IS NULL
             ORDER BY occurred_on_utc
@@ -124,5 +140,5 @@ internal sealed class ProcessTenancyOutboxJob(
             transaction: transaction);
     }
 
-    internal sealed record OutboxMessageResponse(Guid Id, string Content);
+    internal sealed record OutboxMessageResponse(Guid Id, string Type, string Content, string? TraceParent, string? TraceState);
 }

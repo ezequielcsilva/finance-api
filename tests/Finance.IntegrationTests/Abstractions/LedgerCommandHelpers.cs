@@ -52,21 +52,28 @@ internal static class LedgerCommandHelpers
         return body!.Id;
     }
 
+    /// <param name="omitDates">When true, omits PurchaseDate and FirstInstallmentDate to test backend auto-fill (avoids -infinity).</param>
     internal static async Task<Guid> CreateInstallmentPlanAsync(
         this HttpClient client,
         Guid accountId,
-        string? description = null)
+        string? description = null,
+        bool omitDates = false)
     {
-        var response = await client.PostAsJsonAsync("/api/v1/installment-plans", new
+        var payload = new Dictionary<string, object>
         {
-            AccountId = accountId,
-            Kind = 0,
-            Description = description ?? "Compra teste integração",
-            TotalAmount = 1200m,
-            InstallmentCount = 3,
-            PurchaseDate = new DateOnly(2026, 2, 26),
-            FirstInstallmentDate = new DateOnly(2026, 3, 15)
-        });
+            ["AccountId"] = accountId,
+            ["Kind"] = 0,
+            ["Description"] = description ?? "Compra teste integração",
+            ["TotalAmount"] = 1200m,
+            ["InstallmentCount"] = 3
+        };
+        if (!omitDates)
+        {
+            payload["PurchaseDate"] = new DateOnly(2026, 2, 26);
+            payload["FirstInstallmentDate"] = new DateOnly(2026, 3, 15);
+        }
+
+        var response = await client.PostAsJsonAsync("/api/v1/installment-plans", payload);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
         return body!.Id;

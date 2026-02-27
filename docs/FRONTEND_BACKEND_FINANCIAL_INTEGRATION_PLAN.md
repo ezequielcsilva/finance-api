@@ -73,6 +73,7 @@ flowchart LR
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
 | Listar planos | `GET /installment-plans` | — | `{ items: [{ id, description, totalAmount, **totalSettledAmount**, **remainingBalance**, **settledInstallmentCount**, ... }] }` | — |
+| Editar plano | `PATCH /installment-plans/{id}` | `{ description?, categoryId?, totalAmount?, installmentCount?, purchaseDate?, firstInstallmentDate? }` | `204` | 400, 404 — regenera parcelas planejadas automaticamente |
 | Quitar parcela | `POST /installment-plans/{id}/settlements` | `{ **accountId**, settledAmount, discountAmount?, occurredAtUtc?, **installmentNumber?** }` | `204` | 400, 404, 409 (plano já quitado) |
 
 **Contrato:** `accountId` obrigatório; `installmentNumber` opcional — se omitido, registra **amortização extraordinária** (reduz saldo sem parcela específica); se informado (1-based), quita parcela parcial ou total.
