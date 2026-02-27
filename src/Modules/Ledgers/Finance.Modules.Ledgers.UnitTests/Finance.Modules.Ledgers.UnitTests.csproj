@@ -23,7 +23,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Finance.Modules.Ledgers.Application\Finance.Modules.Ledgers.Application.csproj" />
     <ProjectReference Include="..\Finance.Modules.Ledgers.Domain\Finance.Modules.Ledgers.Domain.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Ledgers.IntegrationEvents\Finance.Modules.Ledgers.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

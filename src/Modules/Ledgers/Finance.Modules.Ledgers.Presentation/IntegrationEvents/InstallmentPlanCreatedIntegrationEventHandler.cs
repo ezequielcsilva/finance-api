@@ -18,6 +18,14 @@ internal sealed class InstallmentPlanCreatedIntegrationEventHandler(
 
     public async Task Handle(InstallmentPlanCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
+        if (integrationEvent.TenantId == Guid.Empty || integrationEvent.InstallmentPlanId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "InstallmentPlanCreatedIntegrationEvent requires non-empty TenantId and InstallmentPlanId. " +
+                $"Received TenantId={integrationEvent.TenantId}, InstallmentPlanId={integrationEvent.InstallmentPlanId}. " +
+                "The inbox message content may be missing these properties (JSON deserialization returns Guid.Empty for missing fields).");
+        }
+
         scopedTenantContext.Set(integrationEvent.TenantId);
 
         Result<GeneratePlannedTransactionsForInstallmentPlanResponse> result = await sender.Send(
