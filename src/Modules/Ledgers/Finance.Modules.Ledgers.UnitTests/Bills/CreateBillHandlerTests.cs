@@ -82,7 +82,7 @@ public sealed class CreateBillHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithCheckingAccount_ReturnsValidationError()
+    public async Task Handle_WithCheckingAccount_CreatesBill()
     {
         var tenantId = Guid.NewGuid();
         var ledger = Ledger.Create(tenantId, LedgerType.PF, "Pessoal");
@@ -122,18 +122,20 @@ public sealed class CreateBillHandlerTests
 
         var command = new CreateBillCommand(
             ledgerId,
-            "Aluguel",
-            2000m,
-            10,
+            "Mensalidade",
+            150m,
+            5,
             BillFrequency.Monthly,
-            "Housing",
+            "Essencial",
             true,
             accountId);
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("Bill.PaymentAccountTypeInvalid");
-        await billRepository.DidNotReceive().AddAsync(Arg.Any<Bill>(), Arg.Any<CancellationToken>());
+        result.IsSuccess.Should().BeTrue();
+        await billRepository.Received(1).AddAsync(Arg.Is<Bill>(b =>
+            b.Name == "Mensalidade" &&
+            b.Amount == 150m &&
+            b.PaymentAccountId == accountId), Arg.Any<CancellationToken>());
     }
 }
