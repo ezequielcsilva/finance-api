@@ -2,6 +2,7 @@ namespace Finance.Modules.Ledgers.Domain;
 
 public static class TransferKind
 {
+    public const string GoalReserve = "GoalReserve";
     public const string ProfitDistribution = "ProfitDistribution";
     public const string ProLabore = "ProLabore";
     public const string Reimbursement = "Reimbursement";

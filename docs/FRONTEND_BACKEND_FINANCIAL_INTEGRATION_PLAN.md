@@ -47,6 +47,7 @@ flowchart LR
 |------|----------|-----------------|------------------|-------|
 | Listar metas | `GET /goals` | — | `{ goals: [{ id, ledgerId, name, monthlyContribution, targetAmount, targetDate, isActive, reserveAccountId?, dayOfMonth?, currentAmount }] }` | — |
 | Criar meta | `POST /goals` | `{ ledgerId, name, monthlyContribution, targetAmount?, targetDate?, reserveAccountId?, dayOfMonth? }` | `201`, `{ id }` | 400 (validação), 404 (ledger) |
+| Aportar em meta | `POST /goals/{goalId}/reserve-transfers` | `{ fromAccountId, amount, occurredAtUtc, description? }` | `201`, `{ transferGroupId, fromTransactionId, toTransactionId }` | 400 (sem reserveAccountId, amount<=0, mesma conta), 404 (meta/conta) |
 | Atualizar meta | `PATCH /goals/{id}` | Partial de campos | 204 | 400, 404 |
 | Excluir meta | `DELETE /goals/{id}` | — | 204 | 404, 409 (se vinculada) |
 
