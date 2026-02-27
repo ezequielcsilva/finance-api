@@ -45,12 +45,14 @@ flowchart LR
 
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
-| Listar metas | `GET /goals` | — | `{ items: [{ id, ledgerId, name, monthlyContribution, targetAmount, targetDate, isActive, reserveAccountId?, dayOfMonth? }] }` | — |
+| Listar metas | `GET /goals` | — | `{ goals: [{ id, ledgerId, name, monthlyContribution, targetAmount, targetDate, isActive, reserveAccountId?, dayOfMonth?, currentAmount }] }` | — |
 | Criar meta | `POST /goals` | `{ ledgerId, name, monthlyContribution, targetAmount?, targetDate?, reserveAccountId?, dayOfMonth? }` | `201`, `{ id }` | 400 (validação), 404 (ledger) |
 | Atualizar meta | `PATCH /goals/{id}` | Partial de campos | 204 | 400, 404 |
 | Excluir meta | `DELETE /goals/{id}` | — | 204 | 404, 409 (se vinculada) |
 
 **Estados de UI:** loading, empty, list, error (message), conflict (409)
+
+**currentAmount:** valor já economizado na meta. Quando `reserveAccountId` existe e a conta pertence ao mesmo ledger, é o saldo da conta reserva (modelo cofrinho: aportes = transferências para a conta reserva; resgates = transferências de volta para conta corrente). Caso contrário retorna 0. Usar para progresso: `(currentAmount / targetAmount) * 100`.
 
 **Sincronização:** Após criar/atualizar meta, frontend deve chamar `GET /goals` ou invalidar cache; após `GenerateMonth`, planejados incluem metas.
 
@@ -148,7 +150,7 @@ Quando o backend mudar, o frontend deve atualizar:
 
 | Mudança backend | O que atualizar no frontend |
 |-----------------|----------------------------|
-| DTOs de Goals com `reserveAccountId`, `dayOfMonth` | Tipagem TypeScript, formulários de meta |
+| DTOs de Goals com `reserveAccountId`, `dayOfMonth`, `currentAmount` | Tipagem TypeScript, formulários de meta, barra de progresso |
 | `GET /category-budgets` com `amountSpent`, `remaining`, `percentageUsed` | Tipo de response, exibição de status (%, barra, badge) |
 | `POST /installment-plans/{id}/settlements` exige `accountId`; opcional `installmentNumber` | Modal de quitar: conta obrigatória; seletor parcela vs extraordinária |
 | `GET /installment-plans` com `totalSettledAmount`, `remainingBalance`, `settledInstallmentCount` | Lista: barra de progresso (ex.: 3/12 quitadas), saldo restante |

@@ -20,6 +20,8 @@ Use este prompt no projeto de frontend para exibir o progresso das metas usando 
 3. Se a conta reserva pertencer a outro ledger: `currentAmount = 0` (isolamento entre ledgers).
 4. O frontend usa `currentAmount` para calcular progresso: `(currentAmount / targetAmount) * 100` (considerando `targetAmount` opcional e > 0).
 
+**Modelo cofrinho:** aportes = transferências da conta corrente para a conta reserva (meta); resgates = transferências da conta reserva de volta para a conta corrente (receita).
+
 ## Uso no frontend
 
 ```typescript

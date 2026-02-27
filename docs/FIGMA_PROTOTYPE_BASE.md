@@ -255,13 +255,14 @@ flowchart TB
 
 **Listar**
 - `GET /goals`
-- Response: `{ goals: [{ id, ledgerId, name, monthlyContribution, targetAmount, targetDate, isActive }] }`
+- Response: `{ goals: [{ id, ledgerId, name, monthlyContribution, targetAmount, targetDate, isActive, reserveAccountId?, dayOfMonth?, currentAmount }] }`
+- `currentAmount`: valor já economizado na meta (saldo da conta reserva quando `reserveAccountId` existe e pertence ao mesmo ledger; 0 caso contrário). Usar para progresso: `(currentAmount / targetAmount) * 100`.
 
 **Criar**
-- `POST /goals` — body: `{ ledgerId, name, monthlyContribution, targetAmount?, targetDate?, isActive? }`
+- `POST /goals` — body: `{ ledgerId, name, monthlyContribution, targetAmount?, targetDate?, isActive?, reserveAccountId?, dayOfMonth? }`
 
 **Atualizar**
-- `PATCH /goals/{id}` — body: `{ name?, monthlyContribution?, targetAmount?, targetDate?, isActive? }`
+- `PATCH /goals/{id}` — body: `{ name?, monthlyContribution?, targetAmount?, targetDate?, isActive?, reserveAccountId?, dayOfMonth? }`
 
 ---
 
