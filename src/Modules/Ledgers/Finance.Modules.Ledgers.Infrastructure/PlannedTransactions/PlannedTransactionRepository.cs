@@ -50,6 +50,19 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
         return await query.OrderBy(p => p.PlannedDate).ThenBy(p => p.Amount).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PlannedTransaction>> GetByTenantLedgerDateRangeAsync(Guid tenantId, Guid? ledgerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        IQueryable<PlannedTransaction> query = _dbContext.PlannedTransactions
+            .Where(p => p.TenantId == tenantId && p.PlannedDate >= from && p.PlannedDate <= to);
+
+        if (ledgerId.HasValue)
+        {
+            query = query.Where(p => p.LedgerId == ledgerId.Value);
+        }
+
+        return await query.OrderBy(p => p.PlannedDate).ThenBy(p => p.Amount).ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> ExistsBySourceLedgerAndDateAsync(Guid tenantId, string sourceType, Guid sourceId, Guid ledgerId, DateOnly plannedDate, CancellationToken cancellationToken = default)
     {
         return await _dbContext.PlannedTransactions

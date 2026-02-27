@@ -54,11 +54,27 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<PlannedTransaction> planned = await _plannedTransactionRepository.GetByTenantLedgerYearMonthAsync(
+        DateOnly from = request.From ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1));
+        DateOnly to = request.To ?? DateOnly.FromDateTime(DateTime.UtcNow);
+
+        if (from > to)
+        {
+            return Result.Failure<IReadOnlyList<PlannedTransactionResponse>>(
+                Error.Validation("PlannedTransaction.InvalidRange", "From date must be before or equal to To date"));
+        }
+
+        const int maxRangeDays = 365;
+        if ((to.ToDateTime(TimeOnly.MinValue) - from.ToDateTime(TimeOnly.MinValue)).TotalDays > maxRangeDays)
+        {
+            return Result.Failure<IReadOnlyList<PlannedTransactionResponse>>(
+                Error.Validation("PlannedTransaction.RangeTooLarge", $"Date range cannot exceed {maxRangeDays} days"));
+        }
+
+        IReadOnlyList<PlannedTransaction> planned = await _plannedTransactionRepository.GetByTenantLedgerDateRangeAsync(
             tenantId,
             request.LedgerId,
-            request.Year,
-            request.Month,
+            from,
+            to,
             cancellationToken);
 
         Guid[] linkedIds = planned

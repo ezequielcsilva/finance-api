@@ -65,7 +65,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         }
 
         var planned = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
-            "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
+            "/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31", JsonOptions);
         planned.Should().NotBeNull();
         var fromPlan = planned!.Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId).ToList();
         fromPlan.Should().NotBeEmpty("planned transactions do plano devem existir após a geração");
@@ -186,7 +186,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
             null);
 
         var plannedBefore = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
-            "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
+            "/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31", JsonOptions);
         var fromPlan = plannedBefore!
             .Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId)
             .ToList();
@@ -200,7 +200,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
             statementDueDate: dueDate);
 
         var plannedAfter = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
-            "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
+            "/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31", JsonOptions);
         var fromPlanAfter = plannedAfter!
             .Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId)
             .ToList();

@@ -91,7 +91,7 @@ Para cartões, exibir a data de vencimento em destaque:
 
 Para exibir os itens que compõem a fatura (compras, parcelas, assinaturas recorrentes), use:
 
-`GET /api/v1/planned-transactions?year=YYYY&month=MM&ledgerId=<opcional>`
+`GET /api/v1/planned-transactions?from=YYYY-MM-DD&to=YYYY-MM-DD&ledgerId=<opcional>`
 
 Filtre por `accountId` do cartão para ver apenas compromissos desse cartão. O retorno inclui `description`, `accountId`, `accountName`, `categoryId`, `categoryName` para cada item (InstallmentPlan, Bill, BillPayment, etc.).
 

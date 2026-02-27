@@ -64,7 +64,7 @@ Se a lista de contas do modal vier de outra origem, garantir que o `accountType`
 ### 3. Feedback após sucesso
 
 - **Conta corrente:** Atualizar extrato da conta (`GET /accounts/{id}/transactions`) e saldo. A transação aparece imediatamente.
-- **Cartão:** Atualizar a lista de `planned-transactions` do mês (`GET /planned-transactions?year=...&month=...`). O item aparece como compromisso (status `Planned`), entra no `currentBill` e no `committedLimit` do cartão. Não criar transação real ainda.
+- **Cartão:** Atualizar a lista de `planned-transactions` do período (`GET /planned-transactions?from=YYYY-MM-DD&to=YYYY-MM-DD`). O item aparece como compromisso (status `Planned`), entra no `currentBill` e no `committedLimit` do cartão. Não criar transação real ainda.
 
 ### 4. UX sugerida
 

@@ -101,7 +101,7 @@ flowchart LR
 
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
-| Listar planejados | `GET /planned-transactions?year=&month=&ledgerId=` | — | `{ items: [{ id, plannedDate, amount, sourceType, sourceId, status, linkedTransactionId?, **linkedAmount?**, **linkedOccurredAt?**, **amountVariance?**, **dateVarianceDays?** }] }` | — |
+| Listar planejados | `GET /planned-transactions?from=&to=&ledgerId=` | — | `{ items: [{ id, plannedDate, amount, sourceType, sourceId, status, linkedTransactionId?, **linkedAmount?**, **linkedOccurredAt?**, **amountVariance?**, **dateVarianceDays?** }] }` | from/to opcionais (default: último mês); max 365 dias |
 | Gerar mês | `POST /planned-transactions/generate-month` | `{ year, month }` (query) | 201, `{ generatedCount }` | 400 |
 | Executar | `POST /planned-transactions/{id}/execute` | — | 201, `{ transactionId }` | 400, 404, 409 (já executado) |
 | Pular | `POST /planned-transactions/{id}/skip` | — | 204 | 404, 409 |

@@ -126,7 +126,7 @@ O backend cria um **BillPayment** (compromisso planejado), não uma transação 
 
 Para exibir os itens que compõem a fatura antes do pagamento:
 
-**Endpoint:** `GET /api/v1/planned-transactions?year=2026&month=3&ledgerId=<opcional>`
+**Endpoint:** `GET /api/v1/planned-transactions?from=2026-03-01&to=2026-03-31&ledgerId=<opcional>`
 
 Filtre por `accountId` do cartão. Os compromissos com `sourceType === "InstallmentPlan"`, `sourceType === "Bill"` ou `sourceType === "BillPayment"` e `accountId` do cartão correspondem às compras/parcelas/assinaturas do cartão para aquele mês. O retorno inclui `description`, `accountName`, `categoryName`.
 

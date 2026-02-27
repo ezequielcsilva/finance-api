@@ -94,7 +94,7 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
 
     private async Task<List<PlannedTransactionDto>> GetPlannedTransactionsOrThrowAsync()
     {
-        using var response = await HttpClient.GetAsync("/api/v1/planned-transactions?year=2026&month=3");
+        using var response = await HttpClient.GetAsync("/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31");
         if (!response.IsSuccessStatusCode)
         {
             string body = await response.Content.ReadAsStringAsync();

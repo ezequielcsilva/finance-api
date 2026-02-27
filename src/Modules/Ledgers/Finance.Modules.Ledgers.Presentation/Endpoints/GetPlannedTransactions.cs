@@ -14,10 +14,10 @@ internal sealed class GetPlannedTransactions : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("planned-transactions", async (int year, int month, Guid? ledgerId, ISender sender, CancellationToken cancellationToken) =>
+        app.MapGet("planned-transactions", async (DateOnly? from, DateOnly? to, Guid? ledgerId, ISender sender, CancellationToken cancellationToken) =>
         {
             Result<IReadOnlyList<PlannedTransactionResponse>> result = await sender.Send(
-                new GetPlannedTransactionsQuery(year, month, ledgerId),
+                new GetPlannedTransactionsQuery(from, to, ledgerId),
                 cancellationToken);
 
             return result.Match(
@@ -26,8 +26,9 @@ internal sealed class GetPlannedTransactions : IEndpoint
         })
         .WithName("GetPlannedTransactions")
         .WithSummary("List planned transactions")
-        .WithDescription("Returns planned transactions for the given year and month, optionally filtered by ledger.")
+        .WithDescription("Returns planned transactions for the given date range (inclusive). Defaults to last month when from/to omitted. Optional ledger filter. Max range 365 days.")
         .Produces<IReadOnlyList<PlannedTransactionResponse>>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)
         .WithTags(Tags.Ledger);

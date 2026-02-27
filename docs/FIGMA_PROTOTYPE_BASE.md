@@ -285,7 +285,7 @@ flowchart TB
 - `POST /transfer-plans` — body: `{ fromLedgerId, toLedgerId, dayOfMonth, fixedAmount, transferKind, isEnabled? }`
 
 **Planned transactions**
-- `GET /planned-transactions` — query: `?year=2026&month=2&ledgerId=guid` (ledgerId opcional)
+- `GET /planned-transactions` — query: `?from=2026-02-01&to=2026-02-28&ledgerId=guid` (from/to opcionais; default: último mês; ledgerId opcional; max range 365 dias)
 - Response: `[{ id, ledgerId, amount, plannedDate, sourceType, sourceId, status, linkedTransactionId }]`
 - `sourceType` inclui: `Bill`, `InstallmentPlan`, `TransferPlan`, `Goal`.
 
