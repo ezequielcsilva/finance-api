@@ -32,7 +32,7 @@ public sealed class InstallmentPlanCreatedDomainEventHandlerTests
             new DateOnly(2026, 2, 1),
             new DateOnly(2026, 3, 10));
 
-        var domainEvent = new InstallmentPlanCreatedDomainEvent(plan);
+        var domainEvent = new InstallmentPlanCreatedDomainEvent(plan.Id, plan.TenantId);
 
         var scopedTenantContext = Substitute.For<IScopedTenantContext>();
         var sender = Substitute.For<ISender>();

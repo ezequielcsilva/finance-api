@@ -2,4 +2,7 @@ using Finance.Common.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.InstallmentPlans;
 
-public sealed record InstallmentPlanUpdatedDomainEvent(InstallmentPlan InstallmentPlan) : DomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs para serialização/outbox (sem entidade aninhada).
+/// </summary>
+public sealed record InstallmentPlanUpdatedDomainEvent(Guid InstallmentPlanId, Guid TenantId) : DomainEvent;

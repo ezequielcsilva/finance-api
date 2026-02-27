@@ -23,10 +23,10 @@ internal sealed class InstallmentPlanCreatedDomainEventHandler(
 
     public async Task Handle(InstallmentPlanCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        scopedTenantContext.Set(domainEvent.InstallmentPlan.TenantId);
+        scopedTenantContext.Set(domainEvent.TenantId);
 
         Result<GeneratePlannedTransactionsForInstallmentPlanResponse> result = await sender.Send(
-            new GeneratePlannedTransactionsForInstallmentPlanCommand(domainEvent.InstallmentPlan.Id),
+            new GeneratePlannedTransactionsForInstallmentPlanCommand(domainEvent.InstallmentPlanId),
             cancellationToken);
 
         if (result.IsFailure)
@@ -40,8 +40,8 @@ internal sealed class InstallmentPlanCreatedDomainEventHandler(
             logger.LogInformation(
                 "Generated {GeneratedCount} planned transactions for installment plan {InstallmentPlanId} (tenant {TenantId})",
                 result.Value.GeneratedCount,
-                domainEvent.InstallmentPlan.Id,
-                domainEvent.InstallmentPlan.TenantId);
+                domainEvent.InstallmentPlanId,
+                domainEvent.TenantId);
         }
     }
 }

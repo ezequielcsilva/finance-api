@@ -89,7 +89,7 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
             purchaseDate,
             firstInstallmentDate,
             DateTime.UtcNow);
-        plan.Raise(new InstallmentPlanCreatedDomainEvent(plan));
+        plan.Raise(new InstallmentPlanCreatedDomainEvent(plan.Id, plan.TenantId));
         return plan;
     }
 
@@ -200,6 +200,6 @@ public sealed class InstallmentPlan : Entity, ITenantEntity
             FirstInstallmentDate = firstInstallmentDate.Value;
         }
 
-        Raise(new InstallmentPlanUpdatedDomainEvent(this));
+        Raise(new InstallmentPlanUpdatedDomainEvent(Id, TenantId));
     }
 }
