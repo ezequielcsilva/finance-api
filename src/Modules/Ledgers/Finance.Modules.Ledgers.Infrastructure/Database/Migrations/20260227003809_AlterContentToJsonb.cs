@@ -10,55 +10,114 @@ public partial class AlterContentToJsonb : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("""
-            TRUNCATE TABLE ledger.outbox_message_consumers;
-            TRUNCATE TABLE ledger.inbox_message_consumers;
-            TRUNCATE TABLE ledger.outbox_messages;
-            TRUNCATE TABLE ledger.inbox_messages;
-            """);
+        migrationBuilder.DropTable(name: "inbox_message_consumers", schema: "ledger");
+        migrationBuilder.DropTable(name: "outbox_message_consumers", schema: "ledger");
+        migrationBuilder.DropTable(name: "inbox_messages", schema: "ledger");
+        migrationBuilder.DropTable(name: "outbox_messages", schema: "ledger");
 
-        migrationBuilder.AlterColumn<string>(
-            name: "content",
+        migrationBuilder.CreateTable(
+            name: "outbox_messages",
             schema: "ledger",
-            table: "outbox_messages",
-            type: "jsonb",
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "character varying(2000)",
-            oldMaxLength: 2000);
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                content = table.Column<string>(type: "jsonb", nullable: false),
+                occurred_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                processed_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                error = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table => table.PrimaryKey("pk_outbox_messages", x => x.id));
 
-        migrationBuilder.AlterColumn<string>(
-            name: "content",
+        migrationBuilder.CreateTable(
+            name: "inbox_messages",
             schema: "ledger",
-            table: "inbox_messages",
-            type: "jsonb",
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "character varying(2000)",
-            oldMaxLength: 2000);
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                content = table.Column<string>(type: "jsonb", nullable: false),
+                occurred_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                processed_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                error = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table => table.PrimaryKey("pk_inbox_messages", x => x.id));
+
+        migrationBuilder.CreateTable(
+            name: "outbox_message_consumers",
+            schema: "ledger",
+            columns: table => new
+            {
+                outbox_message_id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
+            },
+            constraints: table => table.PrimaryKey("pk_outbox_message_consumers", x => new { x.outbox_message_id, x.name }));
+
+        migrationBuilder.CreateTable(
+            name: "inbox_message_consumers",
+            schema: "ledger",
+            columns: table => new
+            {
+                inbox_message_id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
+            },
+            constraints: table => table.PrimaryKey("pk_inbox_message_consumers", x => new { x.inbox_message_id, x.name }));
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AlterColumn<string>(
-            name: "content",
-            schema: "ledger",
-            table: "outbox_messages",
-            type: "character varying(2000)",
-            maxLength: 2000,
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "jsonb");
+        migrationBuilder.DropTable(name: "inbox_message_consumers", schema: "ledger");
+        migrationBuilder.DropTable(name: "outbox_message_consumers", schema: "ledger");
+        migrationBuilder.DropTable(name: "inbox_messages", schema: "ledger");
+        migrationBuilder.DropTable(name: "outbox_messages", schema: "ledger");
 
-        migrationBuilder.AlterColumn<string>(
-            name: "content",
+        migrationBuilder.CreateTable(
+            name: "outbox_messages",
             schema: "ledger",
-            table: "inbox_messages",
-            type: "character varying(2000)",
-            maxLength: 2000,
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "jsonb");
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                content = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
+                occurred_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                processed_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                error = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table => table.PrimaryKey("pk_outbox_messages", x => x.id));
+
+        migrationBuilder.CreateTable(
+            name: "inbox_messages",
+            schema: "ledger",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                content = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
+                occurred_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                processed_on_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                error = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table => table.PrimaryKey("pk_inbox_messages", x => x.id));
+
+        migrationBuilder.CreateTable(
+            name: "outbox_message_consumers",
+            schema: "ledger",
+            columns: table => new
+            {
+                outbox_message_id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
+            },
+            constraints: table => table.PrimaryKey("pk_outbox_message_consumers", x => new { x.outbox_message_id, x.name }));
+
+        migrationBuilder.CreateTable(
+            name: "inbox_message_consumers",
+            schema: "ledger",
+            columns: table => new
+            {
+                inbox_message_id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false)
+            },
+            constraints: table => table.PrimaryKey("pk_inbox_message_consumers", x => new { x.inbox_message_id, x.name }));
     }
 }

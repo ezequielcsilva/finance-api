@@ -62,7 +62,7 @@ public static class LedgerModule
 
         Type[] integrationEventTypes = presentationAssembly
             .GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))
@@ -72,6 +72,7 @@ public static class LedgerModule
                     .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>));
                 return handlerInterface.GetGenericArguments()[0];
             })
+            .Where(t => t.IsClass)
             .Distinct()
             .ToArray();
 
@@ -99,7 +100,7 @@ public static class LedgerModule
         Assembly assembly)
     {
         Type[] handlerTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>)))
@@ -126,7 +127,7 @@ public static class LedgerModule
         Assembly assembly)
     {
         Type[] handlerTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))

@@ -26,7 +26,7 @@ public static class AnalyticsModule
 
         Type[] integrationEventTypes = infrastructureAssembly
             .GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))
@@ -36,6 +36,7 @@ public static class AnalyticsModule
                     .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>));
                 return handlerInterface.GetGenericArguments()[0];
             })
+            .Where(t => t.IsClass)
             .Distinct()
             .ToArray();
 
@@ -62,7 +63,7 @@ public static class AnalyticsModule
         Assembly assembly)
     {
         Type[] handlerTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))

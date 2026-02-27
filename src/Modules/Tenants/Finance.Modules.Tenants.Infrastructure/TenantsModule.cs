@@ -93,7 +93,7 @@ public static class TenantsModule
         Assembly assembly)
     {
         Type[] handlerTypes = assembly.GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract &&
+            .Where(t => t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition &&
                         t.GetInterfaces().Any(i =>
                             i.IsGenericType &&
                             i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>)))
