@@ -99,29 +99,39 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             .Distinct()
             .ToArray();
 
-        var installmentTask = Task.WhenAll(installmentIds.Select(id => _installmentPlanRepository.FindByIdAsync(tenantId, id, cancellationToken)));
-        var billTask = Task.WhenAll(billIds.Select(id => _billRepository.FindByIdAsync(tenantId, id, cancellationToken)));
-        var transferTask = Task.WhenAll(transferIds.Select(id => _transferPlanRepository.FindByIdAsync(tenantId, id, cancellationToken)));
-        var goalTask = Task.WhenAll(goalIds.Select(id => _goalRepository.FindByIdAsync(tenantId, id, cancellationToken)));
-
-        await Task.WhenAll(installmentTask, billTask, transferTask, goalTask);
-
+        // Carregamento sequencial para evitar concorrência no DbContext (não é thread-safe)
         var result = new Dictionary<Guid, SourceDescriptionData>();
-        foreach (var plan in (await installmentTask).OfType<InstallmentPlan>())
+        foreach (Guid id in installmentIds)
         {
-            result[plan.Id] = new SourceDescriptionData(PlannedTransactionSourceType.InstallmentPlan, plan, null, null, null);
+            InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (plan is not null)
+            {
+                result[plan.Id] = new SourceDescriptionData(PlannedTransactionSourceType.InstallmentPlan, plan, null, null, null);
+            }
         }
-        foreach (var bill in (await billTask).OfType<Bill>())
+        foreach (Guid id in billIds)
         {
-            result[bill.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Bill, null, bill, null, null);
+            Bill? bill = await _billRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (bill is not null)
+            {
+                result[bill.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Bill, null, bill, null, null);
+            }
         }
-        foreach (var transfer in (await transferTask).OfType<TransferPlan>())
+        foreach (Guid id in transferIds)
         {
-            result[transfer.Id] = new SourceDescriptionData(PlannedTransactionSourceType.TransferPlan, null, null, transfer, null);
+            TransferPlan? transfer = await _transferPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (transfer is not null)
+            {
+                result[transfer.Id] = new SourceDescriptionData(PlannedTransactionSourceType.TransferPlan, null, null, transfer, null);
+            }
         }
-        foreach (var goal in (await goalTask).OfType<Goal>())
+        foreach (Guid id in goalIds)
         {
-            result[goal.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Goal, null, null, null, goal);
+            Goal? goal = await _goalRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (goal is not null)
+            {
+                result[goal.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Goal, null, null, null, goal);
+            }
         }
 
         return result;

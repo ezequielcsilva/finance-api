@@ -40,8 +40,7 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
 
         await ExecuteProcessOutboxJobAsync();
 
-        var planned = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
-            "/api/v1/planned-transactions?year=2026&month=3", SystemTextJsonOptions);
+        var planned = await GetPlannedTransactionsOrThrowAsync();
         planned.Should().NotBeNull();
         var fromPlan = planned!.Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId).ToList();
         fromPlan.Should().NotBeEmpty("ProcessOutboxJob deve gerar planned transactions via DomainEventHandler interno");
@@ -67,8 +66,7 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
 
         await ExecuteProcessOutboxJobAsync();
 
-        var planned = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
-            "/api/v1/planned-transactions?year=2026&month=3", SystemTextJsonOptions);
+        var planned = await GetPlannedTransactionsOrThrowAsync();
         planned.Should().NotBeNull();
         var fromPlan = planned!.Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId).ToList();
         fromPlan.Should().NotBeEmpty("ProcessOutboxJob com trace_parent NULL deve processar e gerar planned transactions");
@@ -92,6 +90,19 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
         var (processedOnUtc, error) = await GetInboxMessageStatusAsync(inboxMessageId);
         processedOnUtc.Should().NotBeNull();
         error.Should().NotBeNullOrEmpty().And.Contain("Unknown inbox message type");
+    }
+
+    private async Task<List<PlannedTransactionDto>> GetPlannedTransactionsOrThrowAsync()
+    {
+        using var response = await HttpClient.GetAsync("/api/v1/planned-transactions?year=2026&month=3");
+        if (!response.IsSuccessStatusCode)
+        {
+            string body = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(
+                $"GET /planned-transactions returned {(int)response.StatusCode}: {body}");
+        }
+        var planned = await response.Content.ReadFromJsonAsync<List<PlannedTransactionDto>>(SystemTextJsonOptions);
+        return planned ?? [];
     }
 
     private async Task InsertInboxMessageAsync(Guid id, string type, string contentJson)
