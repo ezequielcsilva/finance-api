@@ -215,6 +215,105 @@ public sealed class CreateInstallmentPlanHandlerTests
     }
 
     [Fact]
+    public async Task Handle_CreditCardPurchase_WithInstallmentCount1_AcceptsSingleInstallment()
+    {
+        var tenantId = Guid.NewGuid();
+        var ledgerId = Guid.NewGuid();
+        var checkingAccount = Account.Create(tenantId, ledgerId, "Conta Corrente", "12345");
+        var creditCardAccount = Account.CreateCreditCard(
+            tenantId,
+            ledgerId,
+            "Cartao",
+            "54321",
+            10,
+            20,
+            checkingAccount.Id);
+
+        var installmentPlanRepository = Substitute.For<IInstallmentPlanRepository>();
+        var accountRepository = Substitute.For<IAccountRepository>();
+        accountRepository.FindByIdAsync(tenantId, creditCardAccount.Id, Arg.Any<CancellationToken>())
+            .Returns(creditCardAccount);
+        var categoryRepository = Substitute.For<ICategoryRepository>();
+
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var currentTenant = Substitute.For<ICurrentTenant>();
+        currentTenant.GetRequiredTenantId().Returns(tenantId);
+        var dateTimeProvider = Substitute.For<IDateTimeProvider>();
+        dateTimeProvider.UtcNow.Returns(new DateTime(2026, 2, 5, 12, 0, 0, DateTimeKind.Utc));
+
+        var handler = new CreateInstallmentPlanHandler(
+            installmentPlanRepository,
+            accountRepository,
+            categoryRepository,
+            unitOfWork,
+            currentTenant,
+            dateTimeProvider);
+
+        var command = new CreateInstallmentPlanCommand(
+            creditCardAccount.Id,
+            InstallmentPlanKind.CreditCardPurchase,
+            "Compra à vista",
+            null,
+            800m,
+            1,
+            new DateOnly(2026, 2, 5),
+            new DateOnly(2026, 3, 20));
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        await installmentPlanRepository.Received(1).AddAsync(
+            Arg.Is<InstallmentPlan>(p =>
+                p.Kind == InstallmentPlanKind.CreditCardPurchase &&
+                p.InstallmentCount == 1 &&
+                p.TotalAmount == 800m),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_DebtFinancing_WithInstallmentCount1_ReturnsValidationError()
+    {
+        var tenantId = Guid.NewGuid();
+        var ledgerId = Guid.NewGuid();
+        var checkingAccount = Account.Create(tenantId, ledgerId, "Conta Corrente", "12345");
+
+        var installmentPlanRepository = Substitute.For<IInstallmentPlanRepository>();
+        var accountRepository = Substitute.For<IAccountRepository>();
+        accountRepository.FindByIdAsync(tenantId, checkingAccount.Id, Arg.Any<CancellationToken>())
+            .Returns(checkingAccount);
+        var categoryRepository = Substitute.For<ICategoryRepository>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var currentTenant = Substitute.For<ICurrentTenant>();
+        currentTenant.GetRequiredTenantId().Returns(tenantId);
+        var dateTimeProvider = Substitute.For<IDateTimeProvider>();
+
+        var handler = new CreateInstallmentPlanHandler(
+            installmentPlanRepository,
+            accountRepository,
+            categoryRepository,
+            unitOfWork,
+            currentTenant,
+            dateTimeProvider);
+
+        var command = new CreateInstallmentPlanCommand(
+            checkingAccount.Id,
+            InstallmentPlanKind.DebtFinancing,
+            "Financiamento 1x",
+            null,
+            5000m,
+            1,
+            new DateOnly(2026, 2, 1),
+            new DateOnly(2026, 3, 1));
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("InstallmentPlan.Invalid");
+        result.Error.Description.Should().Contain("at least 2");
+        await installmentPlanRepository.DidNotReceive().AddAsync(Arg.Any<InstallmentPlan>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WithoutDates_WithDebtFinancing_UsesTodayAsBothDates()
     {
         var tenantId = Guid.NewGuid();

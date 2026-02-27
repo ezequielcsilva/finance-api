@@ -17,7 +17,7 @@ internal sealed class PayCreditCard : IEndpoint
         app.MapPost("credit-cards/{id:guid}/payments", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
             Result<Guid> result = await sender.Send(
-                new PayCreditCardCommand(id, request.Amount, request.OccurredAtUtc, request.Description ?? string.Empty),
+                new PayCreditCardCommand(id, request.Amount, request.OccurredAtUtc, request.Description ?? string.Empty, request.StatementDueDate),
                 cancellationToken);
 
             return result.Match(
@@ -39,5 +39,7 @@ internal sealed class PayCreditCard : IEndpoint
         public decimal Amount { get; init; }
         public DateTime OccurredAtUtc { get; init; }
         public string? Description { get; init; }
+        /// <summary>Fatura sendo paga (evita ambiguidade em pagamento adiantado/atrasado). Se omitido, calculado a partir de OccurredAtUtc e closing/due do cartão.</summary>
+        public DateOnly? StatementDueDate { get; init; }
     }
 }

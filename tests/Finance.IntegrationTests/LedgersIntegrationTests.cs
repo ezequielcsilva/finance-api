@@ -158,4 +158,74 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         string? AccountName,
         Guid? CategoryId,
         string? CategoryName);
+
+    /// <summary>
+    /// Compra à vista no cartão (InstallmentCount=1) vira planned; ao pagar a fatura, autopost cria
+    /// a transação real e marca planned como Posted — sem ação manual.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task PayCreditCard_AutoPostsPlannedInstallmentsForStatement()
+    {
+        await Factory.SeedTestDataAsync();
+
+        Guid ledgerId = await HttpClient.CreateLedgerAsync();
+        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
+        Guid creditCardAccountId = await HttpClient.CreateCreditCardAccountAsync(ledgerId, paymentAccountId);
+
+        // Compra à vista: 1 parcela de 800, vence na fatura 15/mar
+        Guid planId = await HttpClient.CreateInstallmentPlanAsync(
+            creditCardAccountId,
+            "Compra à vista no cartão",
+            omitDates: false,
+            installmentCount: 1,
+            totalAmount: 800m);
+
+        await HttpClient.PostAsync(
+            $"/api/v1/installment-plans/{planId}/generate-planned-transactions",
+            null);
+
+        var plannedBefore = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
+            "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
+        var fromPlan = plannedBefore!
+            .Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId)
+            .ToList();
+        fromPlan.Should().ContainSingle().Which.Status.Should().Be("Planned");
+
+        var dueDate = new DateOnly(2026, 3, 15);
+        await HttpClient.PayCreditCardAsync(
+            creditCardAccountId,
+            amount: 800m,
+            occurredAtUtc: new DateTime(2026, 3, 18, 12, 0, 0, DateTimeKind.Utc),
+            statementDueDate: dueDate);
+
+        var plannedAfter = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
+            "/api/v1/planned-transactions?year=2026&month=3", JsonOptions);
+        var fromPlanAfter = plannedAfter!
+            .Where(p => p.SourceType == "InstallmentPlan" && p.SourceId == planId)
+            .ToList();
+        fromPlanAfter.Should().ContainSingle().Which.Status.Should().Be("Posted");
+
+        var transactionsResponse = await HttpClient.GetFromJsonAsync<GetAccountTransactionsResponse>(
+            $"/api/v1/accounts/{creditCardAccountId}/transactions?from=2026-03-01&to=2026-03-31",
+            JsonOptions);
+        transactionsResponse.Should().NotBeNull();
+        transactionsResponse!.Items.Should().Contain(t =>
+            t.Description.Contains("Compra à vista") || t.Amount == -800m);
+    }
+
+    private sealed record GetAccountTransactionsResponse(
+        List<TransactionItemDto> Items,
+        int TotalCount,
+        int Page,
+        int PageSize);
+
+    private sealed record TransactionItemDto(
+        Guid Id,
+        decimal Amount,
+        string Description,
+        DateTime OccurredAtUtc,
+        Guid? CategoryId,
+        Guid? TransferGroupId,
+        string? TransferKind);
 }

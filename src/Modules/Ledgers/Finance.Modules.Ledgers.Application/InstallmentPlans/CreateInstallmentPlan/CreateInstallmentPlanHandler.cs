@@ -89,9 +89,14 @@ public sealed class CreateInstallmentPlanHandler : ICommandHandler<CreateInstall
             return Result.Failure<Guid>(Error.Validation("InstallmentPlan.Invalid", "Total amount must be greater than zero"));
         }
 
-        if (request.InstallmentCount < 2)
+        if (request.Kind == InstallmentPlanKind.CreditCardPurchase && request.InstallmentCount < 1)
         {
-            return Result.Failure<Guid>(Error.Validation("InstallmentPlan.Invalid", "Installment count must be at least 2"));
+            return Result.Failure<Guid>(Error.Validation("InstallmentPlan.Invalid", "Credit card purchase installment count must be at least 1"));
+        }
+
+        if (request.Kind == InstallmentPlanKind.DebtFinancing && request.InstallmentCount < 2)
+        {
+            return Result.Failure<Guid>(Error.Validation("InstallmentPlan.Invalid", "Debt financing installment count must be at least 2"));
         }
 
         if (request.CategoryId.HasValue)

@@ -53,19 +53,22 @@ internal static class LedgerCommandHelpers
     }
 
     /// <param name="omitDates">When true, omits PurchaseDate and FirstInstallmentDate to test backend auto-fill (avoids -infinity).</param>
+    /// <param name="installmentCount">1 para compra à vista no cartão, 2+ para parcelado. Default 3.</param>
     internal static async Task<Guid> CreateInstallmentPlanAsync(
         this HttpClient client,
         Guid accountId,
         string? description = null,
-        bool omitDates = false)
+        bool omitDates = false,
+        int installmentCount = 3,
+        decimal totalAmount = 1200m)
     {
         var payload = new Dictionary<string, object>
         {
             ["AccountId"] = accountId,
             ["Kind"] = 0,
             ["Description"] = description ?? "Compra teste integração",
-            ["TotalAmount"] = 1200m,
-            ["InstallmentCount"] = 3
+            ["TotalAmount"] = totalAmount,
+            ["InstallmentCount"] = installmentCount
         };
         if (!omitDates)
         {
@@ -77,6 +80,32 @@ internal static class LedgerCommandHelpers
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
         return body!.Id;
+    }
+
+    internal static async Task PayCreditCardAsync(
+        this HttpClient client,
+        Guid creditCardAccountId,
+        decimal amount,
+        DateTime? occurredAtUtc = null,
+        DateOnly? statementDueDate = null)
+    {
+        object payload = statementDueDate.HasValue
+            ? new
+            {
+                Amount = amount,
+                OccurredAtUtc = occurredAtUtc ?? DateTime.UtcNow,
+                StatementDueDate = statementDueDate.Value
+            }
+            : new
+            {
+                Amount = amount,
+                OccurredAtUtc = occurredAtUtc ?? DateTime.UtcNow
+            };
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/credit-cards/{creditCardAccountId}/payments",
+            payload);
+        response.EnsureSuccessStatusCode();
     }
 
     private sealed record IdResponse(Guid Id);

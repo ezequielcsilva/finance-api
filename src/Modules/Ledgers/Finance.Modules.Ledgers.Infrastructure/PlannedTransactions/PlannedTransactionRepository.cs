@@ -72,4 +72,29 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
                 && p.Status == PlannedTransactionStatus.Planned)
             .ExecuteDeleteAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PlannedTransaction>> GetPendingInstallmentsForCreditCardByDueDateAsync(
+        Guid tenantId,
+        Guid creditCardAccountId,
+        DateOnly dueDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.PlannedTransactions
+            .Where(p =>
+                p.TenantId == tenantId
+                && p.SourceType == PlannedTransactionSourceType.InstallmentPlan
+                && p.SourceId != null
+                && p.Status == PlannedTransactionStatus.Planned
+                && p.PlannedDate == dueDate)
+            .Join(
+                _dbContext.InstallmentPlans,
+                pt => pt.SourceId!.Value,
+                ip => ip.Id,
+                (pt, ip) => new { PlannedTransaction = pt, InstallmentPlan = ip })
+            .Where(x => x.InstallmentPlan.AccountId == creditCardAccountId)
+            .Select(x => x.PlannedTransaction)
+            .OrderBy(p => p.PlannedDate)
+            .ThenBy(p => p.Amount)
+            .ToListAsync(cancellationToken);
+    }
 }
