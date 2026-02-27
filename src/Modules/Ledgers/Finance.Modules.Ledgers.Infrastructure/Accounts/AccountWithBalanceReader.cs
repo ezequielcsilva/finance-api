@@ -223,7 +223,10 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
     /// <summary>
     /// Calcula data de vencimento da próxima fatura e intervalo do ciclo (compras que entram nela).
-    /// Regra: fechamento dia X, vencimento dia Y. Ciclo = (X+1) do mês anterior até X do mês da fatura.
+    /// Regra: fechamento dia X, vencimento dia Y.
+    /// Ciclo = (X+1) do mês anterior até Y do mês da fatura (inclui o dia do vencimento).
+    /// Incluir até dueDay porque as parcelas planejadas usam planned_date = dueDay do mês;
+    /// uma parcela "da fatura de março" tem planned_date = 20/mar e deve constar nessa fatura.
     /// </summary>
     private static (DateOnly DueDate, DateOnly CycleStart, DateOnly CycleEnd) ComputeBillingCycle(DateOnly today, int closingDay, int dueDay)
     {
@@ -240,9 +243,10 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         int day = Math.Min(d, DateTime.DaysInMonth(year, month));
         var dueDate = new DateOnly(year, month, day);
 
+        // Ciclo termina no dueDay (não no closingDay) para incluir parcelas com planned_date no dia do vencimento.
         int cycleEndYear = year;
         int cycleEndMonth = month;
-        int cycleEndDay = Math.Min(c, DateTime.DaysInMonth(year, month));
+        int cycleEndDay = Math.Min(d, DateTime.DaysInMonth(year, month));
         var cycleEnd = new DateOnly(cycleEndYear, cycleEndMonth, cycleEndDay);
 
         int cycleStartMonth = month - 1;
