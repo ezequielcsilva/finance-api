@@ -3,6 +3,7 @@ namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GetPlannedTran
 /// <summary>
 /// Resposta de transação planejada com dados da transação efetivada quando Status = Posted.
 /// LinkedTransactionId, LinkedAmount e LinkedOccurredAt permitem comparar planejado x efetivado.
+/// Description é calculado em tempo de execução a partir da origem (InstallmentPlan, Bill, Goal, etc).
 /// </summary>
 public sealed record PlannedTransactionResponse(
     Guid Id,
@@ -12,6 +13,7 @@ public sealed record PlannedTransactionResponse(
     string SourceType,
     Guid? SourceId,
     string Status,
+    string? Description,
     Guid? LinkedTransactionId,
     decimal? LinkedAmount,
     DateOnly? LinkedOccurredAt,
