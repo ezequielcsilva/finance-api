@@ -176,5 +176,9 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
         string SourceType,
         Guid? SourceId,
         string Status,
-        string? Description);
+        string? Description,
+        Guid? AccountId,
+        string? AccountName,
+        Guid? CategoryId,
+        string? CategoryName);
 }

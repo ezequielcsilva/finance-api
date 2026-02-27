@@ -1,7 +1,9 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Bills;
+using Finance.Modules.Ledgers.Application.Categories;
 using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.InstallmentPlans;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
@@ -19,6 +21,8 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
     private readonly IBillRepository _billRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
+    private readonly IAccountRepository _accountRepository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly ICurrentTenant _currentTenant;
 
     public GetPlannedTransactionsHandler(
@@ -28,6 +32,8 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         IBillRepository billRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
+        IAccountRepository accountRepository,
+        ICategoryRepository categoryRepository,
         ICurrentTenant currentTenant)
     {
         _plannedTransactionRepository = plannedTransactionRepository;
@@ -36,6 +42,8 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         _billRepository = billRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
+        _accountRepository = accountRepository;
+        _categoryRepository = categoryRepository;
         _currentTenant = currentTenant;
     }
 
@@ -63,11 +71,92 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
 
         IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions = await LoadSourceDescriptionsAsync(tenantId, planned, cancellationToken);
 
+        IReadOnlyDictionary<Guid, (Guid? AccountId, Guid? CategoryId)> accountCategoryByPlanned = await ResolveAccountAndCategoryAsync(
+            tenantId, planned, sourceDescriptions, cancellationToken);
+
+        var accountIds = accountCategoryByPlanned.Values
+            .Select(x => x.AccountId)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToArray();
+
+        var categoryIds = accountCategoryByPlanned.Values
+            .Select(x => x.CategoryId)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToArray();
+
+        var accountNames = new Dictionary<Guid, string>();
+        var categoryNames = new Dictionary<Guid, string>();
+        foreach (Guid id in accountIds)
+        {
+            Account? acc = await _accountRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (acc is not null)
+            {
+                accountNames[id] = acc.Name;
+            }
+        }
+        foreach (Guid id in categoryIds)
+        {
+            Category? cat = await _categoryRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (cat is not null)
+            {
+                categoryNames[id] = cat.Name;
+            }
+        }
+
         var response = planned
-            .Select(p => BuildResponse(p, linkedInfo, sourceDescriptions))
+            .Select(p => BuildResponse(p, linkedInfo, sourceDescriptions, accountCategoryByPlanned, accountNames, categoryNames))
             .ToList();
 
         return Result.Success<IReadOnlyList<PlannedTransactionResponse>>(response);
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, (Guid? AccountId, Guid? CategoryId)>> ResolveAccountAndCategoryAsync(
+        Guid tenantId,
+        IReadOnlyList<PlannedTransaction> planned,
+        IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions,
+        CancellationToken cancellationToken)
+    {
+        var ledgerAccountCache = new Dictionary<Guid, Guid?>();
+
+        async Task<Guid?> GetAccountForLedgerAsync(Guid ledgerId)
+        {
+            if (ledgerAccountCache.TryGetValue(ledgerId, out var cached))
+            {
+                return cached;
+            }
+            Account? acc = await _accountRepository.GetFirstByLedgerAsync(tenantId, ledgerId, cancellationToken);
+            ledgerAccountCache[ledgerId] = acc?.Id;
+            return acc?.Id;
+        }
+
+        var result = new Dictionary<Guid, (Guid? AccountId, Guid? CategoryId)>();
+
+        foreach (PlannedTransaction p in planned)
+        {
+            (Guid? AccountId, Guid? CategoryId) value = (null, null);
+
+            if (p.SourceId.HasValue && sourceDescriptions.TryGetValue(p.SourceId.Value, out var data))
+            {
+                value = data.SourceType switch
+                {
+                    PlannedTransactionSourceType.InstallmentPlan when data.InstallmentPlan is { } plan => (plan.AccountId, plan.CategoryId),
+                    PlannedTransactionSourceType.Bill when data.Bill is { } bill => (bill.PaymentAccountId, null),
+                    PlannedTransactionSourceType.TransferPlan => (await GetAccountForLedgerAsync(p.LedgerId), null),
+                    PlannedTransactionSourceType.Goal when data.Goal is { } goal => (
+                        goal.ReserveAccountId ?? await GetAccountForLedgerAsync(goal.LedgerId),
+                        null),
+                    _ => (null, null)
+                };
+            }
+
+            result[p.Id] = value;
+        }
+
+        return result;
     }
 
     private async Task<IReadOnlyDictionary<Guid, SourceDescriptionData>> LoadSourceDescriptionsAsync(
@@ -164,7 +253,10 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
     private static PlannedTransactionResponse BuildResponse(
         PlannedTransaction p,
         IReadOnlyDictionary<Guid, LinkedTransactionInfo> linkedInfo,
-        IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions)
+        IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions,
+        IReadOnlyDictionary<Guid, (Guid? AccountId, Guid? CategoryId)> accountCategoryByPlanned,
+        Dictionary<Guid, string> accountNames,
+        Dictionary<Guid, string> categoryNames)
     {
         decimal? linkedAmount = null;
         DateOnly? linkedOccurredAt = null;
@@ -181,6 +273,10 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
 
         string? description = ResolveDescription(p, sourceDescriptions);
 
+        var (accountId, categoryId) = accountCategoryByPlanned.GetValueOrDefault(p.Id, (null, null));
+        string? accountName = accountId.HasValue && accountNames.TryGetValue(accountId.Value, out var an) ? an : null;
+        string? categoryName = categoryId.HasValue && categoryNames.TryGetValue(categoryId.Value, out var cn) ? cn : null;
+
         return new PlannedTransactionResponse(
             p.Id,
             p.LedgerId,
@@ -190,6 +286,10 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             p.SourceId,
             p.Status,
             description,
+            accountId,
+            accountName,
+            categoryId,
+            categoryName,
             p.LinkedTransactionId,
             linkedAmount,
             linkedOccurredAt,

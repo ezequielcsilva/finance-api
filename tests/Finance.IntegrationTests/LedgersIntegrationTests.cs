@@ -153,5 +153,9 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         string SourceType,
         Guid? SourceId,
         string Status,
-        string? Description);
+        string? Description,
+        Guid? AccountId,
+        string? AccountName,
+        Guid? CategoryId,
+        string? CategoryName);
 }
