@@ -6,10 +6,18 @@ Use este prompt no projeto de frontend para aprimorar a tela de contas conforme 
 
 O backend expõe as contas com os seguintes campos relevantes:
 
-- **balance**: saldo atual (efetivado)
-- **balanceProjected**: saldo atual + impacto de transações planejadas nos próximos 30 dias (somente contas correntes; `null` para cartões de crédito)
-- **creditLimit**, **committedLimit**, **availableLimit**: para cartões
-- **closingDay**, **dueDay**: para cartões (dia de fechamento e vencimento)
+### Conta corrente (accountType: 0)
+- **balance**: saldo disponível (transações efetivadas)
+- **balanceProjected**: saldo atual + impacto de transações planejadas nos próximos 30 dias
+
+### Cartão de crédito (accountType: 1)
+- **balance**: saldo contábil (compras − pagamentos). Uso interno; exibir **currentBill** como fatura.
+- **currentBill**: valor da próxima fatura (compras do ciclo + parcelas do ciclo). Exibir como "Fatura atual".
+- **currentBillDueDate**: data de vencimento da próxima fatura (formato `yyyy-MM-dd`).
+- **creditLimit**: limite total.
+- **committedLimit**: limite comprometido (currentBill + parcelas de ciclos futuros).
+- **availableLimit**: limite disponível.
+- **closingDay**, **dueDay**: dia de fechamento e vencimento (para referência).
 
 ## Melhorias solicitadas
 
@@ -36,15 +44,16 @@ Exibir o percentual com destaque quando estiver em zona de alerta ou perigo.
 
 ### 3. Destaque na Data de Vencimento
 
-Para cartões, exibir a próxima data de vencimento em destaque:
+Para cartões, exibir a data de vencimento em destaque:
 
-- Calcular a data a partir de `dueDay` e mês atual
+- Usar **currentBillDueDate** (a API já calcula com base em closingDay/dueDay)
 - Destacar visualmente (ex.: badge ou ícone de calendário)
 - Se a data estiver próxima (ex.: até 5 dias), usar cor de aviso
 
 ### 4. Organização visual
 
 - Manter distinção clara entre conta corrente (saldo disponível) e cartão (fatura atual, limite total, limite utilizado)
+- Para cartões: exibir **currentBill** como valor da fatura (não `balance`)
 - Não exibir "Saldo Projetado" em cartões — o campo vem como `null` e não deve ser usado
 
 ## Dados de exemplo (API)
@@ -55,28 +64,32 @@ Para cartões, exibir a próxima data de vencimento em destaque:
   "name": "Banco Itaú",
   "accountType": 0,
   "balance": 5000.00,
-  "balanceProjected": 4200.00,
+  "balanceProjected": 5000.00,
   "creditLimit": null,
   "committedLimit": null,
-  "availableLimit": null
+  "availableLimit": null,
+  "currentBill": null,
+  "currentBillDueDate": null
 },
 {
   "id": "...",
   "name": "Visa infinit",
   "accountType": 1,
-  "balance": -800.00,
+  "balance": 0,
   "balanceProjected": null,
   "creditLimit": 30000.00,
-  "committedLimit": 800.00,
-  "availableLimit": 29200.00,
-  "dueDay": 20,
-  "closingDay": 15
+  "currentBill": 8000.00,
+  "currentBillDueDate": "2025-03-20",
+  "committedLimit": 8000.00,
+  "availableLimit": 22000.00,
+  "closingDay": 13,
+  "dueDay": 20
 }
 ```
 
 ## Resumo de comportamento esperado
 
-| Tipo           | Saldo disponível/fatura | Saldo projetado           | Limite / alertas                    |
-|----------------|-------------------------|---------------------------|--------------------------------------|
-| Conta corrente | `balance`               | `balanceProjected` quando diferente | N/A                                  |
-| Cartão         | `balance` (fatura atual) | Não exibir (API envia null) | Barra de utilização com cores       |
+| Tipo           | Saldo/Fatura a exibir    | Saldo projetado           | Limite / alertas                    |
+|----------------|--------------------------|---------------------------|--------------------------------------|
+| Conta corrente | `balance`                | `balanceProjected` quando diferente | N/A                                  |
+| Cartão         | **currentBill** (fatura) | Não exibir (API envia null) | Barra de utilização com cores       |

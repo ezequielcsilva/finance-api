@@ -26,7 +26,8 @@ internal sealed class GetAccounts : IEndpoint
         .WithSummary("List accounts with balances")
         .WithDescription("Returns all accounts (checking and credit cards) for the tenant with current balance, optionally filtered by ledger. " +
             "balanceProjected = saldo atual + impacto de transações planejadas nos próximos 30 dias (somente contas correntes/poupança; null para cartões). " +
-            "For credit cards: creditLimit = limite total; committedLimit = fatura atual + parcelas pendentes; availableLimit = limite disponível.")
+            "For credit cards: currentBill = valor da próxima fatura (compras do ciclo + parcelas do ciclo); currentBillDueDate = data de vencimento; " +
+            "creditLimit = limite total; committedLimit = currentBill + parcelas de ciclos futuros; availableLimit = limite disponível.")
         .Produces<IReadOnlyList<AccountWithBalanceDto>>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)

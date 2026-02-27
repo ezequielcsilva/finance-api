@@ -56,6 +56,9 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
         }
 
+        Dictionary<Guid, (decimal CurrentBill, DateOnly DueDate, decimal InstallmentsInCycle)> currentBillByAccount = await GetCurrentBillByAccountAsync(
+            connection, tenantId, ledgerId, today, cancellationToken);
+
         List<AccountWithBalanceDto> results = [];
         await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -70,7 +73,13 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             decimal? creditLimit = await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11);
 
             decimal futureInstallments = futureInstallmentsByAccount.GetValueOrDefault(accountId, 0m);
-            (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(accountType, creditLimit, balance, futureInstallments);
+            var (currentBill, currentBillDueDate, installmentsInCycle) = currentBillByAccount.GetValueOrDefault(
+                accountId, (0m, default, 0m));
+            (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(
+                accountType, creditLimit, currentBill, futureInstallments, installmentsInCycle);
+
+            decimal? dtoCurrentBill = accountType == AccountType.CreditCard ? currentBill : null;
+            DateOnly? dtoCurrentBillDueDate = accountType == AccountType.CreditCard && currentBillDueDate != default ? currentBillDueDate : null;
 
             results.Add(new AccountWithBalanceDto(
                 accountId,
@@ -86,6 +95,8 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetInt32(9),
                 await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetInt32(10),
                 creditLimit,
+                dtoCurrentBill,
+                dtoCurrentBillDueDate,
                 committedLimit,
                 availableLimit));
         }
@@ -94,25 +105,153 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
     }
 
     /// <summary>
-    /// Para cartão de crédito: limite comprometido (fatura atual + todas as parcelas futuras) e limite disponível.
-    /// Só libera limite quando paga a parcela ou a fatura. Inclui todas as parcelas pendentes, não só 30 dias.
+    /// Para cartão de crédito: limite comprometido (fatura atual + parcelas de ciclos futuros) e limite disponível.
+    /// currentBill já inclui as parcelas do ciclo atual; totalFutureInstallments inclui todas as parcelas.
     /// </summary>
     private static (decimal? CommittedLimit, decimal? AvailableLimit) ComputeCreditCardLimitFields(
         AccountType accountType,
         decimal? creditLimit,
-        decimal balance,
-        decimal totalFutureInstallmentsSum)
+        decimal currentBill,
+        decimal totalFutureInstallmentsSum,
+        decimal installmentsInCurrentCycleSum)
     {
         if (accountType != AccountType.CreditCard || !creditLimit.HasValue)
         {
             return (null, null);
         }
 
-        decimal faturaAtual = balance < 0 ? -balance : 0m;
         decimal parcelasFuturas = totalFutureInstallmentsSum < 0 ? -totalFutureInstallmentsSum : 0m;
-        decimal committedLimit = faturaAtual + parcelasFuturas;
+        decimal parcelasCicloAtual = installmentsInCurrentCycleSum < 0 ? -installmentsInCurrentCycleSum : 0m;
+        decimal parcelasCiclosFuturos = Math.Max(0m, parcelasFuturas - parcelasCicloAtual);
+        decimal committedLimit = currentBill + parcelasCiclosFuturos;
         decimal availableLimit = Math.Max(0m, creditLimit.Value - committedLimit);
         return (committedLimit, availableLimit);
+    }
+
+    /// <summary>
+    /// Para cartões com closingDay/dueDay: valor da próxima fatura e data de vencimento.
+    /// Fatura = transações do ciclo + parcelas planejadas do ciclo. Ciclo: (closingDay+1) do mês anterior até closingDay do mês da fatura.
+    /// </summary>
+    private static async Task<Dictionary<Guid, (decimal CurrentBill, DateOnly DueDate, decimal InstallmentsInCycle)>> GetCurrentBillByAccountAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        Guid? ledgerId,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, (decimal, DateOnly, decimal)>();
+
+        string ledgerFilter = ledgerId.HasValue ? " AND a.ledger_id = @ledgerId" : "";
+        await using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = $@"
+                SELECT a.id, a.closing_day, a.due_day
+                FROM ledger.accounts a
+                WHERE a.tenant_id = @tenantId AND a.account_type = 1
+                AND a.closing_day IS NOT NULL AND a.due_day IS NOT NULL
+                {ledgerFilter}";
+            cmd.Parameters.AddWithValue("@tenantId", tenantId);
+            if (ledgerId.HasValue)
+            {
+                cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+            }
+
+            var cards = new List<(Guid Id, int ClosingDay, int DueDay)>();
+            await using (var r = await cmd.ExecuteReaderAsync(cancellationToken))
+            {
+                while (await r.ReadAsync(cancellationToken))
+                {
+                    cards.Add((r.GetGuid(0), r.GetInt32(1), r.GetInt32(2)));
+                }
+            }
+
+            if (cards.Count == 0)
+            {
+                return result;
+            }
+
+            foreach (var card in cards)
+            {
+                (DateOnly dueDate, DateOnly cycleStart, DateOnly cycleEnd) = ComputeBillingCycle(today, card.ClosingDay, card.DueDay);
+
+                decimal txSum = 0m;
+                await using (var cmdTx = connection.CreateCommand())
+                {
+                    cmdTx.CommandText = @"
+                        SELECT COALESCE(SUM(t.amount), 0)
+                        FROM ledger.transactions t
+                        WHERE t.account_id = @accountId AND t.tenant_id = @tenantId
+                        AND t.occurred_at_utc::date >= @cycleStart AND t.occurred_at_utc::date <= @cycleEnd";
+                    cmdTx.Parameters.AddWithValue("@accountId", card.Id);
+                    cmdTx.Parameters.AddWithValue("@tenantId", tenantId);
+                    cmdTx.Parameters.AddWithValue("@cycleStart", cycleStart);
+                    cmdTx.Parameters.AddWithValue("@cycleEnd", cycleEnd);
+                    txSum = (decimal)(await cmdTx.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                }
+
+                decimal instSum = 0m;
+                await using (var cmdPt = connection.CreateCommand())
+                {
+                    string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
+                    cmdPt.CommandText = $@"
+                        SELECT COALESCE(SUM(pt.amount), 0)
+                        FROM ledger.planned_transactions pt
+                        INNER JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
+                        WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned'
+                        AND ip.account_id = @accountId
+                        AND pt.planned_date >= @cycleStart AND pt.planned_date <= @cycleEnd
+                        {ptLedgerFilter}";
+                    cmdPt.Parameters.AddWithValue("@accountId", card.Id);
+                    cmdPt.Parameters.AddWithValue("@tenantId", tenantId);
+                    cmdPt.Parameters.AddWithValue("@cycleStart", cycleStart);
+                    cmdPt.Parameters.AddWithValue("@cycleEnd", cycleEnd);
+                    if (ledgerId.HasValue)
+                    {
+                        cmdPt.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+                    }
+                    instSum = (decimal)(await cmdPt.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                }
+
+                decimal cycleNet = txSum + instSum;
+                decimal currentBill = cycleNet < 0 ? -cycleNet : 0m;
+                result[card.Id] = (currentBill, dueDate, instSum);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Calcula data de vencimento da próxima fatura e intervalo do ciclo (compras que entram nela).
+    /// Regra: fechamento dia X, vencimento dia Y. Ciclo = (X+1) do mês anterior até X do mês da fatura.
+    /// </summary>
+    private static (DateOnly DueDate, DateOnly CycleStart, DateOnly CycleEnd) ComputeBillingCycle(DateOnly today, int closingDay, int dueDay)
+    {
+        int c = Math.Clamp(closingDay, 1, 31);
+        int d = Math.Clamp(dueDay, 1, 31);
+
+        int year = today.Year;
+        int month = today.Month;
+        if (today.Day > d)
+        {
+            month++;
+            if (month > 12) { month = 1; year++; }
+        }
+        int day = Math.Min(d, DateTime.DaysInMonth(year, month));
+        var dueDate = new DateOnly(year, month, day);
+
+        int cycleEndYear = year;
+        int cycleEndMonth = month;
+        int cycleEndDay = Math.Min(c, DateTime.DaysInMonth(year, month));
+        var cycleEnd = new DateOnly(cycleEndYear, cycleEndMonth, cycleEndDay);
+
+        int cycleStartMonth = month - 1;
+        int cycleStartYear = year;
+        if (cycleStartMonth < 1) { cycleStartMonth = 12; cycleStartYear--; }
+        int cycleStartDay = Math.Min(c + 1, DateTime.DaysInMonth(cycleStartYear, cycleStartMonth));
+        var cycleStart = new DateOnly(cycleStartYear, cycleStartMonth, cycleStartDay);
+
+        return (dueDate, cycleStart, cycleEnd);
     }
 
     /// <summary>
