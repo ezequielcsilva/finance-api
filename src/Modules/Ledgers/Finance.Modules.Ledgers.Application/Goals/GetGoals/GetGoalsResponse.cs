@@ -11,4 +11,5 @@ public sealed record GoalDto(
     DateOnly? TargetDate,
     bool IsActive,
     Guid? ReserveAccountId,
-    int? DayOfMonth);
+    int? DayOfMonth,
+    decimal CurrentAmount);

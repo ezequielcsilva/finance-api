@@ -132,5 +132,61 @@ internal static class LedgerCommandHelpers
         response.EnsureSuccessStatusCode();
     }
 
+    internal static async Task<Guid> CreateGoalAsync(
+        this HttpClient client,
+        Guid ledgerId,
+        string name = "Meta teste",
+        decimal monthlyContribution = 500m,
+        decimal? targetAmount = null,
+        DateOnly? targetDate = null,
+        bool isActive = true,
+        Guid? reserveAccountId = null,
+        int? dayOfMonth = null)
+    {
+        var payload = new
+        {
+            LedgerId = ledgerId,
+            Name = name,
+            MonthlyContribution = monthlyContribution,
+            TargetAmount = targetAmount,
+            TargetDate = targetDate,
+            IsActive = isActive,
+            ReserveAccountId = reserveAccountId,
+            DayOfMonth = dayOfMonth
+        };
+
+        var response = await client.PostAsJsonAsync("/api/v1/goals", payload);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
+        return body!.Id;
+    }
+
+    internal static async Task<Guid> CreateTransactionAsync(
+        this HttpClient client,
+        Guid accountId,
+        decimal amount,
+        string description = "Transação teste",
+        DateTime? occurredAtUtc = null,
+        Guid? categoryId = null,
+        Guid? costCenterId = null,
+        string? tags = null)
+    {
+        var payload = new
+        {
+            AccountId = accountId,
+            Amount = amount,
+            Description = description,
+            OccurredAtUtc = occurredAtUtc ?? DateTime.UtcNow,
+            CategoryId = categoryId,
+            CostCenterId = costCenterId,
+            Tags = tags
+        };
+
+        var response = await client.PostAsJsonAsync("/api/v1/transactions", payload);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<IdResponse>(JsonOptions);
+        return body!.Id;
+    }
+
     private sealed record IdResponse(Guid Id);
 }

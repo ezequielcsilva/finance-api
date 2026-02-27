@@ -183,6 +183,7 @@ public static class LedgerModule
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IBankRepository, BankRepository>();
         services.AddScoped<IAccountWithBalanceReader, AccountWithBalanceReader>();
+        services.AddScoped<IAccountBalanceReader, AccountBalanceReader>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategoryBudgetRepository, CategoryBudgetRepository>();
