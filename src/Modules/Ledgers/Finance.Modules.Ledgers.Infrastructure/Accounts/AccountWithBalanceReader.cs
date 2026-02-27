@@ -30,6 +30,9 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         Dictionary<Guid, decimal> plannedImpactByAccount = await GetPlannedImpactByAccountAsync(
             connection, tenantId, ledgerId, today, endDate, cancellationToken);
 
+        Dictionary<Guid, decimal> futureInstallmentsByAccount = await GetTotalFutureInstallmentsByAccountAsync(
+            connection, tenantId, ledgerId, cancellationToken);
+
         const string baseSql = @"
             SELECT a.id, a.ledger_id, a.name, a.account_number, a.bank_id, b.name, a.agency, a.account_type,
                 COALESCE(SUM(t.amount), 0) as balance,
@@ -58,9 +61,16 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         while (await reader.ReadAsync(cancellationToken))
         {
             Guid accountId = reader.GetGuid(0);
+            var accountType = (AccountType)reader.GetInt32(7);
             decimal balance = reader.GetDecimal(8);
             decimal plannedImpact = plannedImpactByAccount.GetValueOrDefault(accountId, 0m);
-            decimal balanceProjected = balance + plannedImpact;
+            decimal? balanceProjected = accountType == AccountType.CreditCard
+                ? null
+                : balance + plannedImpact;
+            decimal? creditLimit = await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11);
+
+            decimal futureInstallments = futureInstallmentsByAccount.GetValueOrDefault(accountId, 0m);
+            (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(accountType, creditLimit, balance, futureInstallments);
 
             results.Add(new AccountWithBalanceDto(
                 accountId,
@@ -70,15 +80,79 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetGuid(4),
                 await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
                 await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
-                (AccountType)reader.GetInt32(7),
+                accountType,
                 balance,
                 balanceProjected,
                 await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetInt32(9),
                 await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetInt32(10),
-                await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11)));
+                creditLimit,
+                committedLimit,
+                availableLimit));
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Para cartão de crédito: limite comprometido (fatura atual + todas as parcelas futuras) e limite disponível.
+    /// Só libera limite quando paga a parcela ou a fatura. Inclui todas as parcelas pendentes, não só 30 dias.
+    /// </summary>
+    private static (decimal? CommittedLimit, decimal? AvailableLimit) ComputeCreditCardLimitFields(
+        AccountType accountType,
+        decimal? creditLimit,
+        decimal balance,
+        decimal totalFutureInstallmentsSum)
+    {
+        if (accountType != AccountType.CreditCard || !creditLimit.HasValue)
+        {
+            return (null, null);
+        }
+
+        decimal faturaAtual = balance < 0 ? -balance : 0m;
+        decimal parcelasFuturas = totalFutureInstallmentsSum < 0 ? -totalFutureInstallmentsSum : 0m;
+        decimal committedLimit = faturaAtual + parcelasFuturas;
+        decimal availableLimit = Math.Max(0m, creditLimit.Value - committedLimit);
+        return (committedLimit, availableLimit);
+    }
+
+    /// <summary>
+    /// Soma de todas as parcelas futuras (planned_transactions InstallmentPlan) por conta.
+    /// Valores são negativos (débito no cartão). Usado para limite comprometido do cartão.
+    /// </summary>
+    private static async Task<Dictionary<Guid, decimal>> GetTotalFutureInstallmentsByAccountAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        Guid? ledgerId,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, decimal>();
+
+        string ledgerFilter = ledgerId.HasValue
+            ? " AND pt.ledger_id = @ledgerId"
+            : "";
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = $@"
+            SELECT ip.account_id, COALESCE(SUM(pt.amount), 0)
+            FROM ledger.planned_transactions pt
+            INNER JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
+            WHERE pt.tenant_id = @tenantId
+            AND pt.status = 'Planned'
+            {ledgerFilter}
+            GROUP BY ip.account_id";
+        cmd.Parameters.AddWithValue("@tenantId", tenantId);
+        if (ledgerId.HasValue)
+        {
+            cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+        }
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            result[reader.GetGuid(0)] = reader.GetDecimal(1);
+        }
+
+        return result;
     }
 
     /// <summary>
