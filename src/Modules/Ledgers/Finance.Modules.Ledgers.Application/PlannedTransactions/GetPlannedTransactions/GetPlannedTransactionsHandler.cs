@@ -19,6 +19,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
     private readonly ITransactionRepository _transactionRepository;
     private readonly IInstallmentPlanRepository _installmentPlanRepository;
     private readonly IBillRepository _billRepository;
+    private readonly IBillPaymentRepository _billPaymentRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
     private readonly IAccountRepository _accountRepository;
@@ -30,6 +31,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         ITransactionRepository transactionRepository,
         IInstallmentPlanRepository installmentPlanRepository,
         IBillRepository billRepository,
+        IBillPaymentRepository billPaymentRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
         IAccountRepository accountRepository,
@@ -40,6 +42,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         _transactionRepository = transactionRepository;
         _installmentPlanRepository = installmentPlanRepository;
         _billRepository = billRepository;
+        _billPaymentRepository = billPaymentRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
         _accountRepository = accountRepository;
@@ -145,6 +148,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
                 {
                     PlannedTransactionSourceType.InstallmentPlan when data.InstallmentPlan is { } plan => (plan.AccountId, plan.CategoryId),
                     PlannedTransactionSourceType.Bill when data.Bill is { } bill => (bill.PaymentAccountId, null),
+                    PlannedTransactionSourceType.BillPayment when data.BillPayment is { } bp => (bp.AccountId, bp.CategoryId),
                     PlannedTransactionSourceType.TransferPlan => (await GetAccountForLedgerAsync(p.LedgerId), null),
                     PlannedTransactionSourceType.Goal when data.Goal is { } goal => (
                         goal.ReserveAccountId ?? await GetAccountForLedgerAsync(goal.LedgerId),
@@ -176,6 +180,12 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             .Distinct()
             .ToArray();
 
+        var billPaymentIds = planned
+            .Where(p => p.SourceId.HasValue && p.SourceType == PlannedTransactionSourceType.BillPayment)
+            .Select(p => p.SourceId!.Value)
+            .Distinct()
+            .ToArray();
+
         var transferIds = planned
             .Where(p => p.SourceId.HasValue && p.SourceType == PlannedTransactionSourceType.TransferPlan)
             .Select(p => p.SourceId!.Value)
@@ -195,7 +205,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
             if (plan is not null)
             {
-                result[plan.Id] = new SourceDescriptionData(PlannedTransactionSourceType.InstallmentPlan, plan, null, null, null);
+                result[plan.Id] = new SourceDescriptionData(PlannedTransactionSourceType.InstallmentPlan, plan, null, null, null, null);
             }
         }
         foreach (Guid id in billIds)
@@ -203,7 +213,16 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             Bill? bill = await _billRepository.FindByIdAsync(tenantId, id, cancellationToken);
             if (bill is not null)
             {
-                result[bill.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Bill, null, bill, null, null);
+                result[bill.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Bill, null, bill, null, null, null);
+            }
+        }
+        foreach (Guid id in billPaymentIds)
+        {
+            BillPayment? billPayment = await _billPaymentRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            if (billPayment is not null)
+            {
+                Bill? bill = await _billRepository.FindByIdAsync(tenantId, billPayment.BillId, cancellationToken);
+                result[billPayment.Id] = new SourceDescriptionData(PlannedTransactionSourceType.BillPayment, null, bill, billPayment, null, null);
             }
         }
         foreach (Guid id in transferIds)
@@ -211,7 +230,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             TransferPlan? transfer = await _transferPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
             if (transfer is not null)
             {
-                result[transfer.Id] = new SourceDescriptionData(PlannedTransactionSourceType.TransferPlan, null, null, transfer, null);
+                result[transfer.Id] = new SourceDescriptionData(PlannedTransactionSourceType.TransferPlan, null, null, null, transfer, null);
             }
         }
         foreach (Guid id in goalIds)
@@ -219,7 +238,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             Goal? goal = await _goalRepository.FindByIdAsync(tenantId, id, cancellationToken);
             if (goal is not null)
             {
-                result[goal.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Goal, null, null, null, goal);
+                result[goal.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Goal, null, null, null, null, goal);
             }
         }
 
@@ -237,6 +256,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         {
             PlannedTransactionSourceType.InstallmentPlan when data.InstallmentPlan is { } plan => BuildInstallmentPlanDescription(plan, p.PlannedDate),
             PlannedTransactionSourceType.Bill when data.Bill is { } bill => bill.Name,
+            PlannedTransactionSourceType.BillPayment when data.Bill is { } bill => bill.Name,
             PlannedTransactionSourceType.TransferPlan when data.TransferPlan is { } transfer => $"Transferência dia {transfer.DayOfMonth}",
             PlannedTransactionSourceType.Goal when data.Goal is { } goal => goal.Name,
             _ => $"{p.SourceType}"
@@ -306,6 +326,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         string SourceType,
         InstallmentPlan? InstallmentPlan,
         Bill? Bill,
+        BillPayment? BillPayment,
         TransferPlan? TransferPlan,
         Goal? Goal);
 }

@@ -18,6 +18,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
 {
     private readonly IPlannedTransactionRepository _plannedTransactionRepository;
     private readonly IBillRepository _billRepository;
+    private readonly IBillPaymentRepository _billPaymentRepository;
     private readonly IInstallmentPlanRepository _installmentPlanRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
     private readonly IGoalRepository _goalRepository;
@@ -29,6 +30,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
     public ExecutePlannedTransactionHandler(
         IPlannedTransactionRepository plannedTransactionRepository,
         IBillRepository billRepository,
+        IBillPaymentRepository billPaymentRepository,
         IInstallmentPlanRepository installmentPlanRepository,
         ITransferPlanRepository transferPlanRepository,
         IGoalRepository goalRepository,
@@ -39,6 +41,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
     {
         _plannedTransactionRepository = plannedTransactionRepository;
         _billRepository = billRepository;
+        _billPaymentRepository = billPaymentRepository;
         _installmentPlanRepository = installmentPlanRepository;
         _transferPlanRepository = transferPlanRepository;
         _goalRepository = goalRepository;
@@ -102,6 +105,7 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
         return planned.SourceType switch
         {
             PlannedTransactionSourceType.Bill => await ResolveBillExecutionDataAsync(planned, tenantId, cancellationToken),
+            PlannedTransactionSourceType.BillPayment => await ResolveBillPaymentExecutionDataAsync(planned, tenantId, cancellationToken),
             PlannedTransactionSourceType.TransferPlan => await ResolveTransferPlanExecutionDataAsync(planned, tenantId, cancellationToken),
             PlannedTransactionSourceType.Goal => await ResolveGoalExecutionDataAsync(planned, tenantId, cancellationToken),
             PlannedTransactionSourceType.InstallmentPlan => await ResolveInstallmentExecutionDataAsync(planned, tenantId, cancellationToken),
@@ -124,6 +128,24 @@ public sealed class ExecutePlannedTransactionHandler : ICommandHandler<ExecutePl
 
         string description = $"Execução planejado {planned.SourceType} - {planned.Id:N}";
         return new ExecutionData(bill.PaymentAccountId, null, description);
+    }
+
+    private async Task<ExecutionData?> ResolveBillPaymentExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)
+    {
+        if (planned.SourceId is null)
+        {
+            return null;
+        }
+
+        BillPayment? billPayment = await _billPaymentRepository.FindByIdAsync(tenantId, planned.SourceId.Value, cancellationToken);
+        if (billPayment is null)
+        {
+            return null;
+        }
+
+        Bill? bill = await _billRepository.FindByIdAsync(tenantId, billPayment.BillId, cancellationToken);
+        string description = bill is not null ? $"Pagamento: {bill.Name}" : $"Execução BillPayment - {planned.Id:N}";
+        return new ExecutionData(billPayment.AccountId, billPayment.CategoryId, description);
     }
 
     private async Task<ExecutionData?> ResolveTransferPlanExecutionDataAsync(PlannedTransaction planned, Guid tenantId, CancellationToken cancellationToken)

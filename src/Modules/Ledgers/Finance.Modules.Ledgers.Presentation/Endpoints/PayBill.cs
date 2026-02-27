@@ -17,16 +17,16 @@ internal sealed class PayBill : IEndpoint
         app.MapPost("bills/{id:guid}/pay", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
             Result<Guid> result = await sender.Send(
-                new PayBillCommand(id, request.Amount, request.AccountId, request.OccurredAtUtc),
+                new PayBillCommand(id, request.Amount, request.AccountId, request.CategoryId, request.OccurredAtUtc),
                 cancellationToken);
 
             return result.Match(
-                transactionId => Results.Ok(new { TransactionId = transactionId }),
+                id => Results.Ok(new { Id = id }),
                 ApiResults.Problem);
         })
         .WithName("PayBill")
         .WithSummary("Pay bill")
-        .WithDescription("Records a bill payment by creating a transaction in the specified account.")
+        .WithDescription("Records a bill payment. For checking accounts: creates a real transaction (CategoryId optional). For credit card accounts: creates a planned transaction (CategoryId required); the charge will appear when the planned is executed.")
         .Produces<object>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
@@ -39,6 +39,7 @@ internal sealed class PayBill : IEndpoint
     {
         public decimal Amount { get; init; }
         public Guid AccountId { get; init; }
+        public Guid? CategoryId { get; init; }
         public DateTime? OccurredAtUtc { get; init; }
     }
 }

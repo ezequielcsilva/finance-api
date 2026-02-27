@@ -6,4 +6,5 @@ public sealed record PayBillCommand(
     Guid BillId,
     decimal Amount,
     Guid AccountId,
+    Guid? CategoryId = null,
     DateTime? OccurredAtUtc = null) : ICommand<Guid>;

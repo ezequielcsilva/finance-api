@@ -235,9 +235,32 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     billSum = (decimal)(await cmdBill.ExecuteScalarAsync(cancellationToken) ?? 0m);
                 }
 
-                decimal cycleNet = txSum + instSum + billSum;
+                decimal billPaymentSum = 0m;
+                await using (var cmdBillPay = connection.CreateCommand())
+                {
+                    string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
+                    cmdBillPay.CommandText = $@"
+                        SELECT COALESCE(SUM(pt.amount), 0)
+                        FROM ledger.planned_transactions pt
+                        INNER JOIN ledger.bill_payments bp ON pt.source_type = 'BillPayment' AND pt.source_id = bp.id AND bp.tenant_id = @tenantId
+                        WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned'
+                        AND bp.account_id = @accountId
+                        AND pt.planned_date >= @cycleStart AND pt.planned_date <= @cycleEnd
+                        {ptLedgerFilter}";
+                    cmdBillPay.Parameters.AddWithValue("@accountId", card.Id);
+                    cmdBillPay.Parameters.AddWithValue("@tenantId", tenantId);
+                    cmdBillPay.Parameters.AddWithValue("@cycleStart", cycleStart);
+                    cmdBillPay.Parameters.AddWithValue("@cycleEnd", cycleEnd);
+                    if (ledgerId.HasValue)
+                    {
+                        cmdBillPay.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
+                    }
+                    billPaymentSum = (decimal)(await cmdBillPay.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                }
+
+                decimal cycleNet = txSum + instSum + billSum + billPaymentSum;
                 decimal currentBill = cycleNet < 0 ? -cycleNet : 0m;
-                decimal plannedChargesInCycle = instSum + billSum;
+                decimal plannedChargesInCycle = instSum + billSum + billPaymentSum;
                 result[card.Id] = (currentBill, dueDate, plannedChargesInCycle);
             }
         }
@@ -272,6 +295,11 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 SELECT b.payment_account_id, pt.amount
                 FROM ledger.planned_transactions pt
                 INNER JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+                WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned' {ledgerFilter}
+                UNION ALL
+                SELECT bp.account_id, pt.amount
+                FROM ledger.planned_transactions pt
+                INNER JOIN ledger.bill_payments bp ON pt.source_type = 'BillPayment' AND pt.source_id = bp.id AND bp.tenant_id = @tenantId
                 WHERE pt.tenant_id = @tenantId AND pt.status = 'Planned' {ledgerFilter}
             ) sub
             GROUP BY account_id";
@@ -310,16 +338,17 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = $@"
-            SELECT COALESCE(b.payment_account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
+            SELECT COALESCE(b.payment_account_id, bp.account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
             FROM ledger.planned_transactions pt
             LEFT JOIN ledger.bills b ON pt.source_type = 'Bill' AND pt.source_id = b.id AND b.tenant_id = @tenantId
+            LEFT JOIN ledger.bill_payments bp ON pt.source_type = 'BillPayment' AND pt.source_id = bp.id AND bp.tenant_id = @tenantId
             LEFT JOIN ledger.installment_plans ip ON pt.source_type = 'InstallmentPlan' AND pt.source_id = ip.id AND ip.tenant_id = @tenantId
             LEFT JOIN ledger.goals g ON pt.source_type = 'Goal' AND pt.source_id = g.id AND g.tenant_id = @tenantId
             WHERE pt.tenant_id = @tenantId
             AND pt.planned_date >= @startDate
             AND pt.planned_date <= @endDate
             AND pt.status = 'Planned'
-            AND (b.payment_account_id IS NOT NULL OR ip.account_id IS NOT NULL OR g.reserve_account_id IS NOT NULL)
+            AND (b.payment_account_id IS NOT NULL OR bp.account_id IS NOT NULL OR ip.account_id IS NOT NULL OR g.reserve_account_id IS NOT NULL)
             {ledgerFilter}";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         cmd.Parameters.AddWithValue("@startDate", startDate);

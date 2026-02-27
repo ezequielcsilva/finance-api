@@ -33,7 +33,7 @@ flowchart LR
 | Gerar mês planejado | `POST /planned-transactions/generate-month` | PlannedTransaction | Lista planejados |
 | Executar planejado | `POST /planned-transactions/{id}/execute` | Transaction + Mark Posted | Saldo, dashboard, metas |
 | Quitar parcela | `POST /installment-plans/{id}/settlements` | Settlement + Transaction (futuro) | Saldo, extrato |
-| Pagar bill | `POST /bills/{id}/pay` (novo) | Transaction | Saldo, contas a pagar |
+| Pagar bill | `POST /bills/{id}/pay` | Transaction (corrente) ou PlannedTransaction (cartão) | Saldo, contas a pagar, fatura/compromisso |
 | Registrar transação | `POST /transactions` | Transaction | Saldo, extrato, orçamento |
 | Criar orçamento | `POST /category-budgets` | CategoryBudget | Status planejado vs realizado |
 
@@ -117,9 +117,11 @@ flowchart LR
 | Ação | Endpoint | Payload request | Payload response | Erros |
 |------|----------|-----------------|------------------|-------|
 | Listar | `GET /bills` | — | `{ items: [{ id, ledgerId, name, amount, dueDay, ... }] }` | — |
-| Pagar bill | `POST /bills/{id}/pay` | (novo) `{ amount, accountId, occurredAtUtc? }` | 201, `{ transactionId }` | 400, 404 |
+| Pagar bill | `POST /bills/{id}/pay` | `{ amount, accountId, categoryId?, occurredAtUtc? }` | 201, `{ id }` | 400, 404 |
 
-**Estados de UI:** loading, list, pay modal, success, error
+**Comportamento:** Se `accountId` for conta corrente → cria Transaction; se for cartão → cria BillPayment + PlannedTransaction (categoryId obrigatório). Response `{ id }` = transactionId ou plannedTransactionId conforme o caso. Ver `docs/frontend-pay-bill-prompt.md` para detalhes.
+
+**Estados de UI:** loading, list, pay modal (com seletor de categoria obrigatório quando conta cartão), success, error
 
 ---
 
@@ -154,7 +156,7 @@ Quando o backend mudar, o frontend deve atualizar:
 | `GET /planned-transactions` com `linkedAmount`, `amountVariance`, `dateVarianceDays` | Lista planejados: badge de desvio quando Posted e variance != 0 |
 | Novo `POST /planned-transactions/{id}/execute` | Botão/ação "Executar" na lista de planejados |
 | Novo `POST /planned-transactions/{id}/skip` | Botão "Pular" na lista de planejados |
-| Novo `POST /bills/{id}/pay` | Botão "Pagar" na tela de contas a pagar |
+| `POST /bills/{id}/pay` com categoryId; cartão → BillPayment + PlannedTransaction | Botão "Pagar" na tela de contas a pagar; modal com categoria obrigatória para conta cartão. Ver `docs/frontend-pay-bill-prompt.md` |
 | `projectedFreeCash30d` descontando metas; `totalBalanceProjected`, `plannedIncomes30d` | Dashboard: separação visual saldo x projeção |
 
 ---
@@ -187,7 +189,8 @@ Quando o backend mudar, o frontend deve atualizar:
 | Criar meta → gerar mês → planejado inclui meta | `POST /goals`, `POST /planned-transactions/generate-month`, `GET /planned-transactions` | `sourceType=Goal` presente |
 | Executar planejado → transação criada | `POST /planned-transactions/{id}/execute`, `GET /accounts/{id}/transactions` | Transaction com valor esperado; PlannedTransaction status Posted |
 | Quitar parcela → transação criada | `POST /installment-plans/{id}/settlements` (com accountId), `GET /accounts/{id}/transactions` | Transaction negativa na conta |
-| Pagar bill → transação criada | `POST /bills/{id}/pay`, `GET /accounts/{id}/transactions` | Transaction negativa |
+| Pagar bill (corrente) → transação criada | `POST /bills/{id}/pay` (accountId = corrente), `GET /accounts/{id}/transactions` | Transaction negativa |
+| Pagar bill (cartão) → compromisso criado | `POST /bills/{id}/pay` (accountId = cartão, categoryId obrigatório), `GET /planned-transactions` | BillPayment planejado; currentBill atualizado |
 | Orçamento com gasto real | `POST /transactions`, `GET /category-budgets?year=&month=` | `amountSpent` reflete soma de transações da categoria |
 | Projeção considera metas | Goals ativas, `GET /dashboard/summary` | `projectedFreeCash30d` menor quando metas com contribuição |
 
@@ -275,8 +278,8 @@ flowchart TD
 2. **Backend — Trilha B (Parcelas)**  
    Quitação de parcela cria Transaction (com `accountId` obrigatório).
 
-3. **Backend — Trilha B (Bills)**  
-   Novo `POST /bills/{id}/pay` cria Transaction.
+3. **Backend — Trilha B (Bills)**
+   `POST /bills/{id}/pay` cria Transaction (corrente) ou BillPayment + PlannedTransaction (cartão). Ver `docs/frontend-pay-bill-prompt.md`.
 
 4. **Backend — Trilha D (Budget)**  
    `GetCategoryBudgets` retorna `amountSpent`, `remaining`, `percentageUsed`.

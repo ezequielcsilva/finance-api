@@ -51,6 +51,10 @@ public sealed class GenerateMonthHandlerTests
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
 
+        var billPaymentRepository = Substitute.For<IBillPaymentRepository>();
+        billPaymentRepository.ExistsForBillAndDateAsync(tenantId, bill.Id, new DateOnly(2025, 3, 10), Arg.Any<CancellationToken>())
+            .Returns(false);
+
         var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
         plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                 tenantId,
@@ -68,6 +72,7 @@ public sealed class GenerateMonthHandlerTests
 
         var handler = new GenerateMonthHandler(
             billRepository,
+            billPaymentRepository,
             installmentPlanRepository,
             settlementRepository,
             transferPlanRepository,
@@ -119,6 +124,10 @@ public sealed class GenerateMonthHandlerTests
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
 
+        var billPaymentRepository = Substitute.For<IBillPaymentRepository>();
+        billPaymentRepository.ExistsForBillAndDateAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
         var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
         plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                 Arg.Any<Guid>(),
@@ -136,6 +145,7 @@ public sealed class GenerateMonthHandlerTests
 
         var handler = new GenerateMonthHandler(
             billRepository,
+            billPaymentRepository,
             installmentPlanRepository,
             settlementRepository,
             transferPlanRepository,
@@ -190,6 +200,10 @@ public sealed class GenerateMonthHandlerTests
         goalRepository.GetByTenantAsync(tenantId, Arg.Any<CancellationToken>())
             .Returns(new List<Goal>());
 
+        var billPaymentRepository = Substitute.For<IBillPaymentRepository>();
+        billPaymentRepository.ExistsForBillAndDateAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
         var plannedTransactionRepository = Substitute.For<IPlannedTransactionRepository>();
         plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(
                 tenantId,
@@ -206,6 +220,7 @@ public sealed class GenerateMonthHandlerTests
 
         var handler = new GenerateMonthHandler(
             billRepository,
+            billPaymentRepository,
             installmentPlanRepository,
             settlementRepository,
             transferPlanRepository,

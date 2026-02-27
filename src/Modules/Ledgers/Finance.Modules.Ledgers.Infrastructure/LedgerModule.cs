@@ -190,6 +190,7 @@ public static class LedgerModule
         services.AddScoped<IGetExportTransactionsRepository, ExportTransactionsRepository>();
         services.AddScoped<ICategorySeeder, CategorySeeder>();
         services.AddScoped<IBillRepository, BillRepository>();
+        services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
         services.AddScoped<ITransferPlanRepository, TransferPlanRepository>();
         services.AddScoped<IPlannedTransactionRepository, PlannedTransactionRepository>();
         services.AddScoped<IGoalRepository, GoalRepository>();

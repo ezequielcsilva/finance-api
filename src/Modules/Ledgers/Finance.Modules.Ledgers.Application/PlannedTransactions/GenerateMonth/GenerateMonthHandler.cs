@@ -14,6 +14,7 @@ namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand, GenerateMonthResponse>
 {
     private readonly IBillRepository _billRepository;
+    private readonly IBillPaymentRepository _billPaymentRepository;
     private readonly IInstallmentPlanRepository _installmentPlanRepository;
     private readonly IInstallmentSettlementRepository _settlementRepository;
     private readonly ITransferPlanRepository _transferPlanRepository;
@@ -24,6 +25,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
 
     public GenerateMonthHandler(
         IBillRepository billRepository,
+        IBillPaymentRepository billPaymentRepository,
         IInstallmentPlanRepository installmentPlanRepository,
         IInstallmentSettlementRepository settlementRepository,
         ITransferPlanRepository transferPlanRepository,
@@ -33,6 +35,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
         ICurrentTenant currentTenant)
     {
         _billRepository = billRepository;
+        _billPaymentRepository = billPaymentRepository;
         _installmentPlanRepository = installmentPlanRepository;
         _settlementRepository = settlementRepository;
         _transferPlanRepository = transferPlanRepository;
@@ -61,6 +64,11 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
             var plannedDate = new DateOnly(request.Year, request.Month, dueDay);
 
             if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Bill, bill.Id, bill.LedgerId, plannedDate, cancellationToken))
+            {
+                continue;
+            }
+
+            if (await _billPaymentRepository.ExistsForBillAndDateAsync(tenantId, bill.Id, plannedDate, cancellationToken))
             {
                 continue;
             }

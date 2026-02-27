@@ -1,8 +1,10 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Bills;
+using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Domain;
 using MediatR;
@@ -12,18 +14,27 @@ namespace Finance.Modules.Ledgers.Application.Bills.PayBill;
 public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
 {
     private readonly IBillRepository _billRepository;
+    private readonly IBillPaymentRepository _billPaymentRepository;
     private readonly IAccountRepository _accountRepository;
+    private readonly IPlannedTransactionRepository _plannedTransactionRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly ISender _sender;
 
     public PayBillHandler(
         IBillRepository billRepository,
+        IBillPaymentRepository billPaymentRepository,
         IAccountRepository accountRepository,
+        IPlannedTransactionRepository plannedTransactionRepository,
+        IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
         ISender sender)
     {
         _billRepository = billRepository;
+        _billPaymentRepository = billPaymentRepository;
         _accountRepository = accountRepository;
+        _plannedTransactionRepository = plannedTransactionRepository;
+        _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _sender = sender;
     }
@@ -55,8 +66,48 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
         }
 
         DateTime occurredAt = request.OccurredAtUtc ?? DateTime.UtcNow;
+        DateOnly plannedDate = DateOnly.FromDateTime(occurredAt);
         decimal transactionAmount = -request.Amount;
         string description = $"Pagamento: {bill.Name}";
+
+        if (account.AccountType == AccountType.CreditCard)
+        {
+            if (!request.CategoryId.HasValue)
+            {
+                return Result.Failure<Guid>(Error.Validation("Bill.Invalid", "Category is required when paying a bill with credit card"));
+            }
+
+            await _plannedTransactionRepository.DeletePendingBySourceLedgerAndDateAsync(
+                tenantId,
+                PlannedTransactionSourceType.Bill,
+                bill.Id,
+                bill.LedgerId,
+                plannedDate,
+                cancellationToken);
+
+            BillPayment billPayment = BillPayment.Create(
+                tenantId,
+                bill.Id,
+                request.AccountId,
+                request.CategoryId,
+                request.Amount,
+                plannedDate);
+
+            await _billPaymentRepository.AddAsync(billPayment, cancellationToken);
+
+            var planned = PlannedTransaction.Create(
+                tenantId,
+                bill.LedgerId,
+                transactionAmount,
+                plannedDate,
+                PlannedTransactionSourceType.BillPayment,
+                billPayment.Id);
+
+            await _plannedTransactionRepository.AddAsync(planned, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Result.Success(planned.Id);
+        }
 
         Result<Guid> createResult = await _sender.Send(
             new CreateTransactionCommand(
@@ -64,7 +115,7 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
                 transactionAmount,
                 description,
                 occurredAt,
-                CategoryId: null,
+                CategoryId: request.CategoryId,
                 CostCenterId: null,
                 Tags: null),
             cancellationToken);

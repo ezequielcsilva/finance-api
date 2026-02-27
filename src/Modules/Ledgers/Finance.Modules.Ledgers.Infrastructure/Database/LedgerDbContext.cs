@@ -59,6 +59,8 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
 
     internal DbSet<Bill> Bills { get; set; }
 
+    internal DbSet<BillPayment> BillPayments { get; set; }
+
     internal DbSet<PlannedTransaction> PlannedTransactions { get; set; }
 
     internal DbSet<TransferPlan> TransferPlans { get; set; }
@@ -93,6 +95,7 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new InstallmentSettlementConfiguration());
         modelBuilder.ApplyConfiguration(new CategoryBudgetConfiguration());
         modelBuilder.ApplyConfiguration(new BillConfiguration());
+        modelBuilder.ApplyConfiguration(new BillPaymentConfiguration());
         modelBuilder.ApplyConfiguration(new PlannedTransactionConfiguration());
         modelBuilder.ApplyConfiguration(new TransferPlanConfiguration());
         modelBuilder.ApplyConfiguration(new AlertConfiguration());
@@ -119,6 +122,7 @@ public sealed class LedgerDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<InstallmentPlan>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<CategoryBudget>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Bill>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
+        modelBuilder.Entity<BillPayment>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<PlannedTransaction>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<TransferPlan>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);
         modelBuilder.Entity<Alert>().HasQueryFilter(e => _currentTenant.TenantId != null && e.TenantId == _currentTenant.TenantId!.Value);

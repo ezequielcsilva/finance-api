@@ -101,7 +101,26 @@ Bills com `paymentAccountId` = conta do cartão geram compromissos mensais (assi
 
 **Endpoint:** `POST /api/v1/bills` com `paymentAccountId` = ID da conta do cartão
 
-O `currentBill` e `committedLimit` do cartão já incluem essas assinaturas. Para exibir na tela do cartão, filtre `planned-transactions` por `accountId` — os itens com `sourceType === "Bill"` aparecem junto com InstallmentPlan.
+O `currentBill` e `committedLimit` do cartão já incluem essas assinaturas. Para exibir na tela do cartão, filtre `planned-transactions` por `accountId` — os itens com `sourceType === "Bill"` ou `sourceType === "BillPayment"` aparecem junto com InstallmentPlan.
+
+### 3.1 Registrar pagamento de Bill com cartão
+
+Quando o usuário clicar em "Pagar" uma conta e escolher uma **conta cartão**, use:
+
+**Endpoint:** `POST /api/v1/bills/{id}/pay`
+
+**Payload (obrigatório categoryId para cartão):**
+
+```json
+{
+  "amount": 150.00,
+  "accountId": "<id da conta cartão>",
+  "categoryId": "<id da categoria - obrigatório>",
+  "occurredAtUtc": "2026-02-27T15:00:00Z"
+}
+```
+
+O backend cria um **BillPayment** (compromisso planejado), não uma transação real. O débito entra na fatura quando o usuário pagar a fatura ou executar o planejado. Ver `docs/frontend-pay-bill-prompt.md` para o fluxo completo do modal.
 
 ## 4. Listar compromissos da fatura
 
@@ -109,7 +128,7 @@ Para exibir os itens que compõem a fatura antes do pagamento:
 
 **Endpoint:** `GET /api/v1/planned-transactions?year=2026&month=3&ledgerId=<opcional>`
 
-Filtre por `accountId` do cartão. Os compromissos com `sourceType === "InstallmentPlan"` ou `sourceType === "Bill"` e `accountId` do cartão correspondem às compras/parcelas/assinaturas do cartão para aquele mês. O retorno inclui `description`, `accountName`, `categoryName`.
+Filtre por `accountId` do cartão. Os compromissos com `sourceType === "InstallmentPlan"`, `sourceType === "Bill"` ou `sourceType === "BillPayment"` e `accountId` do cartão correspondem às compras/parcelas/assinaturas do cartão para aquele mês. O retorno inclui `description`, `accountName`, `categoryName`.
 
 ## 5. Fluxo recomendado na UI
 

@@ -688,6 +688,51 @@ namespace Finance.Modules.Ledgers.Infrastructure.Database.Migrations
                     b.ToTable("bills", "ledger");
                 });
 
+            modelBuilder.Entity("Finance.Modules.Ledgers.Domain.BillPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("PlannedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bill_payments");
+
+                    b.HasIndex("TenantId", "BillId", "PlannedDate")
+                        .HasDatabaseName("ix_bill_payments_tenant_id_bill_id_planned_date");
+
+                    b.ToTable("bill_payments", "ledger");
+                });
+
             modelBuilder.Entity("Finance.Modules.Ledgers.Domain.Category", b =>
                 {
                     b.Property<Guid>("Id")
