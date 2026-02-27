@@ -164,5 +164,6 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
         DateOnly PlannedDate,
         string SourceType,
         Guid? SourceId,
-        string Status);
+        string Status,
+        string? Description);
 }

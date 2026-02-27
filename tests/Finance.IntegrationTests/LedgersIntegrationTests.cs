@@ -152,5 +152,6 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         DateOnly PlannedDate,
         string SourceType,
         Guid? SourceId,
-        string Status);
+        string Status,
+        string? Description);
 }
