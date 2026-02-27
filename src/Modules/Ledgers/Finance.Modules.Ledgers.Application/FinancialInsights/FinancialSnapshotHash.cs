@@ -13,6 +13,7 @@ public static class FinancialSnapshotHash
         {
             snapshot.TenantId.ToString(),
             Math.Round(snapshot.TotalBalance, 2).ToString(CultureInfo.InvariantCulture),
+            Math.Round(snapshot.MonthlyIncome, 2).ToString(CultureInfo.InvariantCulture),
             Math.Round(snapshot.TotalBalanceProjected, 2).ToString(CultureInfo.InvariantCulture),
             Math.Round(snapshot.PlannedIncomes30d, 2).ToString(CultureInfo.InvariantCulture),
             Math.Round(snapshot.Obligations30d, 2).ToString(CultureInfo.InvariantCulture),

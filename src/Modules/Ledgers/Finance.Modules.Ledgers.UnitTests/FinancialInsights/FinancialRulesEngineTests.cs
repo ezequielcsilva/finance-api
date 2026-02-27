@@ -12,6 +12,7 @@ public sealed class FinancialRulesEngineTests
         var snapshot = new FinancialSnapshot(
             TenantId: Guid.NewGuid(),
             TotalBalance: 1000m,
+            MonthlyIncome: 0m,
             TotalBalanceProjected: -1000m,
             PlannedIncomes30d: 0m,
             Obligations30d: 2000m,
@@ -39,6 +40,7 @@ public sealed class FinancialRulesEngineTests
         var snapshot = new FinancialSnapshot(
             TenantId: Guid.NewGuid(),
             TotalBalance: 5000m,
+            MonthlyIncome: 0m,
             TotalBalanceProjected: 3000m,
             PlannedIncomes30d: 0m,
             Obligations30d: 2000m,
@@ -64,6 +66,7 @@ public sealed class FinancialRulesEngineTests
         var snapshot = new FinancialSnapshot(
             TenantId: Guid.NewGuid(),
             TotalBalance: 10000m,
+            MonthlyIncome: 0m,
             TotalBalanceProjected: 10000m,
             PlannedIncomes30d: 0m,
             Obligations30d: 0m,

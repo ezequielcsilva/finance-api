@@ -508,6 +508,22 @@ Response (placeholder):
 }
 ```
 
+### 14. Financial Insights Summary (saldo + renda mensal)
+
+**GET** `/api/v1/financial-insights/summary`
+
+Retorna resumo financeiro em tempo real: saldo acumulado até hoje, renda mensal (entradas do mês corrente), projeções. Use para o dashboard com indicadores precisos. Ver `docs/frontend-dashboard-prompt.md` para prompt de integração no frontend.
+
+Requires: header `X-Tenant-Id`
+
+```bash
+curl -X GET "http://localhost:5000/api/v1/financial-insights/summary" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Tenant-Id: $TENANT_ID"
+```
+
+Response: `{ totalBalance, monthlyIncome, totalBalanceProjected, plannedIncomes30d, obligations30d, projectedFreeCash30d, monthlyCommitment, ledgerBalances }`
+
 ## Multi-tenancy e autorização
 
 - **Header X-Tenant-Id**: O cliente (Angular) envia o tenant no header. Resolvido via `TenantContextMiddleware` (valida membership; platform-admin pode acessar qualquer tenant).

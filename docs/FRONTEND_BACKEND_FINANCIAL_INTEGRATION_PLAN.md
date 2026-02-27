@@ -61,8 +61,9 @@ flowchart LR
 | Ação | Endpoint | Payload response | Erros |
 |------|----------|-------------------|-------|
 | Resumo tenant | `GET /dashboard/summary` | `{ totalBalance, **totalBalanceProjected**?, **plannedIncomes30d**?, projectedFreeCash30d, monthlyCommitment, burnRate?, totalCardEstimate?, alerts? }` | — |
+| Resumo financeiro | `GET /financial-insights/summary` | `{ totalBalance, **monthlyIncome**, totalBalanceProjected, plannedIncomes30d, obligations30d, projectedFreeCash30d, monthlyCommitment, ledgerBalances }` | Preferir para dashboard com saldo e renda mensal |
 
-**Saldo e projeção:** `totalBalance` = realizado; `totalBalanceProjected` = realizado + receitas planejadas - obrigações planejadas (30d); `projectedFreeCash30d` já descontava cartões. `plannedIncomes30d` expõe receitas planejadas separadamente.
+**Saldo e projeção:** `totalBalance` = saldo acumulado até hoje (realizado). `monthlyIncome` = renda mensal = todas as entradas do mês corrente de todas as contas (exclui transferências). `totalBalanceProjected` = realizado + receitas planejadas - obrigações planejadas (30d); `projectedFreeCash30d` já descontava cartões. `plannedIncomes30d` expõe receitas planejadas nos próximos 30 dias separadamente.
 
 **Estados de UI:** loading, summary (saldo principal + projeção secundária), error
 

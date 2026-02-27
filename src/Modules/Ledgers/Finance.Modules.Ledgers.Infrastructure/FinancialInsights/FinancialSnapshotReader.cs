@@ -29,6 +29,8 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         decimal totalBalance = ledgerBalances.Sum(b => b.Balance);
 
         var today = DateOnly.FromDateTime(_dateTimeProvider.UtcNow);
+        decimal monthlyIncome = await GetMonthlyIncomeCurrentMonthAsync(connection, tenantId, today, cancellationToken);
+
         decimal obligations60d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(60), cancellationToken);
         decimal obligations90d = await GetObligationsInRangeAsync(connection, tenantId, today, today.AddDays(90), cancellationToken);
         decimal plannedIncomes30d = await GetPlannedIncomesInRangeAsync(connection, tenantId, today, today.AddDays(30), cancellationToken);
@@ -49,6 +51,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         return new FinancialSnapshot(
             TenantId: tenantId,
             TotalBalance: totalBalance,
+            MonthlyIncome: monthlyIncome,
             TotalBalanceProjected: totalBalanceProjected,
             PlannedIncomes30d: plannedIncomes30d,
             Obligations30d: obligations30d,
@@ -94,6 +97,37 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Renda mensal = soma de todas as entradas (amount > 0) do mês corrente, de todas as contas.
+    /// Exclui transferências (transfer_group_id IS NULL) para não contar movimentações entre contas próprias.
+    /// </summary>
+    private static async Task<decimal> GetMonthlyIncomeCurrentMonthAsync(
+        NpgsqlConnection connection,
+        Guid tenantId,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        int daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
+        var monthEnd = new DateOnly(today.Year, today.Month, daysInMonth);
+
+        await using NpgsqlCommand cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+            SELECT COALESCE(SUM(t.amount), 0)
+            FROM ledger.transactions t
+            WHERE t.tenant_id = @tenantId
+            AND t.amount > 0
+            AND t.transfer_group_id IS NULL
+            AND t.occurred_at_utc::date >= @monthStart
+            AND t.occurred_at_utc::date <= @monthEnd";
+        cmd.Parameters.AddWithValue("@tenantId", tenantId);
+        cmd.Parameters.AddWithValue("@monthStart", monthStart);
+        cmd.Parameters.AddWithValue("@monthEnd", monthEnd);
+
+        object? result = await cmd.ExecuteScalarAsync(cancellationToken);
+        return result is DBNull or null ? 0m : Convert.ToDecimal(result, CultureInfo.InvariantCulture);
     }
 
     private static async Task<decimal> GetObligationsInRangeAsync(
