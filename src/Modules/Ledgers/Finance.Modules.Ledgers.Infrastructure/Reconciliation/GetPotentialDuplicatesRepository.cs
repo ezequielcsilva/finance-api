@@ -48,7 +48,8 @@ internal sealed class GetPotentialDuplicatesRepository : IGetPotentialDuplicates
                 g.Key.Description,
                 TransactionIds = g.Select(t => t.Id).ToList()
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         return groups
             .Select(g => new PotentialDuplicateGroup(

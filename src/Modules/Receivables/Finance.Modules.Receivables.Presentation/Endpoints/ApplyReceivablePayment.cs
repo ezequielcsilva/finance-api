@@ -24,7 +24,7 @@ internal sealed class ApplyReceivablePayment : IEndpoint
                     request.OccurredAtUtc,
                     request.DepositAccountId,
                     request.CreateLedgerTransaction),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 paymentId => Results.Ok(new { Id = paymentId }),

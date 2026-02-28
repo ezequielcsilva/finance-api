@@ -1,6 +1,8 @@
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.Ledgers;
 
-public sealed record LedgerCreatedDomainEvent(Ledger Ledger) : DomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs/value types para serialização/outbox.
+/// </summary>
+public sealed record LedgerCreatedDomainEvent(Guid TenantId, Guid LedgerId, string Name, LedgerType Type) : DomainEvent;

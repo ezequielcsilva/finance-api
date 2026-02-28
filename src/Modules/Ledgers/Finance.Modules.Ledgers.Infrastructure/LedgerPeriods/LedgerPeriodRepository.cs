@@ -24,7 +24,8 @@ internal sealed class LedgerPeriodRepository : ILedgerPeriodRepository
         return await _dbContext.LedgerPeriods
             .FirstOrDefaultAsync(
                 p => p.TenantId == tenantId && p.LedgerId == ledgerId && p.Year == year && p.Month == month,
-                cancellationToken);
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<bool> IsPeriodClosedAsync(
@@ -34,12 +35,12 @@ internal sealed class LedgerPeriodRepository : ILedgerPeriodRepository
         int month,
         CancellationToken cancellationToken = default)
     {
-        LedgerPeriod? period = await FindAsync(tenantId, ledgerId, year, month, cancellationToken);
+        LedgerPeriod? period = await FindAsync(tenantId, ledgerId, year, month, cancellationToken).ConfigureAwait(false);
         return period?.IsClosed ?? false;
     }
 
     public async Task AddAsync(LedgerPeriod period, CancellationToken cancellationToken = default)
     {
-        await _dbContext.LedgerPeriods.AddAsync(period, cancellationToken);
+        await _dbContext.LedgerPeriods.AddAsync(period, cancellationToken).ConfigureAwait(false);
     }
 }

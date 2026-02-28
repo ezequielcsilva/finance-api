@@ -86,15 +86,7 @@ internal sealed class LgpdDataAccessAuditMiddleware
 
     private static bool IsSensitivePath(string path)
     {
-        foreach (string prefix in SensitivePathPrefixes)
-        {
-            if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return SensitivePathPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string GetResourceFromPath(string path)

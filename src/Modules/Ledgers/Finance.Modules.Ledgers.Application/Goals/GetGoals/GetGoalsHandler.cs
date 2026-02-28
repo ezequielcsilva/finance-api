@@ -3,6 +3,7 @@ using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Accounts.GetAccounts;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
 
 namespace Finance.Modules.Ledgers.Application.Goals.GetGoals;
 
@@ -26,7 +27,7 @@ public sealed class GetGoalsHandler : IQueryHandler<GetGoalsQuery, GetGoalsRespo
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Goal> goals = await _goalRepository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Goal> goals = await _goalRepository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var reserveAccountIds = goals
             .Where(g => g.ReserveAccountId.HasValue)
@@ -36,7 +37,7 @@ public sealed class GetGoalsHandler : IQueryHandler<GetGoalsQuery, GetGoalsRespo
 
         IReadOnlyDictionary<Guid, (Guid LedgerId, decimal Balance)> balances =
             reserveAccountIds.Count > 0
-                ? await _accountBalanceReader.ReadAsync(tenantId, reserveAccountIds, cancellationToken)
+                ? await _accountBalanceReader.ReadAsync(tenantId, reserveAccountIds, cancellationToken).ConfigureAwait(false)
                 : new Dictionary<Guid, (Guid LedgerId, decimal Balance)>();
 
         var dtos = goals.Select(g =>

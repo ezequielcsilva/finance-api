@@ -17,11 +17,11 @@ internal sealed class TenantCreatedDomainEventHandler(
 
     public async Task Handle(TenantCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        Subscription? subscription = await subscriptionRepository.GetActiveByTenantIdAsync(domainEvent.TenantId, cancellationToken);
+        Subscription? subscription = await subscriptionRepository.GetActiveByTenantIdAsync(domainEvent.TenantId, cancellationToken).ConfigureAwait(false);
         int plan = (int)(subscription?.Plan ?? Plan.Free);
 
         await eventBus.PublishAsync(
             new TenantCreatedIntegrationEvent(domainEvent.TenantId, domainEvent.Name, plan),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 }

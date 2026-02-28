@@ -18,7 +18,8 @@ internal sealed class ReconciliationRepository : IReconciliationRepository
     {
         return await _dbContext.Set<ReconciliationDiscrepancy>()
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == id, cancellationToken)
+;
     }
 
     public async Task<bool> ExistsPendingForTransactionGroupAsync(
@@ -38,7 +39,8 @@ internal sealed class ReconciliationRepository : IReconciliationRepository
                 && r.Amount == amount
                 && r.Description == description
                 && r.Status == ReconciliationDiscrepancyStatus.Pending,
-                cancellationToken);
+                cancellationToken)
+;
     }
 
     public async Task AddAsync(ReconciliationDiscrepancy discrepancy, CancellationToken cancellationToken = default)

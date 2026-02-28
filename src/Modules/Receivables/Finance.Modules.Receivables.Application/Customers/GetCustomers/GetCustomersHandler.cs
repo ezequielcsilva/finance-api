@@ -19,7 +19,7 @@ public sealed class GetCustomersHandler : IQueryHandler<GetCustomersQuery, IRead
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Domain.Customers.Customer> customers = await _repository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Domain.Customers.Customer> customers = await _repository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = customers
             .Select(c => new CustomerResponse(c.Id, c.Name, c.CreatedAtUtc))

@@ -17,11 +17,12 @@ internal sealed class TenantAiAdviceSettingsRepository : ITenantAiAdviceSettings
     public async Task<TenantAiAdviceSettings?> FindByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.TenantAiAdviceSettings
-            .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task AddAsync(TenantAiAdviceSettings settings, CancellationToken cancellationToken = default)
     {
-        await _dbContext.TenantAiAdviceSettings.AddAsync(settings, cancellationToken);
+        await _dbContext.TenantAiAdviceSettings.AddAsync(settings, cancellationToken).ConfigureAwait(false);
     }
 }

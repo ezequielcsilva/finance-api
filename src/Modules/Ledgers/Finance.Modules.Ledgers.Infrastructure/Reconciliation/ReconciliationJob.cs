@@ -34,7 +34,8 @@ internal sealed class ReconciliationJob : IJob
         DateOnly from = to.AddMonths(-3); // Check last 3 months
 
         IReadOnlyList<PotentialDuplicateGroup> duplicates = await _getDuplicatesRepository
-            .GetPotentialDuplicatesAsync(from, to, context.CancellationToken);
+            .GetPotentialDuplicatesAsync(from, to, context.CancellationToken)
+            .ConfigureAwait(false);
 
         if (duplicates.Count == 0)
         {
@@ -51,7 +52,8 @@ internal sealed class ReconciliationJob : IJob
                 g.OccurredDate,
                 g.Amount,
                 g.Description,
-                context.CancellationToken);
+                context.CancellationToken)
+                .ConfigureAwait(false);
             if (exists)
             {
                 continue;
@@ -73,8 +75,8 @@ internal sealed class ReconciliationJob : IJob
             return;
         }
 
-        await _reconciliationRepository.AddRangeAsync(discrepancies, context.CancellationToken);
-        await _unitOfWork.SaveChangesAsync(context.CancellationToken);
+        await _reconciliationRepository.AddRangeAsync(discrepancies, context.CancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(context.CancellationToken).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

@@ -38,7 +38,7 @@ internal sealed class EfCoreEventLogQuery : IEventLogQuery
         List<EventLogEntity> entities = await query
             .OrderByDescending(e => e.OccurredAtUtc)
             .Take(limit)
-            .ToListAsync(ct);
+            .ToListAsync(ct).ConfigureAwait(false);
 
         return entities.Select(Map).ToList();
     }

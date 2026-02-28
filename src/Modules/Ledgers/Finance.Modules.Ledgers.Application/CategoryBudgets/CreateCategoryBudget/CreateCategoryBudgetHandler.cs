@@ -35,14 +35,14 @@ public sealed class CreateCategoryBudgetHandler : ICommandHandler<CreateCategory
             return Result.Failure<Guid>(Error.Validation("CategoryBudget.InvalidPeriod", "Year and month must be valid"));
         }
 
-        Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId, cancellationToken);
+        Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId, cancellationToken).ConfigureAwait(false);
         if (category is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Category.NotFound", "Category not found"));
         }
 
         CategoryBudget? existing = await _budgetRepository.FindByCategoryYearMonthAsync(
-            tenantId, request.CategoryId, request.Year, request.Month, cancellationToken);
+            tenantId, request.CategoryId, request.Year, request.Month, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
             return Result.Failure<Guid>(Error.Conflict("CategoryBudget.Exists", "Budget already exists for this category, year and month"));
@@ -55,8 +55,8 @@ public sealed class CreateCategoryBudgetHandler : ICommandHandler<CreateCategory
             request.Month,
             request.AmountPlanned);
 
-        await _budgetRepository.AddAsync(budget, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _budgetRepository.AddAsync(budget, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(budget.Id);
     }
 }

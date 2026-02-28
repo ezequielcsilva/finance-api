@@ -33,7 +33,7 @@ public sealed class UpdateTransactionCategoryHandler : ICommandHandler<UpdateTra
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Transaction? transaction = await _transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken);
+        Transaction? transaction = await _transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken).ConfigureAwait(false);
         if (transaction is null)
         {
             return Result.Failure(new Error("Transaction.NotFound", "Transaction not found", ErrorType.NotFound));
@@ -41,7 +41,7 @@ public sealed class UpdateTransactionCategoryHandler : ICommandHandler<UpdateTra
 
         if (request.CategoryId.HasValue)
         {
-            Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken);
+            Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken).ConfigureAwait(false);
             if (category is null)
             {
                 return Result.Failure(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -61,7 +61,7 @@ public sealed class UpdateTransactionCategoryHandler : ICommandHandler<UpdateTra
             return Result.Failure(new Error("Transaction.TransferNotReclassifiable", "Cannot reclassify a transfer transaction", ErrorType.Conflict));
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

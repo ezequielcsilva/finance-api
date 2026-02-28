@@ -20,7 +20,7 @@ internal sealed class CreateMembership : IEndpoint
         {
             Result<Guid> result = await sender.Send(
                 new CreateMembershipCommand(request.UserId, request.Role),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 id => Results.Ok(new { Id = id }),

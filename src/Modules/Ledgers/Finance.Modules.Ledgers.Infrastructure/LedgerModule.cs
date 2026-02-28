@@ -233,7 +233,7 @@ public static class LedgerModule
             services.AddHttpClient<IAiAdviceProvider, HttpAiAdviceProvider>((sp, client) =>
             {
                 FinancialInsightsOptions opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<FinancialInsightsOptions>>().Value;
-                client.BaseAddress = new Uri(opts.AiProviderBaseUrl!.TrimEnd('/') + "/");
+                client.BaseAddress = new Uri(opts.AiProviderBaseUrl!.TrimEnd(Path.AltDirectorySeparatorChar) + Path.AltDirectorySeparatorChar);
                 client.Timeout = TimeSpan.FromSeconds(opts.AiProviderTimeoutSeconds);
             });
         }

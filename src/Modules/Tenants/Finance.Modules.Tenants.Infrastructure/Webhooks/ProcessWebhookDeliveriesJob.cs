@@ -23,7 +23,7 @@ internal sealed class ProcessWebhookDeliveriesJob(
     {
         logger.LogDebug("Webhooks - Processing pending deliveries");
 
-        IReadOnlyList<WebhookDelivery> pending = await deliveryRepository.GetPendingAsync(20, context.CancellationToken);
+        IReadOnlyList<WebhookDelivery> pending = await deliveryRepository.GetPendingAsync(20, context.CancellationToken).ConfigureAwait(false);
         if (pending.Count == 0)
         {
             return;
@@ -54,8 +54,8 @@ internal sealed class ProcessWebhookDeliveriesJob(
 
             try
             {
-                HttpResponseMessage response = await client.SendAsync(request, context.CancellationToken);
-                string? responseBody = await response.Content.ReadAsStringAsync(context.CancellationToken);
+                HttpResponseMessage response = await client.SendAsync(request, context.CancellationToken).ConfigureAwait(false);
+                string? responseBody = await response.Content.ReadAsStringAsync(context.CancellationToken).ConfigureAwait(false);
                 int statusCode = (int)response.StatusCode;
 
                 if (response.IsSuccessStatusCode)
@@ -85,7 +85,7 @@ internal sealed class ProcessWebhookDeliveriesJob(
             }
         }
 
-        await unitOfWork.SaveChangesAsync(context.CancellationToken);
+        await unitOfWork.SaveChangesAsync(context.CancellationToken).ConfigureAwait(false);
         logger.LogDebug("Webhooks - Completed processing {Count} deliveries", pending.Count);
     }
 

@@ -4,7 +4,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Finance.Modules.Ledgers.Domain.Transactions;
 using Finance.Modules.Ledgers.IntegrationEvents;
 
@@ -21,26 +21,25 @@ internal sealed class TransactionCreatedDomainEventHandler(
 
     public async Task Handle(TransactionCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        Transaction transaction = domainEvent.Transaction;
-        scopedTenantContext.Set(transaction.TenantId);
-        Account? account = await accountRepository.FindByIdAsync(transaction.TenantId, transaction.AccountId, cancellationToken);
+        scopedTenantContext.Set(domainEvent.TenantId);
+        Account? account = await accountRepository.FindByIdAsync(domainEvent.TenantId, domainEvent.AccountId, cancellationToken).ConfigureAwait(false);
         Ledger? ledger = account is not null
-            ? await ledgerRepository.FindByIdAsync(transaction.TenantId, account.LedgerId, cancellationToken)
+            ? await ledgerRepository.FindByIdAsync(domainEvent.TenantId, account.LedgerId, cancellationToken).ConfigureAwait(false)
             : null;
         Guid ledgerId = account?.LedgerId ?? Guid.Empty;
         string ledgerName = ledger?.Name ?? string.Empty;
         int ledgerType = ledger is not null ? (int)ledger.Type : 0;
 
         var integrationEvent = new TransactionCreatedIntegrationEvent(
-            transaction.TenantId,
-            transaction.Id,
-            transaction.AccountId,
+            domainEvent.TenantId,
+            domainEvent.TransactionId,
+            domainEvent.AccountId,
             ledgerId,
             ledgerName,
             ledgerType,
-            transaction.Amount,
-            transaction.OccurredAtUtc);
+            domainEvent.Amount,
+            domainEvent.OccurredAtUtc);
 
-        await eventBus.PublishAsync(integrationEvent, cancellationToken);
+        await eventBus.PublishAsync(integrationEvent, cancellationToken).ConfigureAwait(false);
     }
 }

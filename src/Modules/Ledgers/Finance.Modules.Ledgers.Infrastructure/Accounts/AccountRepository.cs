@@ -16,32 +16,36 @@ internal sealed class AccountRepository : IAccountRepository
 
     public async Task AddAsync(Account account, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Accounts.AddAsync(account, cancellationToken);
+        await _dbContext.Accounts.AddAsync(account, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Account?> FindByIdAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Accounts
-            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken);
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<int> CountByLedgerAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Accounts
-            .CountAsync(a => a.TenantId == tenantId && a.LedgerId == ledgerId, cancellationToken);
+            .CountAsync(a => a.TenantId == tenantId && a.LedgerId == ledgerId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<Account?> GetFirstByLedgerAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Accounts
             .OrderBy(a => a.Name)
-            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.LedgerId == ledgerId, cancellationToken);
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.LedgerId == ledgerId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<bool> IsReferencedAsPaymentAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Accounts
-            .AnyAsync(a => a.TenantId == tenantId && a.PaymentAccountId == accountId, cancellationToken);
+            .AnyAsync(a => a.TenantId == tenantId && a.PaymentAccountId == accountId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public void Remove(Account account)

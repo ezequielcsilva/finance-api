@@ -1,8 +1,10 @@
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.Accounts;
 
-public sealed record AccountUpdatedDomainEvent(Account Account, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs/value types para serialização/outbox.
+/// </summary>
+public sealed record AccountUpdatedDomainEvent(Guid TenantId, Guid AccountId, string Name, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
 
-public sealed record AccountDeletedDomainEvent(Account Account, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+public sealed record AccountDeletedDomainEvent(Guid TenantId, Guid AccountId, string Name, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;

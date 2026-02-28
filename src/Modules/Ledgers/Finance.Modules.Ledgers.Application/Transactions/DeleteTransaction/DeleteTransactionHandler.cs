@@ -30,7 +30,7 @@ public sealed class DeleteTransactionHandler : ICommandHandler<DeleteTransaction
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Transaction? transaction = await _transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken);
+        Transaction? transaction = await _transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken).ConfigureAwait(false);
         if (transaction is null)
         {
             return Result.Failure(Error.NotFound("Transaction.NotFound", "Transaction not found"));
@@ -38,7 +38,7 @@ public sealed class DeleteTransactionHandler : ICommandHandler<DeleteTransaction
 
         transaction.PrepareForDeletion(_currentUser.UserId);
         _transactionRepository.Remove(transaction);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

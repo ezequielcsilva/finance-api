@@ -37,11 +37,12 @@ internal static class LedgerCommandHelpers
         Guid paymentAccountId,
         decimal creditLimit = 5000m)
     {
-        var response = await client.PostAsJsonAsync("/api/v1/accounts/credit-card", new
+        var response = await client.PostAsJsonAsync("/api/v1/accounts", new
         {
             LedgerId = ledgerId,
             Name = "Cartão",
             AccountNumber = "456",
+            AccountType = 1,
             ClosingDay = 10,
             DueDay = 15,
             PaymentAccountId = paymentAccountId,
@@ -127,7 +128,7 @@ internal static class LedgerCommandHelpers
             };
 
         var response = await client.PostAsJsonAsync(
-            $"/api/v1/credit-cards/{creditCardAccountId}/payments",
+            new Uri($"/api/v1/credit-cards/{creditCardAccountId}/payments", UriKind.Relative),
             payload);
         response.EnsureSuccessStatusCode();
     }

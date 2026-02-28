@@ -29,20 +29,20 @@ public sealed class DeleteCustomerHandler : ICommandHandler<DeleteCustomerComman
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Finance.Modules.Receivables.Domain.Customers.Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken);
+        Finance.Modules.Receivables.Domain.Customers.Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken).ConfigureAwait(false);
         if (customer is null)
         {
             return Result.Failure(Error.NotFound("Customer.NotFound", "Customer not found"));
         }
 
-        bool hasReceivables = await _receivableRepository.ExistsByCustomerAsync(tenantId, request.CustomerId, cancellationToken);
+        bool hasReceivables = await _receivableRepository.ExistsByCustomerAsync(tenantId, request.CustomerId, cancellationToken).ConfigureAwait(false);
         if (hasReceivables)
         {
             return Result.Failure(Error.Conflict("Customer.HasReceivables", "Cannot delete customer with existing receivables"));
         }
 
         _customerRepository.Remove(customer);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

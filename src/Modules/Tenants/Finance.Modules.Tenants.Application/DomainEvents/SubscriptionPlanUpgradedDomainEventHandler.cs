@@ -16,6 +16,6 @@ internal sealed class SubscriptionPlanUpgradedDomainEventHandler(IEventBus event
     {
         await eventBus.PublishAsync(
             new SubscriptionPlanUpgradedIntegrationEvent(domainEvent.TenantId, (int)domainEvent.NewPlan),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 }

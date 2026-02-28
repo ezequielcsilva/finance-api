@@ -28,13 +28,14 @@ internal sealed class AiAdviceBackgroundService : BackgroundService
                 IBackgroundAdviceQueue queue = scope.ServiceProvider.GetRequiredService<IBackgroundAdviceQueue>();
                 IAiAdviceService adviceService = scope.ServiceProvider.GetRequiredService<IAiAdviceService>();
 
-                AdviceQueueItem item = await queue.ReadAsync(stoppingToken);
+                AdviceQueueItem item = await queue.ReadAsync(stoppingToken).ConfigureAwait(false);
 
                 await adviceService.GenerateAdviceAsync(
                     item.TenantId,
                     item.Trigger,
                     item.Snapshot,
-                    stoppingToken);
+                    stoppingToken)
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

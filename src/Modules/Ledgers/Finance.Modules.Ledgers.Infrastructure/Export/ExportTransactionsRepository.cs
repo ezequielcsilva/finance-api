@@ -50,7 +50,7 @@ internal sealed class ExportTransactionsRepository : IGetExportTransactionsRepos
                 CostCenterName = cc != null ? cc.Name : null,
                 CostCenterCode = cc != null ? cc.Code : null,
                 t.Tags
-            }).ToListAsync(cancellationToken);
+            }).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return rows.Select(r => new ExportTransactionDto(
             r.Id,

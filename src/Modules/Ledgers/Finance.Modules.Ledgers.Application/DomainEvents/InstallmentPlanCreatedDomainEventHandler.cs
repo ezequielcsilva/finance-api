@@ -27,7 +27,7 @@ internal sealed class InstallmentPlanCreatedDomainEventHandler(
 
         Result<GeneratePlannedTransactionsForInstallmentPlanResponse> result = await sender.Send(
             new GeneratePlannedTransactionsForInstallmentPlanCommand(domainEvent.InstallmentPlanId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (result.IsFailure)
         {

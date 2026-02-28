@@ -6,6 +6,7 @@ using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
 
 namespace Finance.Modules.Ledgers.Application.Goals.ReserveTransfers;
 
@@ -46,7 +47,7 @@ public sealed class CreateGoalReserveTransferHandler : ICommandHandler<CreateGoa
                 Error.Validation("GoalReserveTransfer.InvalidAmount", "Amount must be greater than zero."));
         }
 
-        Goal? goal = await _goalRepository.FindByIdAsync(tenantId, request.GoalId, cancellationToken);
+        Goal? goal = await _goalRepository.FindByIdAsync(tenantId, request.GoalId, cancellationToken).ConfigureAwait(false);
         if (goal is null)
         {
             return Result.Failure<CreateGoalReserveTransferResponse>(Error.NotFound("Goal.NotFound", "Goal not found"));
@@ -67,7 +68,7 @@ public sealed class CreateGoalReserveTransferHandler : ICommandHandler<CreateGoa
                 "Conta de origem não pode ser igual à conta reserva da meta."));
         }
 
-        Account? fromAccount = await _accountRepository.FindByIdAsync(tenantId, request.FromAccountId, cancellationToken);
+        Account? fromAccount = await _accountRepository.FindByIdAsync(tenantId, request.FromAccountId, cancellationToken).ConfigureAwait(false);
         if (fromAccount is null || fromAccount.LedgerId != goal.LedgerId)
         {
             return Result.Failure<CreateGoalReserveTransferResponse>(Error.NotFound(
@@ -82,7 +83,7 @@ public sealed class CreateGoalReserveTransferHandler : ICommandHandler<CreateGoa
                 "Conta de origem deve ser conta corrente (não cartão)."));
         }
 
-        Account? reserveAccount = await _accountRepository.FindByIdAsync(tenantId, reserveAccountId, cancellationToken);
+        Account? reserveAccount = await _accountRepository.FindByIdAsync(tenantId, reserveAccountId, cancellationToken).ConfigureAwait(false);
         if (reserveAccount is null || reserveAccount.LedgerId != goal.LedgerId)
         {
             return Result.Failure<CreateGoalReserveTransferResponse>(Error.NotFound(
@@ -116,9 +117,9 @@ public sealed class CreateGoalReserveTransferHandler : ICommandHandler<CreateGoa
             categoryId: null,
             actorUserId);
 
-        await _transactionRepository.AddAsync(debitTransaction, cancellationToken);
-        await _transactionRepository.AddAsync(creditTransaction, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _transactionRepository.AddAsync(debitTransaction, cancellationToken).ConfigureAwait(false);
+        await _transactionRepository.AddAsync(creditTransaction, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(new CreateGoalReserveTransferResponse(
             transferGroupId,

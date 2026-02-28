@@ -34,7 +34,7 @@ public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Account? account = await _repository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? account = await _repository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure(Error.NotFound("Account.NotFound", "Account not found"));
@@ -45,7 +45,7 @@ public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
             bool updateBank = request.BankId.HasValue || request.ClearBank;
             if (request.BankId.HasValue)
             {
-                bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken);
+                bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken).ConfigureAwait(false);
                 if (!bankExists)
                 {
                     return Result.Failure(Error.NotFound("Bank.NotFound", "Bank not found"));
@@ -63,7 +63,7 @@ public sealed class UpdateAccountHandler : ICommandHandler<UpdateAccountCommand>
                 request.PaymentAccountId,
                 request.CreditLimit);
             account.RaiseUpdated(_currentUser.UserId);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return Result.Success();
         }

@@ -7,6 +7,7 @@ using Finance.Modules.Ledgers.Application.Bills;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 using MediatR;
 
 namespace Finance.Modules.Ledgers.Application.Bills.PayBill;
@@ -43,13 +44,13 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken);
+        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken).ConfigureAwait(false);
         if (bill is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Bill.NotFound", "Bill not found"));
         }
 
-        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Account not found"));
@@ -83,7 +84,7 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
                 bill.Id,
                 bill.LedgerId,
                 plannedDate,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             BillPayment billPayment = BillPayment.Create(
                 tenantId,
@@ -93,7 +94,7 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
                 request.Amount,
                 plannedDate);
 
-            await _billPaymentRepository.AddAsync(billPayment, cancellationToken);
+            await _billPaymentRepository.AddAsync(billPayment, cancellationToken).ConfigureAwait(false);
 
             var planned = PlannedTransaction.Create(
                 tenantId,
@@ -103,8 +104,8 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
                 PlannedTransactionSourceType.BillPayment,
                 billPayment.Id);
 
-            await _plannedTransactionRepository.AddAsync(planned, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _plannedTransactionRepository.AddAsync(planned, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return Result.Success(planned.Id);
         }
@@ -118,7 +119,7 @@ public sealed class PayBillHandler : ICommandHandler<PayBillCommand, Guid>
                 CategoryId: request.CategoryId,
                 CostCenterId: null,
                 Tags: null),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (createResult.IsFailure)
         {

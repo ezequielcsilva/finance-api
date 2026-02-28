@@ -66,22 +66,38 @@ public sealed class FinanceApiFactory : WebApplicationFactory<Program>, IAsyncLi
     /// </summary>
     public async Task SeedTestDataAsync(CancellationToken cancellationToken = default)
     {
-        await using AsyncServiceScope scope = Services.CreateAsyncScope();
-        TenancyDbContext db = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
-
-        if (await db.Set<Tenant>().AnyAsync(t => t.Id == TestTenantId, cancellationToken))
+        AsyncServiceScope scope = Services.CreateAsyncScope();
+        try
         {
-            return;
+            TenancyDbContext db = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
+
+            if (await db.Set<Tenant>().AnyAsync(t => t.Id == TestTenantId, cancellationToken))
+            {
+                return;
+            }
+
+            Tenant tenant = CreateTenantWithId(TestTenantId, "Integration Test Tenant");
+            Membership membership = Membership.Create(TestTenantId, TestAuthHandler.TestUserId, "tenant-admin");
+            Subscription subscription = Subscription.Create(TestTenantId, Plan.Business, SubscriptionStatus.Active);
+
+            db.Set<Tenant>().Add(tenant);
+            db.Set<Membership>().Add(membership);
+            db.Set<Subscription>().Add(subscription);
+            await db.SaveChangesAsync(cancellationToken);
         }
+        finally
+        {
+            await scope.DisposeAsync();
+        }
+    }
 
-        Tenant tenant = CreateTenantWithId(TestTenantId, "Integration Test Tenant");
-        Membership membership = Membership.Create(TestTenantId, TestAuthHandler.TestUserId, "tenant-admin");
-        Subscription subscription = Subscription.Create(TestTenantId, Plan.Business, SubscriptionStatus.Active);
-
-        db.Set<Tenant>().Add(tenant);
-        db.Set<Membership>().Add(membership);
-        db.Set<Subscription>().Add(subscription);
-        await db.SaveChangesAsync(cancellationToken);
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _dbContainer.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+        base.Dispose(disposing);
     }
 
     private static Tenant CreateTenantWithId(Guid id, string name)

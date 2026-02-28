@@ -25,7 +25,7 @@ internal sealed class CategorySeeder : ICategorySeeder
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Category> existing = await _categoryRepository.GetAllForTenantAsync(tenantId, includeArchived: true, cancellationToken);
+        IReadOnlyList<Category> existing = await _categoryRepository.GetAllForTenantAsync(tenantId, includeArchived: true, cancellationToken).ConfigureAwait(false);
         if (existing.Count > 0)
         {
             return;
@@ -35,9 +35,9 @@ internal sealed class CategorySeeder : ICategorySeeder
         {
             CategoryType type = DefaultCategories.GetTypeForGroup(group);
             var category = Category.CreateSystem(tenantId, group, name, type);
-            await _categoryRepository.AddAsync(category, cancellationToken);
+            await _categoryRepository.AddAsync(category, cancellationToken).ConfigureAwait(false);
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

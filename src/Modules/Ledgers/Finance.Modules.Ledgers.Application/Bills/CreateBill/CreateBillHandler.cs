@@ -5,7 +5,8 @@ using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.Bills.CreateBill;
@@ -42,13 +43,13 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken);
+        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken).ConfigureAwait(false);
         if (paymentAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
@@ -76,8 +77,8 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
             request.PaymentAccountId,
             _currentUser.UserId);
 
-        await _billRepository.AddAsync(bill, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _billRepository.AddAsync(bill, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -85,7 +86,7 @@ public sealed class CreateBillHandler : ICommandHandler<CreateBillCommand, Guid>
             {
                 using IServiceScope scope = _scopeFactory.CreateScope();
                 IFinancialInsightsOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
-                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateBill, null, CancellationToken.None);
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateBill, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

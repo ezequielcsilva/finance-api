@@ -47,7 +47,7 @@ public sealed class WebhookDelivery : Entity, ITenantEntity
 
     public Guid SubscriptionId { get; private set; }
 
-    public WebhookSubscription? Subscription { get; private set; }
+    public WebhookSubscription? Subscription { get; init; }
 
     public string EventType { get; private set; } = string.Empty;
 

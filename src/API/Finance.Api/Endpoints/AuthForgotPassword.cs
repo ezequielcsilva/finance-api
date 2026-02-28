@@ -21,7 +21,7 @@ internal sealed class AuthForgotPassword : IEndpoint
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            ForgotPasswordResult result = await forgotPasswordService.RequestAsync(body, cancellationToken);
+            ForgotPasswordResult result = await forgotPasswordService.RequestAsync(body, cancellationToken).ConfigureAwait(false);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })

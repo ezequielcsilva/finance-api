@@ -21,6 +21,6 @@ internal sealed class PlannedTransactionScheduledDomainEventHandler(IEventBus ev
                 domainEvent.PlannedDate,
                 domainEvent.Amount,
                 domainEvent.Status),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 }

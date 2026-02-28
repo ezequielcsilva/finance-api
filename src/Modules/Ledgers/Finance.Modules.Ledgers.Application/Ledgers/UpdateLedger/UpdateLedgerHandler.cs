@@ -3,7 +3,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.Ledgers.UpdateLedger;
 
@@ -30,7 +30,7 @@ public sealed class UpdateLedgerHandler : ICommandHandler<UpdateLedgerCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? ledger = await _repository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _repository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure(Error.NotFound("Ledger.NotFound", "Ledger not found"));
@@ -40,7 +40,7 @@ public sealed class UpdateLedgerHandler : ICommandHandler<UpdateLedgerCommand>
         {
             ledger.UpdateName(request.Name);
             ledger.RaiseUpdated(_currentUser.UserId);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return Result.Success();
         }

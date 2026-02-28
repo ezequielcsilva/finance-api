@@ -130,7 +130,7 @@ public sealed class ModuleBoundaryTests
         var assemblies = new[]
         {
             typeof(Finance.Modules.Tenants.Domain.Tenant).Assembly,
-            typeof(Finance.Modules.Ledgers.Domain.Ledger).Assembly,
+            typeof(Finance.Modules.Ledgers.Domain.Ledgers.Ledger).Assembly,
             typeof(Finance.Modules.Analytics.Domain.CashDailySnapshot).Assembly
         };
         var result = Types.InAssemblies(assemblies)

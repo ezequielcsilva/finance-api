@@ -26,7 +26,7 @@ internal sealed class TransactionCreatedWebhookConsumer(IWebhookEnqueueService e
             e.OccurredAtUtc
         }, JsonOptions);
 
-        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.TransactionCreated, payload, context.CancellationToken);
+        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.TransactionCreated, payload, context.CancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -46,7 +46,7 @@ internal sealed class BillCreatedWebhookConsumer(IWebhookEnqueueService enqueueS
             e.Frequency
         }, JsonOptions);
 
-        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.BillCreated, payload, context.CancellationToken);
+        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.BillCreated, payload, context.CancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -65,7 +65,7 @@ internal sealed class LedgerCreatedWebhookConsumer(IWebhookEnqueueService enqueu
             e.LedgerType
         }, JsonOptions);
 
-        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.LedgerCreated, payload, context.CancellationToken);
+        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.LedgerCreated, payload, context.CancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -83,7 +83,7 @@ internal sealed class TenantCreatedWebhookConsumer(IWebhookEnqueueService enqueu
             e.Plan
         }, JsonOptions);
 
-        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.TenantCreated, payload, context.CancellationToken);
+        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.TenantCreated, payload, context.CancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -103,6 +103,6 @@ internal sealed class PlannedTransactionScheduledWebhookConsumer(IWebhookEnqueue
             e.Status
         }, JsonOptions);
 
-        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.PlannedTransactionScheduled, payload, context.CancellationToken);
+        await enqueueService.EnqueueAsync(e.TenantId, WebhookEventTypes.PlannedTransactionScheduled, payload, context.CancellationToken).ConfigureAwait(false);
     }
 }

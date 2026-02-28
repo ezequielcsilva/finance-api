@@ -6,6 +6,7 @@ using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Categories;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Accounts;
 
 namespace Finance.Modules.Ledgers.Application.InstallmentPlans.CreateInstallmentPlan;
 

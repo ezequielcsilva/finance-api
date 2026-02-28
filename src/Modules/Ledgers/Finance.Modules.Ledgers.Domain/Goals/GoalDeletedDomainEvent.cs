@@ -1,6 +1,8 @@
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.Goals;
 
-public sealed record GoalDeletedDomainEvent(Goal Goal, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs/value types para serialização/outbox.
+/// </summary>
+public sealed record GoalDeletedDomainEvent(Guid TenantId, Guid GoalId, decimal? TargetAmount, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;

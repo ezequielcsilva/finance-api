@@ -32,13 +32,13 @@ public sealed class GetCategoryBudgetsHandler : IQueryHandler<GetCategoryBudgets
                 Error.Validation("CategoryBudget.InvalidPeriod", "Year and month must be valid"));
         }
 
-        IReadOnlyList<CategoryBudget> budgets = await _repository.GetByTenantYearMonthAsync(tenantId, request.Year, request.Month, cancellationToken);
+        IReadOnlyList<CategoryBudget> budgets = await _repository.GetByTenantYearMonthAsync(tenantId, request.Year, request.Month, cancellationToken).ConfigureAwait(false);
 
         var response = new List<CategoryBudgetResponse>();
         foreach (CategoryBudget b in budgets)
         {
             decimal amountSpent = await _transactionRepository.GetSpentByCategoryInPeriodAsync(
-                tenantId, b.CategoryId, request.Year, request.Month, cancellationToken);
+                tenantId, b.CategoryId, request.Year, request.Month, cancellationToken).ConfigureAwait(false);
 
             decimal remaining = b.AmountPlanned - amountSpent;
             decimal? percentageUsed = b.AmountPlanned > 0

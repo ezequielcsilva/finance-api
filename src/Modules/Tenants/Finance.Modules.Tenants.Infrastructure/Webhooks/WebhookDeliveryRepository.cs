@@ -9,7 +9,7 @@ internal sealed class WebhookDeliveryRepository(TenancyDbContext dbContext) : IW
 {
     public async Task AddAsync(WebhookDelivery delivery, CancellationToken cancellationToken = default)
     {
-        await dbContext.WebhookDeliveries.AddAsync(delivery, cancellationToken);
+        await dbContext.WebhookDeliveries.AddAsync(delivery, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<WebhookDelivery>> GetPendingAsync(int limit, CancellationToken cancellationToken = default)
@@ -24,7 +24,7 @@ internal sealed class WebhookDeliveryRepository(TenancyDbContext dbContext) : IW
                 (d.NextRetryAtUtc == null || d.NextRetryAtUtc <= now))
             .OrderBy(d => d.NextRetryAtUtc ?? d.CreatedAtUtc)
             .Take(limit)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<WebhookDelivery>> GetBySubscriptionIdAsync(Guid tenantId, Guid subscriptionId, int limit, CancellationToken cancellationToken = default)
@@ -33,6 +33,6 @@ internal sealed class WebhookDeliveryRepository(TenancyDbContext dbContext) : IW
             .Where(d => d.TenantId == tenantId && d.SubscriptionId == subscriptionId)
             .OrderByDescending(d => d.CreatedAtUtc)
             .Take(limit)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 }

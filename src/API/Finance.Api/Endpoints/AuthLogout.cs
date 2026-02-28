@@ -21,7 +21,7 @@ internal sealed class AuthLogout : IEndpoint
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            LogoutResult result = await logoutService.LogoutAsync(body, cancellationToken);
+            LogoutResult result = await logoutService.LogoutAsync(body, cancellationToken).ConfigureAwait(false);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })

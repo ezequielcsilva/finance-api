@@ -16,7 +16,7 @@ internal sealed class BankRepository : IBankRepository
 
     public async Task<bool> ExistsAsync(Guid bankId, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Banks.AnyAsync(b => b.Id == bankId && b.IsActive, cancellationToken);
+        return await _dbContext.Banks.AnyAsync(b => b.Id == bankId && b.IsActive, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Bank>> GetAllActiveAsync(CancellationToken cancellationToken = default)
@@ -25,6 +25,7 @@ internal sealed class BankRepository : IBankRepository
             .AsNoTracking()
             .Where(b => b.IsActive)
             .OrderBy(b => b.Code)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

@@ -32,11 +32,11 @@ internal sealed class InstallmentPlanUpdatedDomainEventHandler(
             domainEvent.TenantId,
             PlannedTransactionSourceType.InstallmentPlan,
             domainEvent.InstallmentPlanId,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         Result<GeneratePlannedTransactionsForInstallmentPlanResponse> result = await sender.Send(
             new GeneratePlannedTransactionsForInstallmentPlanCommand(domainEvent.InstallmentPlanId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (result.IsFailure)
         {

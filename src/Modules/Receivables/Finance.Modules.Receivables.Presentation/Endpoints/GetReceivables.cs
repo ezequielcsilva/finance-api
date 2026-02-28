@@ -27,7 +27,7 @@ internal sealed class GetReceivables : IEndpoint
             ReceivableStatus? statusFilter = status.HasValue ? (ReceivableStatus?)status.Value : null;
             Result<IReadOnlyList<ReceivableResponse>> result = await sender.Send(
                 new GetReceivablesQuery(ledgerId, statusFilter, dueFrom, dueTo),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 response => Results.Ok(response),

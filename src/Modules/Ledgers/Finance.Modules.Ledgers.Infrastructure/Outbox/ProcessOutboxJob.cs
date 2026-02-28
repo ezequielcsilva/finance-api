@@ -35,60 +35,80 @@ internal sealed class ProcessOutboxJob(
             "ProcessOutboxJob.Ledger",
             ActivityKind.Internal);
 
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync();
-
-        IReadOnlyList<OutboxMessageResponse> outboxMessages = await GetOutboxMessagesAsync(connection, transaction);
-
-        foreach (OutboxMessageResponse outboxMessage in outboxMessages)
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        try
         {
-            Exception? exception = null;
-
-            ActivityContext? parentContext = OutboxTracePropagation.TryParseContext(outboxMessage.TraceParent, outboxMessage.TraceState);
-            using Activity? messageActivity = parentContext.HasValue
-                ? OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal, parentContext.Value)
-                : OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal);
-
-            messageActivity?.SetTag("outbox.message_id", outboxMessage.Id);
-            messageActivity?.SetTag("outbox.type", outboxMessage.Type);
-
+            DbTransaction transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
             try
             {
-                IDomainEvent? domainEvent = JsonConvert.DeserializeObject<IDomainEvent>(
-                    outboxMessage.Content,
-                    SerializerSettings.Instance);
+                IReadOnlyList<OutboxMessageResponse> outboxMessages = await GetOutboxMessagesAsync(connection, transaction).ConfigureAwait(false);
 
-                if (domainEvent is not null)
+                foreach (OutboxMessageResponse outboxMessage in outboxMessages)
                 {
-                    using IServiceScope scope = serviceScopeFactory.CreateScope();
+                    Exception? exception = null;
 
-                    IEnumerable<IDomainEventHandler> handlers = DomainEventHandlersFactory.GetHandlers(
-                        domainEvent.GetType(),
-                        scope.ServiceProvider,
-                        AssemblyReference.Assembly);
+                    ActivityContext? parentContext = OutboxTracePropagation.TryParseContext(outboxMessage.TraceParent, outboxMessage.TraceState);
+                    using Activity? messageActivity = parentContext.HasValue
+                        ? OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal, parentContext.Value)
+                        : OutboxTracePropagation.ActivitySource.StartActivity("ProcessOutboxMessage", ActivityKind.Internal);
 
-                    foreach (IDomainEventHandler domainEventHandler in handlers)
+                    messageActivity?.SetTag("outbox.message_id", outboxMessage.Id);
+                    messageActivity?.SetTag("outbox.type", outboxMessage.Type);
+
+                    try
                     {
-                        await domainEventHandler.Handle(domainEvent, context.CancellationToken);
+                        Type? resolvedType = Type.GetType(outboxMessage.Type);
+                        if (resolvedType is null)
+                        {
+                            throw new InvalidOperationException($"Cannot resolve type from outbox Type column: {outboxMessage.Type}");
+                        }
+
+                        IDomainEvent? domainEvent = (IDomainEvent?)JsonConvert.DeserializeObject(
+                            outboxMessage.Content,
+                            resolvedType,
+                            SerializerSettings.Instance);
+
+                        if (domainEvent is not null)
+                        {
+                            using IServiceScope scope = serviceScopeFactory.CreateScope();
+
+                            IEnumerable<IDomainEventHandler> handlers = DomainEventHandlersFactory.GetHandlers(
+                                domainEvent.GetType(),
+                                scope.ServiceProvider,
+                                AssemblyReference.Assembly);
+
+                            foreach (IDomainEventHandler domainEventHandler in handlers)
+                            {
+                                await domainEventHandler.Handle(domainEvent, context.CancellationToken).ConfigureAwait(false);
+                            }
+                        }
                     }
+                    catch (Exception caughtException)
+                    {
+                        logger.LogError(
+                            caughtException,
+                            "Ledger - Exception while processing outbox message {MessageId}",
+                            outboxMessage.Id);
+
+                        exception = caughtException;
+                    }
+
+                    await UpdateOutboxMessageAsync(connection, transaction, outboxMessage, exception).ConfigureAwait(false);
                 }
+
+                await transaction.CommitAsync().ConfigureAwait(false);
+
+                logger.LogInformation("Ledger - Completed processing outbox messages");
             }
-            catch (Exception caughtException)
+            finally
             {
-                logger.LogError(
-                    caughtException,
-                    "Ledger - Exception while processing outbox message {MessageId}",
-                    outboxMessage.Id);
-
-                exception = caughtException;
+                await transaction.DisposeAsync().ConfigureAwait(false);
             }
-
-            await UpdateOutboxMessageAsync(connection, transaction, outboxMessage, exception);
         }
-
-        await transaction.CommitAsync();
-
-        logger.LogInformation("Ledger - Completed processing outbox messages");
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     private async Task<IReadOnlyList<OutboxMessageResponse>> GetOutboxMessagesAsync(
@@ -111,7 +131,8 @@ internal sealed class ProcessOutboxJob(
 
         IEnumerable<OutboxMessageResponse> messages = await connection.QueryAsync<OutboxMessageResponse>(
             sql,
-            transaction: transaction);
+            transaction: transaction)
+            .ConfigureAwait(false);
 
         return messages.ToList();
     }
@@ -137,7 +158,8 @@ internal sealed class ProcessOutboxJob(
                 ProcessedOnUtc = dateTimeProvider.UtcNow,
                 Error = exception?.ToString()
             },
-            transaction: transaction);
+            transaction: transaction)
+            .ConfigureAwait(false);
     }
 
     internal sealed record OutboxMessageResponse(Guid Id, string Type, string Content, string? TraceParent, string? TraceState);

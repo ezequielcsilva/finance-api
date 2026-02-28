@@ -17,18 +17,24 @@ internal sealed class IdempotentDomainEventHandler<TDomainEvent>(
 
     public async Task Handle(TDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-
-        var outboxMessageConsumer = new OutboxMessageConsumer(domainEvent.Id, decorated.GetType().Name);
-
-        if (await OutboxConsumerExistsAsync(connection, outboxMessageConsumer))
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        try
         {
-            return;
+            var outboxMessageConsumer = new OutboxMessageConsumer(domainEvent.Id, decorated.GetType().Name);
+
+            if (await OutboxConsumerExistsAsync(connection, outboxMessageConsumer).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await decorated.Handle(domainEvent, cancellationToken).ConfigureAwait(false);
+
+            await InsertOutboxConsumerAsync(connection, outboxMessageConsumer).ConfigureAwait(false);
         }
-
-        await decorated.Handle(domainEvent, cancellationToken);
-
-        await InsertOutboxConsumerAsync(connection, outboxMessageConsumer);
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     public Task Handle(IDomainEvent domainEvent, CancellationToken cancellationToken = default) =>
@@ -47,7 +53,7 @@ internal sealed class IdempotentDomainEventHandler<TDomainEvent>(
             )
             """;
 
-        return await dbConnection.ExecuteScalarAsync<bool>(sql, outboxMessageConsumer);
+        return await dbConnection.ExecuteScalarAsync<bool>(sql, outboxMessageConsumer).ConfigureAwait(false);
     }
 
     private static async Task InsertOutboxConsumerAsync(
@@ -59,6 +65,6 @@ internal sealed class IdempotentDomainEventHandler<TDomainEvent>(
             VALUES (@OutboxMessageId, @Name)
             """;
 
-        await dbConnection.ExecuteAsync(sql, outboxMessageConsumer);
+        await dbConnection.ExecuteAsync(sql, outboxMessageConsumer).ConfigureAwait(false);
     }
 }

@@ -30,8 +30,8 @@ public sealed class CreateTenantHandler : ICommandHandler<CreateTenantCommand, G
     {
         var tenant = Tenant.Create(request.Name);
 
-        await _tenantRepository.AddAsync(tenant, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _tenantRepository.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         await _eventLogWriter.AppendAsync(new EventLogEntry
         {
@@ -43,7 +43,7 @@ public sealed class CreateTenantHandler : ICommandHandler<CreateTenantCommand, G
             ActorUserId = _currentUser.UserId.ToString(),
             Severity = "Info",
             Data = new { tenantId = tenant.Id, name = request.Name }
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
 
         return Result.Success(tenant.Id);
     }

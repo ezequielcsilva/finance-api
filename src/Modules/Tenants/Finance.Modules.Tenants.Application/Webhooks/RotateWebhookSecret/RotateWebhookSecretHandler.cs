@@ -18,7 +18,7 @@ internal sealed class RotateWebhookSecretHandler(
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
 
-        WebhookSubscription? subscription = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken);
+        WebhookSubscription? subscription = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
         {
             return Result.Failure<RotateWebhookSecretResult>(Error.NotFound("WebhookSubscription.NotFound", "Webhook subscription not found"));
@@ -33,7 +33,7 @@ internal sealed class RotateWebhookSecretHandler(
 
         subscription.RotateSecret(newSecret);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(new RotateWebhookSecretResult(newSecret));
     }

@@ -21,7 +21,7 @@ public sealed class GetTransferPlansHandler : IQueryHandler<GetTransferPlansQuer
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<TransferPlan> plans = await _transferPlanRepository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<TransferPlan> plans = await _transferPlanRepository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = plans
             .Select(p => new TransferPlanResponse(

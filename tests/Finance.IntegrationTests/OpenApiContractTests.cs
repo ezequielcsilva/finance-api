@@ -24,7 +24,7 @@ public sealed class OpenApiContractTests : IClassFixture<FinanceApiFactory>
     [Trait("Category", "Contract")]
     public async Task OpenApiDocument_IsValidAndContainsRequiredPaths()
     {
-        HttpResponseMessage response = await _client.GetAsync("/openapi/v1.json");
+        HttpResponseMessage response = await _client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -68,7 +68,7 @@ public sealed class OpenApiContractTests : IClassFixture<FinanceApiFactory>
     [Trait("Category", "Contract")]
     public async Task OpenApiDocument_HasValidInfo()
     {
-        HttpResponseMessage response = await _client.GetAsync("/openapi/v1.json");
+        HttpResponseMessage response = await _client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative));
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         string json = await response.Content.ReadAsStringAsync();

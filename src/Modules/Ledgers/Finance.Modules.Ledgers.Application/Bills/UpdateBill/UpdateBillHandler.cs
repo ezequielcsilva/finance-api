@@ -4,6 +4,7 @@ using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 
 namespace Finance.Modules.Ledgers.Application.Bills.UpdateBill;
 
@@ -33,7 +34,7 @@ public sealed class UpdateBillHandler : ICommandHandler<UpdateBillCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken);
+        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken).ConfigureAwait(false);
         if (bill is null)
         {
             return Result.Failure(Error.NotFound("Bill.NotFound", "Bill not found"));
@@ -41,7 +42,7 @@ public sealed class UpdateBillHandler : ICommandHandler<UpdateBillCommand>
 
         if (request.PaymentAccountId.HasValue)
         {
-            Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId.Value, cancellationToken);
+            Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId.Value, cancellationToken).ConfigureAwait(false);
             if (paymentAccount is null)
             {
                 return Result.Failure(Error.NotFound("Account.NotFound", "Payment account not found"));
@@ -63,7 +64,7 @@ public sealed class UpdateBillHandler : ICommandHandler<UpdateBillCommand>
             request.PaymentAccountId);
         bill.RaiseUpdated(_currentUser.UserId);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

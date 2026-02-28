@@ -35,10 +35,13 @@ internal sealed class ProcessInboxJob(
     {
         logger.LogInformation("Ledger - Beginning to process inbox messages");
 
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync();
-
-        IReadOnlyList<InboxMessageResponse> inboxMessages = await GetInboxMessagesAsync(connection, transaction);
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        try
+        {
+            DbTransaction transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
+            try
+            {
+                IReadOnlyList<InboxMessageResponse> inboxMessages = await GetInboxMessagesAsync(connection, transaction).ConfigureAwait(false);
 
         foreach (InboxMessageResponse inboxMessage in inboxMessages)
         {
@@ -70,7 +73,7 @@ internal sealed class ProcessInboxJob(
 
                         foreach (IIntegrationEventHandler handler in handlers)
                         {
-                            await handler.Handle(integrationEvent, context.CancellationToken);
+                            await handler.Handle(integrationEvent, context.CancellationToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -85,12 +88,22 @@ internal sealed class ProcessInboxJob(
                 exception = caughtException;
             }
 
-            await UpdateInboxMessageAsync(connection, transaction, inboxMessage, exception);
+                await UpdateInboxMessageAsync(connection, transaction, inboxMessage, exception).ConfigureAwait(false);
+                }
+
+                await transaction.CommitAsync().ConfigureAwait(false);
+
+                logger.LogInformation("Ledger - Completed processing inbox messages");
+            }
+            finally
+            {
+                await transaction.DisposeAsync().ConfigureAwait(false);
+            }
         }
-
-        await transaction.CommitAsync();
-
-        logger.LogInformation("Ledger - Completed processing inbox messages");
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     private async Task<IReadOnlyList<InboxMessageResponse>> GetInboxMessagesAsync(
@@ -111,7 +124,8 @@ internal sealed class ProcessInboxJob(
 
         IEnumerable<InboxMessageResponse> messages = await connection.QueryAsync<InboxMessageResponse>(
             sql,
-            transaction: transaction);
+            transaction: transaction)
+            .ConfigureAwait(false);
 
         return messages.ToList();
     }
@@ -137,7 +151,8 @@ internal sealed class ProcessInboxJob(
                 ProcessedOnUtc = dateTimeProvider.UtcNow,
                 Error = exception?.ToString()
             },
-            transaction: transaction);
+            transaction: transaction)
+            .ConfigureAwait(false);
     }
 
     internal sealed record InboxMessageResponse(Guid Id, string Type, string Content);

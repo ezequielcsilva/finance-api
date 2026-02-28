@@ -18,7 +18,7 @@ public sealed class HealthEndpointTests : IClassFixture<FinanceApiFactory>
     [Trait("Category", "Integration")]
     public async Task Health_ReturnsHealthy()
     {
-        HttpResponseMessage response = await _client.GetAsync("/health");
+        HttpResponseMessage response = await _client.GetAsync(new Uri("/health", UriKind.Relative));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

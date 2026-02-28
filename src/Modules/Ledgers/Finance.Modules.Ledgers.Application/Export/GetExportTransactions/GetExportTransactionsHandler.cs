@@ -34,7 +34,7 @@ public sealed class GetExportTransactionsHandler : IQueryHandler<GetExportTransa
 
         if (request.AccountId.HasValue)
         {
-            Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId.Value, cancellationToken);
+            Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId.Value, cancellationToken).ConfigureAwait(false);
             if (account is null)
             {
                 return Result.Failure<IReadOnlyList<ExportTransactionDto>>(
@@ -44,7 +44,7 @@ public sealed class GetExportTransactionsHandler : IQueryHandler<GetExportTransa
 
         if (request.LedgerId.HasValue)
         {
-            Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId.Value, cancellationToken);
+            Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId.Value, cancellationToken).ConfigureAwait(false);
             if (ledger is null)
             {
                 return Result.Failure<IReadOnlyList<ExportTransactionDto>>(
@@ -71,7 +71,7 @@ public sealed class GetExportTransactionsHandler : IQueryHandler<GetExportTransa
             request.To,
             request.AccountId,
             request.LedgerId,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         return Result.Success(items);
     }

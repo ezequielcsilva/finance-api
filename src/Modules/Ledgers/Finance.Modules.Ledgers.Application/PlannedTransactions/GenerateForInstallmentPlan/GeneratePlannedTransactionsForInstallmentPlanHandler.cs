@@ -41,7 +41,7 @@ public sealed class GeneratePlannedTransactionsForInstallmentPlanHandler
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken);
+        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken).ConfigureAwait(false);
         if (plan is null)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -56,7 +56,7 @@ public sealed class GeneratePlannedTransactionsForInstallmentPlanHandler
         }
 
         int generatedCount = 0;
-        decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken);
+        decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
 
         for (int i = 0; i < plan.InstallmentCount; i++)
         {
@@ -81,7 +81,7 @@ public sealed class GeneratePlannedTransactionsForInstallmentPlanHandler
                     plan.Id,
                     plan.LedgerId,
                     installmentDate,
-                    cancellationToken))
+                    cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -98,11 +98,11 @@ public sealed class GeneratePlannedTransactionsForInstallmentPlanHandler
                 PlannedTransactionSourceType.InstallmentPlan,
                 plan.Id);
 
-            await _plannedTransactionRepository.AddAsync(plannedInstallment, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(plannedInstallment, cancellationToken).ConfigureAwait(false);
             generatedCount++;
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

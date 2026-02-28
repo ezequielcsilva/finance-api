@@ -27,7 +27,7 @@ public sealed class GetAccountTransactionsHandler : IQueryHandler<GetAccountTran
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure<GetAccountTransactionsResponse>(Error.NotFound("Account.NotFound", "Account not found"));
@@ -39,7 +39,7 @@ public sealed class GetAccountTransactionsHandler : IQueryHandler<GetAccountTran
         int pageSize = Math.Clamp(request.PageSize, 1, 100);
 
         (IReadOnlyList<Transaction> items, int totalCount) = await _transactionRepository.GetByAccountAndDateRangeAsync(
-            tenantId, request.AccountId, from, to, page, pageSize, cancellationToken);
+            tenantId, request.AccountId, from, to, page, pageSize, cancellationToken).ConfigureAwait(false);
 
         var transactionDtos = items
             .Select(t => new TransactionItemDto(

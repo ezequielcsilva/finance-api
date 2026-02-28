@@ -2,7 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.Ledgers.GetLedgers;
 
@@ -21,7 +21,7 @@ public sealed class GetLedgersHandler : IQueryHandler<GetLedgersQuery, IReadOnly
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Ledger> ledgers = await _ledgerRepository.GetAllForTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Ledger> ledgers = await _ledgerRepository.GetAllForTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = ledgers
             .Select(l => new LedgerResponse(l.Id, l.Name, l.Type))

@@ -26,14 +26,14 @@ public sealed class AnonymizeCustomerHandler : ICommandHandler<AnonymizeCustomer
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken);
+        Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken).ConfigureAwait(false);
         if (customer is null)
         {
             return Result.Failure(Error.NotFound("Customer.NotFound", "Customer not found"));
         }
 
         customer.Anonymize();
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

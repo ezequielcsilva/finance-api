@@ -38,19 +38,19 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken);
+        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken).ConfigureAwait(false);
         if (plan is null)
         {
             return Result.Failure(Error.NotFound("InstallmentPlan.NotFound", "Installment plan not found"));
         }
 
-        Account? planAccount = await _accountRepository.FindByIdAsync(tenantId, plan.AccountId, cancellationToken);
+        Account? planAccount = await _accountRepository.FindByIdAsync(tenantId, plan.AccountId, cancellationToken).ConfigureAwait(false);
         if (planAccount is null)
         {
             return Result.Failure(Error.NotFound("Account.NotFound", "Plan account not found"));
         }
 
-        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (paymentAccount is null)
         {
             return Result.Failure(Error.NotFound("Account.NotFound", "Payment account not found"));
@@ -81,7 +81,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
                 return Result.Failure(Error.Validation("InstallmentPlan.Invalid", $"Installment number must be between 1 and {plan.InstallmentCount}"));
             }
 
-            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken);
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
             if (plan.IsFullySettled(totalSettled))
             {
                 return Result.Failure(Error.Validation("InstallmentPlan.Invalid", "Plan is already fully settled"));
@@ -91,7 +91,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
         }
         else
         {
-            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken);
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
             if (plan.IsFullySettled(totalSettled))
             {
                 return Result.Failure(Error.Validation("InstallmentPlan.Invalid", "Plan is already fully settled"));
@@ -107,7 +107,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
             kind,
             installmentNumber);
 
-        await _settlementRepository.AddAsync(settlement, cancellationToken);
+        await _settlementRepository.AddAsync(settlement, cancellationToken).ConfigureAwait(false);
 
         decimal transactionAmount = -(request.SettledAmount - request.DiscountAmount);
         string description = kind == SettlementKind.ByInstallment
@@ -125,7 +125,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
                 CategoryId: plan.CategoryId,
                 CostCenterId: null,
                 Tags: null),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (createResult.IsFailure)
         {
@@ -134,7 +134,7 @@ public sealed class SettleInstallmentPlanHandler : ICommandHandler<SettleInstall
 
         settlement.LinkTransaction(createResult.Value);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

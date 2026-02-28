@@ -22,21 +22,27 @@ internal sealed class IntegrationEventConsumer<TIntegrationEvent>(IDbConnectionF
     {
         TIntegrationEvent integrationEvent = context.Message;
 
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-
-        var inboxMessage = new
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        try
         {
-            integrationEvent.Id,
-            Type = integrationEvent.GetType().Name,
-            Content = JsonConvert.SerializeObject(integrationEvent, SerializerSettings.Instance),
-            integrationEvent.OccurredOnUtc
-        };
+            var inboxMessage = new
+            {
+                integrationEvent.Id,
+                Type = integrationEvent.GetType().Name,
+                Content = JsonConvert.SerializeObject(integrationEvent, SerializerSettings.Instance),
+                integrationEvent.OccurredOnUtc
+            };
 
-        const string sql = """
+            const string sql = """
             INSERT INTO ledger.inbox_messages(id, type, content, occurred_on_utc)
             VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
             """;
 
-        await connection.ExecuteAsync(sql, inboxMessage);
+            await connection.ExecuteAsync(sql, inboxMessage).ConfigureAwait(false);
+        }
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 }

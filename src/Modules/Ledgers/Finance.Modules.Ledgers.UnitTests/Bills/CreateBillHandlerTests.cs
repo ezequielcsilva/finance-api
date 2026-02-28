@@ -5,6 +5,8 @@ using Finance.Modules.Ledgers.Application.Bills;
 using Finance.Modules.Ledgers.Application.Bills.CreateBill;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.Extensions.DependencyInjection;
 using FluentAssertions;
 using NSubstitute;

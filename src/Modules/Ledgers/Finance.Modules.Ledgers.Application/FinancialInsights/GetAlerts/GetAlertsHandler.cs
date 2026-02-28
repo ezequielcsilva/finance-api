@@ -20,7 +20,7 @@ public sealed class GetAlertsHandler : IQueryHandler<GetAlertsQuery, GetAlertsRe
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Alert> alerts = await _alertRepository.GetActiveByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Alert> alerts = await _alertRepository.GetActiveByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var dtos = alerts.Select(a => new AlertDto(
             a.Id,

@@ -21,17 +21,21 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         Guid? ledgerId,
         CancellationToken cancellationToken = default)
     {
-        await using var connection = new NpgsqlConnection(_connectionString);
-        await connection.OpenAsync(cancellationToken);
+        var connection = new NpgsqlConnection(_connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var endDate = today.AddDays(ProjectionHorizonDays);
 
-        Dictionary<Guid, decimal> plannedImpactByAccount = await GetPlannedImpactByAccountAsync(
-            connection, tenantId, ledgerId, today, endDate, cancellationToken);
+            Dictionary<Guid, decimal> plannedImpactByAccount = await GetPlannedImpactByAccountAsync(
+                connection, tenantId, ledgerId, today, endDate, cancellationToken)
+                .ConfigureAwait(false);
 
-        Dictionary<Guid, decimal> futurePlannedChargesByAccount = await GetTotalFuturePlannedChargesByAccountAsync(
-            connection, tenantId, ledgerId, cancellationToken);
+            Dictionary<Guid, decimal> futurePlannedChargesByAccount = await GetTotalFuturePlannedChargesByAccountAsync(
+                connection, tenantId, ledgerId, cancellationToken)
+                .ConfigureAwait(false);
 
         const string baseSql = @"
             SELECT a.id, a.ledger_id, a.name, a.account_number, a.bank_id, b.name, a.agency, a.account_type,
@@ -48,7 +52,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
 
         sql += " GROUP BY a.id, a.ledger_id, a.name, a.account_number, a.bank_id, b.name, a.agency, a.account_type, a.closing_day, a.due_day, a.credit_limit ORDER BY a.name";
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = sql;
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
         if (ledgerId.HasValue)
@@ -56,52 +60,65 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
         }
 
-        Dictionary<Guid, (decimal CurrentBill, DateOnly DueDate, decimal InstallmentsInCycle)> currentBillByAccount = await GetCurrentBillByAccountAsync(
-            connection, tenantId, ledgerId, today, cancellationToken);
+            Dictionary<Guid, (decimal CurrentBill, DateOnly DueDate, decimal InstallmentsInCycle)> currentBillByAccount = await GetCurrentBillByAccountAsync(
+                connection, tenantId, ledgerId, today, cancellationToken)
+                .ConfigureAwait(false);
 
         List<AccountWithBalanceDto> results = [];
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            Guid accountId = reader.GetGuid(0);
-            var accountType = (AccountType)reader.GetInt32(7);
-            decimal balance = reader.GetDecimal(8);
-            decimal plannedImpact = plannedImpactByAccount.GetValueOrDefault(accountId, 0m);
-            decimal? balanceProjected = accountType == AccountType.CreditCard
-                ? null
-                : balance + plannedImpact;
-            decimal? creditLimit = await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetDecimal(11);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                Guid accountId = reader.GetGuid(0);
+                var accountType = (AccountType)reader.GetInt32(7);
+                decimal balance = reader.GetDecimal(8);
+                decimal plannedImpact = plannedImpactByAccount.GetValueOrDefault(accountId, 0m);
+                decimal? balanceProjected = accountType == AccountType.CreditCard
+                    ? null
+                    : balance + plannedImpact;
+                decimal? creditLimit = await reader.IsDBNullAsync(11, cancellationToken).ConfigureAwait(false) ? null : reader.GetDecimal(11);
 
-            decimal futurePlannedCharges = futurePlannedChargesByAccount.GetValueOrDefault(accountId, 0m);
-            var (currentBill, currentBillDueDate, plannedChargesInCycle) = currentBillByAccount.GetValueOrDefault(
-                accountId, (0m, default, 0m));
-            (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(
-                accountType, creditLimit, currentBill, futurePlannedCharges, plannedChargesInCycle);
+                decimal futurePlannedCharges = futurePlannedChargesByAccount.GetValueOrDefault(accountId, 0m);
+                var (currentBill, currentBillDueDate, plannedChargesInCycle) = currentBillByAccount.GetValueOrDefault(
+                    accountId, (0m, default, 0m));
+                (decimal? committedLimit, decimal? availableLimit) = ComputeCreditCardLimitFields(
+                    accountType, creditLimit, currentBill, futurePlannedCharges, plannedChargesInCycle);
 
-            decimal? dtoCurrentBill = accountType == AccountType.CreditCard ? currentBill : null;
-            DateOnly? dtoCurrentBillDueDate = accountType == AccountType.CreditCard && currentBillDueDate != default ? currentBillDueDate : null;
+                decimal? dtoCurrentBill = accountType == AccountType.CreditCard ? currentBill : null;
+                DateOnly? dtoCurrentBillDueDate = accountType == AccountType.CreditCard && currentBillDueDate != default ? currentBillDueDate : null;
 
-            results.Add(new AccountWithBalanceDto(
-                accountId,
-                reader.GetGuid(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetGuid(4),
-                await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
-                await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
-                accountType,
-                balance,
-                balanceProjected,
-                await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetInt32(9),
-                await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetInt32(10),
-                creditLimit,
-                dtoCurrentBill,
-                dtoCurrentBillDueDate,
-                committedLimit,
-                availableLimit));
+                results.Add(new AccountWithBalanceDto(
+                    accountId,
+                    reader.GetGuid(1),
+                    reader.GetString(2),
+                    reader.GetString(3),
+                    await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? null : reader.GetGuid(4),
+                    await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(5),
+                    await reader.IsDBNullAsync(6, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(6),
+                    accountType,
+                    balance,
+                    balanceProjected,
+                    await reader.IsDBNullAsync(9, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt32(9),
+                    await reader.IsDBNullAsync(10, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt32(10),
+                    creditLimit,
+                    dtoCurrentBill,
+                    dtoCurrentBillDueDate,
+                    committedLimit,
+                    availableLimit));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync().ConfigureAwait(false);
         }
 
-        return results;
+            return results;
+        }
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -142,7 +159,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
         var result = new Dictionary<Guid, (decimal, DateOnly, decimal)>();
 
         string ledgerFilter = ledgerId.HasValue ? " AND a.ledger_id = @ledgerId" : "";
-        await using (var cmd = connection.CreateCommand())
+        using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = $@"
                 SELECT a.id, a.closing_day, a.due_day
@@ -157,12 +174,17 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             }
 
             var cards = new List<(Guid Id, int ClosingDay, int DueDay)>();
-            await using (var r = await cmd.ExecuteReaderAsync(cancellationToken))
+            var r = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                while (await r.ReadAsync(cancellationToken))
+                while (await r.ReadAsync(cancellationToken).ConfigureAwait(false))
                 {
                     cards.Add((r.GetGuid(0), r.GetInt32(1), r.GetInt32(2)));
                 }
+            }
+            finally
+            {
+                await r.DisposeAsync().ConfigureAwait(false);
             }
 
             if (cards.Count == 0)
@@ -175,7 +197,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                 (DateOnly dueDate, DateOnly cycleStart, DateOnly cycleEnd) = BillingCycleCalculator.Compute(today, card.ClosingDay, card.DueDay);
 
                 decimal txSum = 0m;
-                await using (var cmdTx = connection.CreateCommand())
+                using (var cmdTx = connection.CreateCommand())
                 {
                     cmdTx.CommandText = @"
                         SELECT COALESCE(SUM(t.amount), 0)
@@ -186,11 +208,11 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     cmdTx.Parameters.AddWithValue("@tenantId", tenantId);
                     cmdTx.Parameters.AddWithValue("@cycleStart", cycleStart);
                     cmdTx.Parameters.AddWithValue("@cycleEnd", cycleEnd);
-                    txSum = (decimal)(await cmdTx.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                    txSum = (decimal)(await cmdTx.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0m);
                 }
 
                 decimal instSum = 0m;
-                await using (var cmdPt = connection.CreateCommand())
+                using (var cmdPt = connection.CreateCommand())
                 {
                     string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
                     cmdPt.CommandText = $@"
@@ -209,11 +231,11 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     {
                         cmdPt.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
                     }
-                    instSum = (decimal)(await cmdPt.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                    instSum = (decimal)(await cmdPt.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0m);
                 }
 
                 decimal billSum = 0m;
-                await using (var cmdBill = connection.CreateCommand())
+                using (var cmdBill = connection.CreateCommand())
                 {
                     string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
                     cmdBill.CommandText = $@"
@@ -232,11 +254,11 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     {
                         cmdBill.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
                     }
-                    billSum = (decimal)(await cmdBill.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                    billSum = (decimal)(await cmdBill.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0m);
                 }
 
                 decimal billPaymentSum = 0m;
-                await using (var cmdBillPay = connection.CreateCommand())
+                using (var cmdBillPay = connection.CreateCommand())
                 {
                     string ptLedgerFilter = ledgerId.HasValue ? " AND pt.ledger_id = @ledgerId" : "";
                     cmdBillPay.CommandText = $@"
@@ -255,7 +277,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
                     {
                         cmdBillPay.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
                     }
-                    billPaymentSum = (decimal)(await cmdBillPay.ExecuteScalarAsync(cancellationToken) ?? 0m);
+                    billPaymentSum = (decimal)(await cmdBillPay.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0m);
                 }
 
                 decimal cycleNet = txSum + instSum + billSum + billPaymentSum;
@@ -284,7 +306,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             ? " AND pt.ledger_id = @ledgerId"
             : "";
 
-        await using var cmd = connection.CreateCommand();
+        using var cmd = connection.CreateCommand();
         cmd.CommandText = $@"
             SELECT account_id, SUM(amount) FROM (
                 SELECT ip.account_id, pt.amount
@@ -309,10 +331,17 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
         }
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            result[reader.GetGuid(0)] = reader.GetDecimal(1);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                result[reader.GetGuid(0)] = reader.GetDecimal(1);
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync().ConfigureAwait(false);
         }
 
         return result;
@@ -336,7 +365,7 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             ? " AND pt.ledger_id = @ledgerId"
             : "";
 
-        await using var cmd = connection.CreateCommand();
+        using var cmd = connection.CreateCommand();
         cmd.CommandText = $@"
             SELECT COALESCE(b.payment_account_id, bp.account_id, ip.account_id, g.reserve_account_id) AS account_id, pt.amount
             FROM ledger.planned_transactions pt
@@ -358,16 +387,23 @@ internal sealed class AccountWithBalanceReader : IAccountWithBalanceReader
             cmd.Parameters.AddWithValue("@ledgerId", ledgerId.Value);
         }
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            Guid accountId = reader.GetGuid(0);
-            decimal amount = reader.GetDecimal(1);
-            if (!impact.TryGetValue(accountId, out decimal current))
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                current = 0m;
+                Guid accountId = reader.GetGuid(0);
+                decimal amount = reader.GetDecimal(1);
+                if (!impact.TryGetValue(accountId, out decimal current))
+                {
+                    current = 0m;
+                }
+                impact[accountId] = current + amount;
             }
-            impact[accountId] = current + amount;
+        }
+        finally
+        {
+            await reader.DisposeAsync().ConfigureAwait(false);
         }
 
         return impact;

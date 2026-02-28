@@ -7,6 +7,7 @@ using Finance.Modules.Ledgers.Application.Banks;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.Accounts.CreateCreditCardAccount;
@@ -40,13 +41,13 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken);
+        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, request.PaymentAccountId, cancellationToken).ConfigureAwait(false);
         if (paymentAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
@@ -64,7 +65,7 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
 
         if (request.BankId.HasValue)
         {
-            bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken);
+            bool bankExists = await _bankRepository.ExistsAsync(request.BankId.Value, cancellationToken).ConfigureAwait(false);
             if (!bankExists)
             {
                 return Result.Failure<Guid>(Error.NotFound("Bank.NotFound", "Bank not found"));
@@ -84,8 +85,8 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             request.BankId,
             agency);
 
-        await _accountRepository.AddAsync(account, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _accountRepository.AddAsync(account, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -93,7 +94,7 @@ public sealed class CreateCreditCardAccountHandler : ICommandHandler<CreateCredi
             {
                 using IServiceScope scope = _scopeFactory.CreateScope();
                 IFinancialInsightsOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
-                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateCreditCard, null, CancellationToken.None);
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateCreditCard, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

@@ -21,7 +21,7 @@ internal sealed class LedgerCreatedProjectionHandler(
         bool exists = await dbContext.LedgerBalanceSnapshots
             .AnyAsync(
                 x => x.TenantId == integrationEvent.TenantId && x.LedgerId == integrationEvent.LedgerId,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
         if (!exists)
         {
@@ -32,7 +32,7 @@ internal sealed class LedgerCreatedProjectionHandler(
                 integrationEvent.LedgerType,
                 0m);
             dbContext.LedgerBalanceSnapshots.Add(snapshot);
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

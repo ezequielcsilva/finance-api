@@ -30,7 +30,7 @@ internal sealed class ReceivablesAgingReader : IReceivablesAgingReader
             query = query.Where(r => r.LedgerId == ledgerId.Value);
         }
 
-        List<Receivable> receivables = await query.ToListAsync(cancellationToken);
+        List<Receivable> receivables = await query.ToListAsync(cancellationToken).ConfigureAwait(false);
 
         decimal bucket0To30 = 0m;
         decimal bucket31To60 = 0m;

@@ -35,19 +35,35 @@ public abstract class BaseIntegrationTest : IDisposable
     /// </summary>
     protected async Task CleanLedgerInboxOutboxAsync()
     {
-        await using DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
-        await connection.ExecuteAsync(
+        DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
+        try
+        {
+            await connection.ExecuteAsync(
             """
             DELETE FROM ledger.inbox_message_consumers;
             DELETE FROM ledger.inbox_messages;
             DELETE FROM ledger.outbox_message_consumers;
             DELETE FROM ledger.outbox_messages;
             """);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _scope.Dispose();
+            HttpClient.Dispose();
+        }
     }
 
     public void Dispose()
     {
-        _scope.Dispose();
-        HttpClient.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
     }
 }

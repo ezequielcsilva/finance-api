@@ -30,7 +30,7 @@ public sealed class UpdateTransferPlanHandler : ICommandHandler<UpdateTransferPl
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        TransferPlan? transferPlan = await _repository.FindByIdAsync(tenantId, request.TransferPlanId, cancellationToken);
+        TransferPlan? transferPlan = await _repository.FindByIdAsync(tenantId, request.TransferPlanId, cancellationToken).ConfigureAwait(false);
         if (transferPlan is null)
         {
             return Result.Failure(Error.NotFound("TransferPlan.NotFound", "Transfer plan not found"));
@@ -48,7 +48,7 @@ public sealed class UpdateTransferPlanHandler : ICommandHandler<UpdateTransferPl
             request.IsEnabled);
         transferPlan.RaiseUpdated(_currentUser.UserId);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

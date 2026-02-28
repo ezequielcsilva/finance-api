@@ -1,4 +1,4 @@
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.InstallmentPlans;
 using FluentAssertions;
 using Xunit;
 

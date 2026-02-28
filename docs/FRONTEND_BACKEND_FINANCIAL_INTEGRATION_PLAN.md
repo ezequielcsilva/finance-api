@@ -134,8 +134,7 @@ flowchart LR
 |------|----------|-----------------|------------------|-------|
 | Listar bancos | `GET /banks` | — | `[{ id, code, name }]` | 401 |
 | Listar contas | `GET /accounts?ledgerId=` | — | `[{ id, ledgerId, name, accountNumber, ..., **balance**, **balanceProjected**, ... }]` | — |
-| Criar conta | `POST /accounts` | `{ ledgerId, name, accountNumber, bankId?, agency?, initialBalance? }` | `200`, `{ id }` | 400, 404 (`Bank.NotFound`) |
-| Criar cartão | `POST /accounts/credit-card` | `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit?, bankId?, agency? }` | `200`, `{ id }` | 400, 404 |
+| Criar conta | `POST /accounts` | `{ ledgerId, name, accountNumber, accountType?: 0|1|2|3, bankId?, agency?, initialBalance?, closingDay?, dueDay?, paymentAccountId?, creditLimit? }` — Para cartão (accountType=1): closingDay, dueDay, paymentAccountId obrigatórios | `200`, `{ id }` | 400, 404 |
 | Atualizar conta | `PATCH /accounts/{id}` | Partial + `clearBank?` | 204 | 400, 404 |
 
 Notas:

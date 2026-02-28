@@ -23,7 +23,7 @@ namespace Finance.Modules.Products.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Finance.Modules.Products.Domain.Product", b =>
+            modelBuilder.Entity("Finance.Modules.Products.Domain.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

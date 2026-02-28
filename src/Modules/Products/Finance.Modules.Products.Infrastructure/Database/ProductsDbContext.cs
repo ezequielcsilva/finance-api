@@ -2,7 +2,7 @@ using System.Reflection;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Products.Application.Abstractions.Data;
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 using Finance.Modules.Products.Domain.Sales;
 using Finance.Modules.Products.Infrastructure.Products;
 using Finance.Modules.Products.Infrastructure.Sales;

@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Ledgers.Domain\Finance.Modules.Ledgers.Domain.csproj" />
     <ProjectReference Include="..\Finance.Modules.Ledgers.Application\Finance.Modules.Ledgers.Application.csproj" />
     <ProjectReference Include="..\Finance.Modules.Ledgers.Presentation\Finance.Modules.Ledgers.Presentation.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />

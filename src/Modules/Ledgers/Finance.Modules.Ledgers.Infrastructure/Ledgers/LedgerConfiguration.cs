@@ -1,4 +1,4 @@
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

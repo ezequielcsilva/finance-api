@@ -22,7 +22,7 @@ internal sealed class GetWebhookDeliveries : IEndpoint
             ISender sender,
             CancellationToken cancellationToken) =>
         {
-            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken))
+            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken).ConfigureAwait(false))
             {
                 return Results.Json(new
                 {
@@ -33,7 +33,7 @@ internal sealed class GetWebhookDeliveries : IEndpoint
             }
 
             int effectiveLimit = limit is > 0 and <= 100 ? limit : 50;
-            var result = await sender.Send(new GetWebhookDeliveriesQuery(id, effectiveLimit), cancellationToken);
+            var result = await sender.Send(new GetWebhookDeliveriesQuery(id, effectiveLimit), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 deliveries => Results.Ok(deliveries),

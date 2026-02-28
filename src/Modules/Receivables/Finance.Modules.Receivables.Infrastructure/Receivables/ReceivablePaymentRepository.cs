@@ -15,6 +15,6 @@ internal sealed class ReceivablePaymentRepository : IReceivablePaymentRepository
 
     public async Task AddAsync(ReceivablePayment payment, CancellationToken cancellationToken = default)
     {
-        await _dbContext.ReceivablePayments.AddAsync(payment, cancellationToken);
+        await _dbContext.ReceivablePayments.AddAsync(payment, cancellationToken).ConfigureAwait(false);
     }
 }

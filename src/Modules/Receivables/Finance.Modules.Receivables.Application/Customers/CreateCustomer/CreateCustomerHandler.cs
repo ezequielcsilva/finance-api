@@ -26,8 +26,8 @@ public sealed class CreateCustomerHandler : ICommandHandler<CreateCustomerComman
         try
         {
             var customer = Customer.Create(tenantId, request.Name);
-            await _repository.AddAsync(customer, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _repository.AddAsync(customer, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Result.Success(customer.Id);
         }
         catch (ArgumentException ex)

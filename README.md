@@ -308,12 +308,10 @@ curl -X POST "http://localhost:5000/api/v1/accounts" \
 
 Opcionais: `bankId` (referência ao catálogo de bancos), `agency` (agência), `initialBalance` (saldo inicial). Se `initialBalance` for informado, uma transação "Saldo inicial" é criada automaticamente.
 
-**POST** `/api/v1/accounts/credit-card`
-
-Cria conta de cartão de crédito.
+Para criar cartão de crédito, use o mesmo endpoint com `accountType: 1` e campos obrigatórios `closingDay`, `dueDay`, `paymentAccountId`:
 
 ```bash
-curl -X POST "http://localhost:5000/api/v1/accounts/credit-card" \
+curl -X POST "http://localhost:5000/api/v1/accounts" \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Tenant-Id: $TENANT_ID" \
   -H "Content-Type: application/json" \
@@ -321,6 +319,7 @@ curl -X POST "http://localhost:5000/api/v1/accounts/credit-card" \
     "ledgerId": "guid-do-ledger",
     "name": "Cartao Principal",
     "accountNumber": "**** 1234",
+    "accountType": 1,
     "closingDay": 15,
     "dueDay": 22,
     "paymentAccountId": "guid-da-conta-corrente",
@@ -329,6 +328,8 @@ curl -X POST "http://localhost:5000/api/v1/accounts/credit-card" \
     "agency": "0001"
   }'
 ```
+
+accountType: 0=Checking, 1=CreditCard, 2=Savings, 3=Investment.
 
 **PATCH** `/api/v1/accounts/{id}`
 

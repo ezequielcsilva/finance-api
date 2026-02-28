@@ -17,7 +17,7 @@ internal sealed class AnonymizeCustomer : IEndpoint
     {
         app.MapPost("lgpd/customers/{customerId:guid}/anonymize", async (Guid customerId, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result result = await sender.Send(new AnonymizeCustomerCommand(customerId), cancellationToken);
+            Result result = await sender.Send(new AnonymizeCustomerCommand(customerId), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 () => Results.NoContent(),

@@ -20,14 +20,14 @@ public sealed class AnonymizeUserProfileHandler : ICommandHandler<AnonymizeUserP
 
     public async Task<Result> Handle(AnonymizeUserProfileCommand request, CancellationToken cancellationToken)
     {
-        Domain.UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(request.UserId, cancellationToken);
+        Domain.UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(request.UserId, cancellationToken).ConfigureAwait(false);
         if (profile is null)
         {
             return Result.Failure(Error.NotFound("UserProfile.NotFound", "User profile not found"));
         }
 
         profile.Anonymize();
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

@@ -16,7 +16,7 @@ internal sealed class DeleteProduct : IEndpoint
     {
         app.MapDelete("products/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result result = await sender.Send(new DeleteProductCommand(id), cancellationToken);
+            Result result = await sender.Send(new DeleteProductCommand(id), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 () => Results.NoContent(),

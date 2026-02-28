@@ -16,14 +16,15 @@ internal sealed class AlertRepository : IAlertRepository
 
     public async Task AddRangeAsync(IEnumerable<Alert> alerts, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Alerts.AddRangeAsync(alerts, cancellationToken);
+        await _dbContext.Alerts.AddRangeAsync(alerts, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeactivateByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         await _dbContext.Alerts
             .Where(a => a.TenantId == tenantId && a.IsActive)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.IsActive, false), cancellationToken);
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.IsActive, false), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Alert>> GetActiveByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -31,6 +32,7 @@ internal sealed class AlertRepository : IAlertRepository
         return await _dbContext.Alerts
             .Where(a => a.TenantId == tenantId && a.IsActive)
             .OrderByDescending(a => a.CreatedAtUtc)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

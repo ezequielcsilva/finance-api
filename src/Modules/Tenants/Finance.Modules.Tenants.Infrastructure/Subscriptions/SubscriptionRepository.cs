@@ -20,11 +20,11 @@ internal sealed class SubscriptionRepository : ISubscriptionRepository
             .IgnoreQueryFilters()
             .Where(s => s.TenantId == tenantId && s.Status == SubscriptionStatus.Active)
             .OrderByDescending(s => s.StartedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AddAsync(Subscription subscription, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Subscriptions.AddAsync(subscription, cancellationToken);
+        await _dbContext.Subscriptions.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
     }
 }

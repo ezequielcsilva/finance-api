@@ -16,13 +16,13 @@ internal sealed class CustomerRepository : ICustomerRepository
 
     public async Task AddAsync(Customer customer, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Customers.AddAsync(customer, cancellationToken);
+        await _dbContext.Customers.AddAsync(customer, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Customer?> FindByIdAsync(Guid tenantId, Guid customerId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Customers
-            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == customerId, cancellationToken);
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == customerId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Customer>> GetByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -30,7 +30,7 @@ internal sealed class CustomerRepository : ICustomerRepository
         return await _dbContext.Customers
             .Where(c => c.TenantId == tenantId)
             .OrderBy(c => c.Name)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public void Remove(Customer customer)

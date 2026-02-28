@@ -22,7 +22,8 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
     public async Task<PlannedTransaction?> FindByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default)
     {
         return await _dbContext.PlannedTransactions
-            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == id, cancellationToken)
+;
     }
 
     public async Task<IReadOnlyList<PlannedTransaction>> GetPendingByDateAsync(Guid tenantId, DateOnly upTo, CancellationToken cancellationToken = default)
@@ -31,7 +32,8 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
             .Where(p => p.TenantId == tenantId && p.Status == PlannedTransactionStatus.Planned && p.PlannedDate <= upTo)
             .OrderBy(p => p.PlannedDate)
             .ThenBy(p => p.Amount)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+;
     }
 
     public async Task<IReadOnlyList<PlannedTransaction>> GetByTenantLedgerYearMonthAsync(Guid tenantId, Guid? ledgerId, int year, int month, CancellationToken cancellationToken = default)
@@ -72,7 +74,8 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
                     && p.SourceId == sourceId
                     && p.LedgerId == ledgerId
                     && p.PlannedDate == plannedDate,
-                cancellationToken);
+                cancellationToken)
+;
     }
 
     public async Task DeletePendingBySourceAsync(Guid tenantId, string sourceType, Guid sourceId, CancellationToken cancellationToken = default)
@@ -83,7 +86,8 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
                 && p.SourceType == sourceType
                 && p.SourceId == sourceId
                 && p.Status == PlannedTransactionStatus.Planned)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken)
+;
     }
 
     public async Task DeletePendingBySourceLedgerAndDateAsync(Guid tenantId, string sourceType, Guid sourceId, Guid ledgerId, DateOnly plannedDate, CancellationToken cancellationToken = default)
@@ -96,7 +100,8 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
                 && p.LedgerId == ledgerId
                 && p.PlannedDate == plannedDate
                 && p.Status == PlannedTransactionStatus.Planned)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken)
+;
     }
 
     public async Task<IReadOnlyList<PlannedTransaction>> GetPendingInstallmentsForCreditCardByDueDateAsync(
@@ -121,6 +126,7 @@ internal sealed class PlannedTransactionRepository : IPlannedTransactionReposito
             .Select(x => x.PlannedTransaction)
             .OrderBy(p => p.PlannedDate)
             .ThenBy(p => p.Amount)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+;
     }
 }

@@ -42,40 +42,40 @@ internal sealed class BootstrapService : IBootstrapService
         Guid userId = _currentUser.UserId;
         string? email = _currentUser.Email;
 
-        UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(userId, cancellationToken).ConfigureAwait(false);
         if (profile == null)
         {
             profile = UserProfile.Create(userId, email);
-            await _userProfileRepository.AddAsync(profile, cancellationToken);
+            await _userProfileRepository.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         }
 
-        Guid? existingTenantId = await _membershipRepository.GetFirstTenantIdForUserAsync(userId, cancellationToken);
+        Guid? existingTenantId = await _membershipRepository.GetFirstTenantIdForUserAsync(userId, cancellationToken).ConfigureAwait(false);
 
         if (existingTenantId.HasValue)
         {
-            return await BuildResultAsync(existingTenantId.Value, cancellationToken);
+            return await BuildResultAsync(existingTenantId.Value, cancellationToken).ConfigureAwait(false);
         }
 
         var tenant = Tenant.Create(DefaultTenantName);
-        await _tenantRepository.AddAsync(tenant, cancellationToken);
+        await _tenantRepository.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
 
         var membership = Membership.Create(tenant.Id, userId, OwnerRole);
-        await _membershipRepository.AddAsync(membership, cancellationToken);
+        await _membershipRepository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
 
         var subscription = Subscription.Create(
             tenant.Id,
             Plan.Free,
             SubscriptionStatus.Active);
 
-        await _subscriptionRepository.AddAsync(subscription, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _subscriptionRepository.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return await BuildResultAsync(tenant.Id, cancellationToken);
+        return await BuildResultAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<BootstrapResult> BuildResultAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        Subscription? subscription = await _subscriptionRepository.GetActiveByTenantIdAsync(tenantId, cancellationToken);
+        Subscription? subscription = await _subscriptionRepository.GetActiveByTenantIdAsync(tenantId, cancellationToken).ConfigureAwait(false);
         Plan plan = subscription?.Plan ?? Plan.Free;
 
         Dictionary<string, bool> featureFlags = new()

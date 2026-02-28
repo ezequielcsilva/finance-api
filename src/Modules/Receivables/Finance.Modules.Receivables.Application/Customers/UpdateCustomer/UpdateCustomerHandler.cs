@@ -22,7 +22,7 @@ public sealed class UpdateCustomerHandler : ICommandHandler<UpdateCustomerComman
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Finance.Modules.Receivables.Domain.Customers.Customer? customer = await _repository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken);
+        Finance.Modules.Receivables.Domain.Customers.Customer? customer = await _repository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken).ConfigureAwait(false);
         if (customer is null)
         {
             return Result.Failure(Error.NotFound("Customer.NotFound", "Customer not found"));
@@ -31,7 +31,7 @@ public sealed class UpdateCustomerHandler : ICommandHandler<UpdateCustomerComman
         try
         {
             customer.UpdateName(request.Name);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Result.Success();
         }
         catch (ArgumentException ex)

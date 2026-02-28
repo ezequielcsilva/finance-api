@@ -25,7 +25,7 @@ internal sealed class CreateReceivable : IEndpoint
                     request.Amount,
                     request.DueDate,
                     request.IssuedAtUtc),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 id => Results.Ok(new { Id = id }),

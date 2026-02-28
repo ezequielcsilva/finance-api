@@ -1,4 +1,4 @@
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

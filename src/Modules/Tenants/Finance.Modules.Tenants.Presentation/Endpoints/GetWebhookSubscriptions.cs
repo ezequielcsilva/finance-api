@@ -20,7 +20,7 @@ internal sealed class GetWebhookSubscriptions : IEndpoint
             ISender sender,
             CancellationToken cancellationToken) =>
         {
-            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken))
+            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken).ConfigureAwait(false))
             {
                 return Results.Json(new
                 {
@@ -30,7 +30,7 @@ internal sealed class GetWebhookSubscriptions : IEndpoint
                 }, statusCode: StatusCodes.Status403Forbidden);
             }
 
-            var result = await sender.Send(new GetWebhookSubscriptionsQuery(), cancellationToken);
+            var result = await sender.Send(new GetWebhookSubscriptionsQuery(), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 subscriptions => Results.Ok(subscriptions),

@@ -23,7 +23,8 @@ internal sealed class SaleRepository : ISaleRepository
     {
         return await _dbContext.Sales
             .Include(s => s.Items)
-            .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.Id == saleId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.TenantId == tenantId && s.Id == saleId, cancellationToken)
+;
     }
 
     public async Task<IReadOnlyList<Sale>> GetByTenantAsync(Guid tenantId, DateTime? fromUtc, DateTime? toUtc, CancellationToken cancellationToken = default)
@@ -44,6 +45,7 @@ internal sealed class SaleRepository : ISaleRepository
 
         return await query
             .OrderByDescending(s => s.OccurredAtUtc)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+;
     }
 }

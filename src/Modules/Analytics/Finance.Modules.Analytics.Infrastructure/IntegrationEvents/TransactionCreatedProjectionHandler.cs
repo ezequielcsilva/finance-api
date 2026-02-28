@@ -21,7 +21,7 @@ internal sealed class TransactionCreatedProjectionHandler(
         LedgerBalanceSnapshot? snapshot = await dbContext.LedgerBalanceSnapshots
             .FirstOrDefaultAsync(
                 x => x.TenantId == integrationEvent.TenantId && x.LedgerId == integrationEvent.LedgerId,
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
         if (snapshot is not null)
         {
@@ -38,6 +38,6 @@ internal sealed class TransactionCreatedProjectionHandler(
             dbContext.LedgerBalanceSnapshots.Add(newSnapshot);
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -10,6 +10,8 @@ using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
+using Finance.Modules.Ledgers.Domain.Goals;
 
 namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GetPlannedTransactions;
 
@@ -75,7 +77,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             request.LedgerId,
             from,
             to,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         Guid[] linkedIds = planned
             .Where(p => p.LinkedTransactionId.HasValue)
@@ -86,12 +88,12 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         IReadOnlyDictionary<Guid, LinkedTransactionInfo> linkedInfo = await _transactionRepository.GetLinkedInfoByIdsAsync(
             tenantId,
             linkedIds,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
-        IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions = await LoadSourceDescriptionsAsync(tenantId, planned, cancellationToken);
+        IReadOnlyDictionary<Guid, SourceDescriptionData> sourceDescriptions = await LoadSourceDescriptionsAsync(tenantId, planned, cancellationToken).ConfigureAwait(false);
 
         IReadOnlyDictionary<Guid, (Guid? AccountId, Guid? CategoryId)> accountCategoryByPlanned = await ResolveAccountAndCategoryAsync(
-            tenantId, planned, sourceDescriptions, cancellationToken);
+            tenantId, planned, sourceDescriptions, cancellationToken).ConfigureAwait(false);
 
         var accountIds = accountCategoryByPlanned.Values
             .Select(x => x.AccountId)
@@ -111,7 +113,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         var categoryNames = new Dictionary<Guid, string>();
         foreach (Guid id in accountIds)
         {
-            Account? acc = await _accountRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            Account? acc = await _accountRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (acc is not null)
             {
                 accountNames[id] = acc.Name;
@@ -119,7 +121,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         }
         foreach (Guid id in categoryIds)
         {
-            Category? cat = await _categoryRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            Category? cat = await _categoryRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (cat is not null)
             {
                 categoryNames[id] = cat.Name;
@@ -147,7 +149,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
             {
                 return cached;
             }
-            Account? acc = await _accountRepository.GetFirstByLedgerAsync(tenantId, ledgerId, cancellationToken);
+            Account? acc = await _accountRepository.GetFirstByLedgerAsync(tenantId, ledgerId, cancellationToken).ConfigureAwait(false);
             ledgerAccountCache[ledgerId] = acc?.Id;
             return acc?.Id;
         }
@@ -165,9 +167,9 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
                     PlannedTransactionSourceType.InstallmentPlan when data.InstallmentPlan is { } plan => (plan.AccountId, plan.CategoryId),
                     PlannedTransactionSourceType.Bill when data.Bill is { } bill => (bill.PaymentAccountId, null),
                     PlannedTransactionSourceType.BillPayment when data.BillPayment is { } bp => (bp.AccountId, bp.CategoryId),
-                    PlannedTransactionSourceType.TransferPlan => (await GetAccountForLedgerAsync(p.LedgerId), null),
+                    PlannedTransactionSourceType.TransferPlan => (await GetAccountForLedgerAsync(p.LedgerId).ConfigureAwait(false), null),
                     PlannedTransactionSourceType.Goal when data.Goal is { } goal => (
-                        goal.ReserveAccountId ?? await GetAccountForLedgerAsync(goal.LedgerId),
+                        goal.ReserveAccountId ?? await GetAccountForLedgerAsync(goal.LedgerId).ConfigureAwait(false),
                         null),
                     _ => (null, null)
                 };
@@ -218,7 +220,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         var result = new Dictionary<Guid, SourceDescriptionData>();
         foreach (Guid id in installmentIds)
         {
-            InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (plan is not null)
             {
                 result[plan.Id] = new SourceDescriptionData(PlannedTransactionSourceType.InstallmentPlan, plan, null, null, null, null);
@@ -226,7 +228,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         }
         foreach (Guid id in billIds)
         {
-            Bill? bill = await _billRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            Bill? bill = await _billRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (bill is not null)
             {
                 result[bill.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Bill, null, bill, null, null, null);
@@ -234,16 +236,16 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         }
         foreach (Guid id in billPaymentIds)
         {
-            BillPayment? billPayment = await _billPaymentRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            BillPayment? billPayment = await _billPaymentRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (billPayment is not null)
             {
-                Bill? bill = await _billRepository.FindByIdAsync(tenantId, billPayment.BillId, cancellationToken);
+                Bill? bill = await _billRepository.FindByIdAsync(tenantId, billPayment.BillId, cancellationToken).ConfigureAwait(false);
                 result[billPayment.Id] = new SourceDescriptionData(PlannedTransactionSourceType.BillPayment, null, bill, billPayment, null, null);
             }
         }
         foreach (Guid id in transferIds)
         {
-            TransferPlan? transfer = await _transferPlanRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            TransferPlan? transfer = await _transferPlanRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (transfer is not null)
             {
                 result[transfer.Id] = new SourceDescriptionData(PlannedTransactionSourceType.TransferPlan, null, null, null, transfer, null);
@@ -251,7 +253,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         }
         foreach (Guid id in goalIds)
         {
-            Goal? goal = await _goalRepository.FindByIdAsync(tenantId, id, cancellationToken);
+            Goal? goal = await _goalRepository.FindByIdAsync(tenantId, id, cancellationToken).ConfigureAwait(false);
             if (goal is not null)
             {
                 result[goal.Id] = new SourceDescriptionData(PlannedTransactionSourceType.Goal, null, null, null, null, goal);
@@ -304,7 +306,7 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
         decimal? amountVariance = null;
         int? dateVarianceDays = null;
 
-        if (p.LinkedTransactionId.HasValue && linkedInfo.TryGetValue(p.LinkedTransactionId.Value, out LinkedTransactionInfo info))
+        if (p.LinkedTransactionId.HasValue && linkedInfo.TryGetValue(p.LinkedTransactionId.Value, out LinkedTransactionInfo? info) && info is not null)
         {
             linkedAmount = info.Amount;
             linkedOccurredAt = info.OccurredAt;
@@ -314,7 +316,18 @@ public sealed class GetPlannedTransactionsHandler : IQueryHandler<GetPlannedTran
 
         string? description = ResolveDescription(p, sourceDescriptions);
 
-        var (accountId, categoryId) = accountCategoryByPlanned.GetValueOrDefault(p.Id, (null, null));
+        Guid? accountId;
+        Guid? categoryId;
+        if (accountCategoryByPlanned.TryGetValue(p.Id, out var pair))
+        {
+            accountId = pair.AccountId;
+            categoryId = pair.CategoryId;
+        }
+        else
+        {
+            accountId = null;
+            categoryId = null;
+        }
         string? accountName = accountId.HasValue && accountNames.TryGetValue(accountId.Value, out var an) ? an : null;
         string? categoryName = categoryId.HasValue && categoryNames.TryGetValue(categoryId.Value, out var cn) ? cn : null;
 

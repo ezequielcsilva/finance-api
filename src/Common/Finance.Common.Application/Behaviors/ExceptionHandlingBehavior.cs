@@ -18,7 +18,7 @@ public sealed class ExceptionHandlingBehavior<TRequest, TResponse>(
     {
         try
         {
-            return await next();
+            return await next().ConfigureAwait(false);
         }
         catch (Exception ex)
         {

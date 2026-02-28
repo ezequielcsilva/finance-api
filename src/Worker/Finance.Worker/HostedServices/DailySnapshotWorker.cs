@@ -34,7 +34,7 @@ public sealed class DailySnapshotWorker : BackgroundService
                 }
             }
 
-            await Task.Delay(TimeSpan.FromDays(1), stoppingToken);
+            await Task.Delay(TimeSpan.FromDays(1), stoppingToken).ConfigureAwait(false);
         }
     }
 }

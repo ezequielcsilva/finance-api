@@ -42,12 +42,12 @@ public sealed class GetCategoriesHandler : IQueryHandler<GetCategoriesQuery, IRe
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        await _categorySeeder.EnsureSeededAsync(cancellationToken);
+        await _categorySeeder.EnsureSeededAsync(cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<Category> categories = await _categoryRepository.GetAllForTenantAsync(
             tenantId,
             request.IncludeArchived,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         var response = categories
             .Select(c =>

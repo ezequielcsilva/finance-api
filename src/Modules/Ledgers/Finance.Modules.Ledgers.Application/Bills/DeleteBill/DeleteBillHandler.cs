@@ -2,7 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 
 namespace Finance.Modules.Ledgers.Application.Bills.DeleteBill;
 
@@ -29,7 +29,7 @@ public sealed class DeleteBillHandler : ICommandHandler<DeleteBillCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken);
+        Bill? bill = await _billRepository.FindByIdAsync(tenantId, request.BillId, cancellationToken).ConfigureAwait(false);
         if (bill is null)
         {
             return Result.Failure(Error.NotFound("Bill.NotFound", "Bill not found"));
@@ -37,7 +37,7 @@ public sealed class DeleteBillHandler : ICommandHandler<DeleteBillCommand>
 
         bill.PrepareForDeletion(_currentUser.UserId);
         _billRepository.Remove(bill);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

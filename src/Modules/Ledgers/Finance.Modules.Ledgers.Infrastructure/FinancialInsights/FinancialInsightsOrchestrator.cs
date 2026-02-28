@@ -55,7 +55,7 @@ internal sealed class FinancialInsightsOrchestrator : IFinancialInsightsOrchestr
         decimal? transactionAmount = null,
         CancellationToken cancellationToken = default)
     {
-        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken);
+        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (snapshot is null)
         {
             return;
@@ -69,7 +69,7 @@ internal sealed class FinancialInsightsOrchestrator : IFinancialInsightsOrchestr
 
         string snapshotHash = FinancialSnapshotHash.Compute(snapshot);
 
-        await _alertRepository.DeactivateByTenantAsync(tenantId, cancellationToken);
+        await _alertRepository.DeactivateByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var entities = alerts.Select(a => Alert.Create(
             tenantId,
@@ -80,8 +80,8 @@ internal sealed class FinancialInsightsOrchestrator : IFinancialInsightsOrchestr
             a.Data,
             System.Text.Json.JsonSerializer.Serialize(a.SuggestedActions))).ToList();
 
-        await _alertRepository.AddRangeAsync(entities, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _alertRepository.AddRangeAsync(entities, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -107,7 +107,7 @@ internal sealed class FinancialInsightsOrchestrator : IFinancialInsightsOrchestr
         {
             try
             {
-                FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId!.Value, CancellationToken.None);
+                FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId!.Value, CancellationToken.None).ConfigureAwait(false);
                 if (snapshot is null)
                 {
                     return;

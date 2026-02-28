@@ -39,9 +39,9 @@ internal sealed class KeycloakRefreshTokenService : IRefreshTokenService
 
         using HttpClient httpClient = _httpClientFactory.CreateClient();
         using FormUrlEncodedContent content = new(form);
-        using HttpResponseMessage response = await httpClient.PostAsync(tokenUrl, content, cancellationToken);
+        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(tokenUrl), content, cancellationToken).ConfigureAwait(false);
 
-        string responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
+        string responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         object body = string.IsNullOrEmpty(responseJson)
             ? new { error = "refresh_failed", error_description = "Empty response from identity provider" }
             : JsonSerializer.Deserialize<object>(responseJson) ?? new { error = "refresh_failed", error_description = responseJson };

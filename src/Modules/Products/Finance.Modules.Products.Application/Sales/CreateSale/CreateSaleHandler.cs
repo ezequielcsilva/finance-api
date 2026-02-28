@@ -2,9 +2,10 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Finance.Modules.Products.Application.Abstractions.Data;
 using Finance.Modules.Products.Application.Products;
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 using Finance.Modules.Products.Domain.Sales;
 using Finance.Modules.Receivables.Application.Customers;
 using Finance.Modules.Receivables.Application.Receivables.CreateReceivable;
@@ -49,7 +50,7 @@ public sealed class CreateSaleHandler : ICommandHandler<CreateSaleCommand, Guid>
             return Result.Failure<Guid>(Error.Validation("Sale.EmptyItems", "Sale must have at least one item"));
         }
 
-        Finance.Modules.Ledgers.Domain.Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
@@ -72,7 +73,7 @@ public sealed class CreateSaleHandler : ICommandHandler<CreateSaleCommand, Guid>
 
         foreach (SaleItemRequest itemReq in request.Items)
         {
-            Domain.Product? product = await _productRepository.FindByIdAsync(tenantId, itemReq.ProductId, cancellationToken);
+            Product? product = await _productRepository.FindByIdAsync(tenantId, itemReq.ProductId, cancellationToken);
             if (product is null)
             {
                 return Result.Failure<Guid>(Error.NotFound("Product.NotFound", $"Product {itemReq.ProductId} not found"));

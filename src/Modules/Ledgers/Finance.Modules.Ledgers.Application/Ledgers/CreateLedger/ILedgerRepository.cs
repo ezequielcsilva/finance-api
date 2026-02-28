@@ -1,4 +1,4 @@
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 

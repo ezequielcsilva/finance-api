@@ -19,7 +19,7 @@ public sealed class GetDashboardSummaryHandler : IQueryHandler<GetDashboardSumma
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        DashboardDataDto data = await _dataReader.ReadAsync(tenantId, cancellationToken);
+        DashboardDataDto data = await _dataReader.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = new DashboardSummaryResponse(
             Balance: data.TotalBalance,

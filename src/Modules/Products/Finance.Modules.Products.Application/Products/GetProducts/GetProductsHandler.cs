@@ -1,6 +1,7 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.Products.Domain.Products;
 
 namespace Finance.Modules.Products.Application.Products.GetProducts;
 
@@ -19,7 +20,7 @@ public sealed class GetProductsHandler : IQueryHandler<GetProductsQuery, IReadOn
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Domain.Product> products = await _repository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Product> products = await _repository.GetByTenantAsync(tenantId, cancellationToken);
 
         var response = products
             .Select(p => new ProductResponse(p.Id, p.Name, p.Sku, p.Price, p.StockQuantity, p.Category, p.CreatedAtUtc))

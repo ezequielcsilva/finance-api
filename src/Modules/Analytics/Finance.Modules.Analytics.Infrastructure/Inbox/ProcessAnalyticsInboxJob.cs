@@ -40,62 +40,79 @@ internal sealed class ProcessAnalyticsInboxJob(
     {
         logger.LogInformation("Analytics - Beginning to process inbox messages");
 
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync();
-
-        IReadOnlyList<InboxMessageResponse> inboxMessages = await GetInboxMessagesAsync(connection, transaction);
-
-        foreach (InboxMessageResponse inboxMessage in inboxMessages)
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        DbTransaction transaction;
+        try
         {
-            Exception? exception = null;
+            transaction = await connection.BeginTransactionAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
 
-            try
+        try
+        {
+            IReadOnlyList<InboxMessageResponse> inboxMessages = await GetInboxMessagesAsync(connection, transaction).ConfigureAwait(false);
+
+            foreach (InboxMessageResponse inboxMessage in inboxMessages)
             {
-                Type? eventType = IntegrationEventTypeMap.GetValueOrDefault(inboxMessage.Type);
-                if (eventType is null)
-                {
-                    exception = new InvalidOperationException($"Unknown inbox message type: {inboxMessage.Type}");
-                    logger.LogWarning("Analytics - Unknown inbox message type {Type}, message {MessageId}", inboxMessage.Type, inboxMessage.Id);
-                }
-                else
-                {
-                    var integrationEvent = (IIntegrationEvent?)JsonConvert.DeserializeObject(
-                        inboxMessage.Content,
-                        eventType,
-                        SerializerSettings.Instance);
+                Exception? exception = null;
 
-                    if (integrationEvent is not null)
+                try
+                {
+                    Type? eventType = IntegrationEventTypeMap.GetValueOrDefault(inboxMessage.Type);
+                    if (eventType is null)
                     {
-                        using IServiceScope scope = serviceScopeFactory.CreateScope();
+                        exception = new InvalidOperationException($"Unknown inbox message type: {inboxMessage.Type}");
+                        logger.LogWarning("Analytics - Unknown inbox message type {Type}, message {MessageId}", inboxMessage.Type, inboxMessage.Id);
+                    }
+                    else
+                    {
+                        var integrationEvent = (IIntegrationEvent?)JsonConvert.DeserializeObject(
+                            inboxMessage.Content,
+                            eventType,
+                            SerializerSettings.Instance);
 
-                        IEnumerable<IIntegrationEventHandler> handlers = IntegrationEventHandlersFactory.GetHandlers(
-                            integrationEvent.GetType(),
-                            scope.ServiceProvider,
-                            typeof(AnalyticsModule).Assembly);
-
-                        foreach (IIntegrationEventHandler handler in handlers)
+                        if (integrationEvent is not null)
                         {
-                            await handler.Handle(integrationEvent, context.CancellationToken);
+                            using IServiceScope scope = serviceScopeFactory.CreateScope();
+
+                            IEnumerable<IIntegrationEventHandler> handlers = IntegrationEventHandlersFactory.GetHandlers(
+                                integrationEvent.GetType(),
+                                scope.ServiceProvider,
+                                typeof(AnalyticsModule).Assembly);
+
+                            foreach (IIntegrationEventHandler handler in handlers)
+                            {
+                                await handler.Handle(integrationEvent, context.CancellationToken).ConfigureAwait(false);
+                            }
                         }
                     }
                 }
-            }
-            catch (Exception caughtException)
-            {
-                logger.LogError(
-                    caughtException,
-                    "Analytics - Exception while processing inbox message {MessageId}",
-                    inboxMessage.Id);
+                catch (Exception caughtException)
+                {
+                    logger.LogError(
+                        caughtException,
+                        "Analytics - Exception while processing inbox message {MessageId}",
+                        inboxMessage.Id);
 
-                exception = caughtException;
+                    exception = caughtException;
+                }
+
+                await UpdateInboxMessageAsync(connection, transaction, inboxMessage, exception).ConfigureAwait(false);
             }
 
-            await UpdateInboxMessageAsync(connection, transaction, inboxMessage, exception);
+            await transaction.CommitAsync().ConfigureAwait(false);
+
+            logger.LogInformation("Analytics - Completed processing inbox messages");
         }
-
-        await transaction.CommitAsync();
-
-        logger.LogInformation("Analytics - Completed processing inbox messages");
+        finally
+        {
+            await transaction.DisposeAsync().ConfigureAwait(false);
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     private async Task<IReadOnlyList<InboxMessageResponse>> GetInboxMessagesAsync(
@@ -116,7 +133,7 @@ internal sealed class ProcessAnalyticsInboxJob(
 
         IEnumerable<InboxMessageResponse> messages = await connection.QueryAsync<InboxMessageResponse>(
             sql,
-            transaction: transaction);
+            transaction: transaction).ConfigureAwait(false);
 
         return messages.ToList();
     }
@@ -142,7 +159,7 @@ internal sealed class ProcessAnalyticsInboxJob(
                 ProcessedOnUtc = dateTimeProvider.UtcNow,
                 Error = exception?.ToString()
             },
-            transaction: transaction);
+            transaction: transaction).ConfigureAwait(false);
     }
 
     internal sealed record InboxMessageResponse(Guid Id, string Type, string Content);

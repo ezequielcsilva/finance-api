@@ -18,7 +18,7 @@ public sealed class GetFinancialSummaryHandler : IQueryHandler<GetFinancialSumma
     public async Task<Result<FinancialSummaryResponse?>> Handle(GetFinancialSummaryQuery request, CancellationToken cancellationToken)
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
-        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken);
+        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (snapshot is null)
         {
             return Result.Success<FinancialSummaryResponse?>(null);

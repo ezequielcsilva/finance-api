@@ -30,7 +30,7 @@ public sealed class UpdateInstallmentPlanHandler : ICommandHandler<UpdateInstall
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken);
+        InstallmentPlan? plan = await _installmentPlanRepository.FindByIdAsync(tenantId, request.InstallmentPlanId, cancellationToken).ConfigureAwait(false);
         if (plan is null)
         {
             return Result.Failure(Error.NotFound("InstallmentPlan.NotFound", "Installment plan not found"));
@@ -65,7 +65,7 @@ public sealed class UpdateInstallmentPlanHandler : ICommandHandler<UpdateInstall
 
         if (request.CategoryId.HasValue)
         {
-            var category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken);
+            var category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken).ConfigureAwait(false);
             if (category is null)
             {
                 return Result.Failure(Error.NotFound("Category.NotFound", "Category not found"));
@@ -87,7 +87,7 @@ public sealed class UpdateInstallmentPlanHandler : ICommandHandler<UpdateInstall
             request.PurchaseDate,
             request.FirstInstallmentDate);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

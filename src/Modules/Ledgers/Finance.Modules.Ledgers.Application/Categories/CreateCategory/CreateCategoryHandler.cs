@@ -30,7 +30,7 @@ public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryComman
             tenantId,
             request.Group,
             request.Name,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (existing is not null)
         {
@@ -38,8 +38,8 @@ public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryComman
         }
 
         var category = Category.CreateCustom(tenantId, request.Group, request.Name, request.Type);
-        await _categoryRepository.AddAsync(category, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _categoryRepository.AddAsync(category, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(category.Id);
     }

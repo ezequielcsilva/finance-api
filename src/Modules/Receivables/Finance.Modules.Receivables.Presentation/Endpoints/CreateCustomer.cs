@@ -17,7 +17,7 @@ internal sealed class CreateCustomer : IEndpoint
     {
         app.MapPost("customers", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await sender.Send(new CreateCustomerCommand(request.Name), cancellationToken);
+            Result<Guid> result = await sender.Send(new CreateCustomerCommand(request.Name), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 id => Results.Ok(new { Id = id }),

@@ -2,7 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 
@@ -27,8 +27,8 @@ public sealed class CreateLedgerHandler : ICommandHandler<CreateLedgerCommand, G
         Guid tenantId = _currentTenant.GetRequiredTenantId();
         var ledger = Ledger.Create(tenantId, request.Type, request.Name);
 
-        await _ledgerRepository.AddAsync(ledger, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _ledgerRepository.AddAsync(ledger, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(ledger.Id);
     }

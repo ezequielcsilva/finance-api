@@ -6,9 +6,10 @@ Use este prompt no projeto de frontend para aprimorar a tela de contas conforme 
 
 O backend expõe as contas com os seguintes campos relevantes:
 
-### Conta corrente (accountType: 0)
+### Conta corrente (accountType: 0), Poupança (accountType: 2) e Investimento (accountType: 3)
 - **balance**: saldo disponível (transações efetivadas)
 - **balanceProjected**: saldo atual + impacto de transações planejadas nos próximos 30 dias
+- Tipos 2 (Savings) e 3 (Investment) são tratados como contas não-cartão, com o mesmo comportamento de conta corrente.
 
 ### Cartão de crédito (accountType: 1)
 - **balance**: saldo contábil (compras − pagamentos). Uso interno; exibir **currentBill** como fatura.
@@ -95,9 +96,17 @@ Para exibir os itens que compõem a fatura (compras, parcelas, assinaturas recor
 
 Filtre por `accountId` do cartão para ver apenas compromissos desse cartão. O retorno inclui `description`, `accountId`, `accountName`, `categoryId`, `categoryName` para cada item (InstallmentPlan, Bill, BillPayment, etc.).
 
+## Tipos de conta (AccountTypeDto)
+
+```ts
+export type AccountTypeDto = 0 | 1 | 2 | 3; // 0 = Checking, 1 = CreditCard, 2 = Savings, 3 = Investment
+```
+
 ## Resumo de comportamento esperado
 
-| Tipo           | Saldo/Fatura a exibir    | Saldo projetado           | Limite / alertas                    |
-|----------------|--------------------------|---------------------------|--------------------------------------|
-| Conta corrente | `balance`                | `balanceProjected` quando diferente | N/A                                  |
-| Cartão         | **currentBill** (fatura) | Não exibir (API envia null) | Barra de utilização com cores       |
+| Tipo           | accountType | Saldo/Fatura a exibir    | Saldo projetado           | Limite / alertas                    |
+|----------------|-------------|--------------------------|---------------------------|--------------------------------------|
+| Conta corrente | 0           | `balance`                | `balanceProjected` quando diferente | N/A                                  |
+| Poupança       | 2           | `balance`                | `balanceProjected` quando diferente | N/A                                  |
+| Investimento   | 3           | `balance`                | `balanceProjected` quando diferente | N/A                                  |
+| Cartão         | 1           | **currentBill** (fatura) | Não exibir (API envia null) | Barra de utilização com cores       |

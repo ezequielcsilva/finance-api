@@ -32,7 +32,7 @@ internal sealed class ImportBackgroundService : BackgroundService
                 using IServiceScope scope = _serviceProvider.CreateScope();
 
                 IBackgroundImportQueue queue = scope.ServiceProvider.GetRequiredService<IBackgroundImportQueue>();
-                ImportQueueItem item = await queue.ReadAsync(stoppingToken);
+                ImportQueueItem item = await queue.ReadAsync(stoppingToken).ConfigureAwait(false);
 
                 using IServiceScope processingScope = _serviceProvider.CreateScope();
                 IScopedTenantContext scopedTenantContext = processingScope.ServiceProvider.GetRequiredService<IScopedTenantContext>();
@@ -44,7 +44,7 @@ internal sealed class ImportBackgroundService : BackgroundService
                 ITransactionRepository transactionRepository = processingScope.ServiceProvider.GetRequiredService<ITransactionRepository>();
                 IUnitOfWork unitOfWork = processingScope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-                Account? account = await accountRepository.FindByIdAsync(item.TenantId, item.AccountId, stoppingToken);
+                Account? account = await accountRepository.FindByIdAsync(item.TenantId, item.AccountId, stoppingToken).ConfigureAwait(false);
                 if (account is null)
                 {
                     _logger.LogWarning(
@@ -83,7 +83,8 @@ internal sealed class ImportBackgroundService : BackgroundService
                         DateOnly.FromDateTime(draft.OccurredAtUtc),
                         draft.Amount,
                         draft.Description,
-                        stoppingToken);
+                        stoppingToken)
+                        .ConfigureAwait(false);
                     if (alreadyExists)
                     {
                         skipped++;
@@ -99,11 +100,11 @@ internal sealed class ImportBackgroundService : BackgroundService
                         draft.OccurredAtUtc,
                         categoryId);
 
-                    await transactionRepository.AddAsync(transaction, stoppingToken);
+                    await transactionRepository.AddAsync(transaction, stoppingToken).ConfigureAwait(false);
                     created++;
                 }
 
-                await unitOfWork.SaveChangesAsync(stoppingToken);
+                await unitOfWork.SaveChangesAsync(stoppingToken).ConfigureAwait(false);
 
                 if (_logger.IsEnabled(LogLevel.Information))
                 {

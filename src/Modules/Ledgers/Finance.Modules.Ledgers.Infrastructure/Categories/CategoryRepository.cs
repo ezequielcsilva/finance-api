@@ -27,23 +27,26 @@ internal sealed class CategoryRepository : ICategoryRepository
         return await query
             .OrderBy(c => c.Group)
             .ThenBy(c => c.Name)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<Category?> FindByIdAsync(Guid tenantId, Guid categoryId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Categories
-            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == categoryId, cancellationToken);
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == categoryId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<Category?> FindByGroupNameAsync(Guid tenantId, string group, string name, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Categories
-            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Group == group && c.Name == name, cancellationToken);
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Group == group && c.Name == name, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task AddAsync(Category category, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Categories.AddAsync(category, cancellationToken);
+        await _dbContext.Categories.AddAsync(category, cancellationToken).ConfigureAwait(false);
     }
 }

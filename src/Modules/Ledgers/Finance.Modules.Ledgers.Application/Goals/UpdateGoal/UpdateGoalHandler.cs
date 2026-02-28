@@ -5,6 +5,7 @@ using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.Goals.UpdateGoal;
@@ -32,7 +33,7 @@ public sealed class UpdateGoalHandler : ICommandHandler<UpdateGoalCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Goal? goal = await _goalRepository.FindByIdAsync(tenantId, request.GoalId, cancellationToken);
+        Goal? goal = await _goalRepository.FindByIdAsync(tenantId, request.GoalId, cancellationToken).ConfigureAwait(false);
         if (goal is null)
         {
             return Result.Failure(Error.NotFound("Goal.NotFound", "Goal not found"));
@@ -47,7 +48,7 @@ public sealed class UpdateGoalHandler : ICommandHandler<UpdateGoalCommand>
             request.ReserveAccountId,
             request.DayOfMonth);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -55,7 +56,7 @@ public sealed class UpdateGoalHandler : ICommandHandler<UpdateGoalCommand>
             {
                 using IServiceScope scope = _scopeFactory.CreateScope();
                 IFinancialInsightsOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
-                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.UpdateGoal, null, CancellationToken.None);
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.UpdateGoal, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

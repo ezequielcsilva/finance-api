@@ -170,11 +170,9 @@ flowchart TB
 - `GET /banks`
 - Response: `[{ id, code, name }]`
 
-**Criar conta corrente**
-- `POST /accounts` — body: `{ ledgerId, name, accountNumber, bankId?, agency?, initialBalance? }`
-
-**Criar cartão de crédito**
-- `POST /accounts/credit-card` — body: `{ ledgerId, name, accountNumber, closingDay, dueDay, paymentAccountId, creditLimit?, bankId?, agency? }`
+**Criar conta (unificado)**
+- `POST /accounts` — body: `{ ledgerId, name, accountNumber, accountType?: 0|1|2|3, bankId?, agency?, initialBalance?, closingDay?, dueDay?, paymentAccountId?, creditLimit? }`
+- accountType: 0=Checking, 1=CreditCard, 2=Savings, 3=Investment (default 0). Para cartão (1): closingDay, dueDay, paymentAccountId obrigatórios.
 
 **Atualizar conta**
 - `PATCH /accounts/{id}` — body parcial: `{ name?, accountNumber?, bankId?, clearBank?, agency?, closingDay?, dueDay?, paymentAccountId?, creditLimit? }`
@@ -517,8 +515,7 @@ Para cada tela principal, prototipar:
 | POST | /ledgers | Criar ledger |
 | GET | /banks | Listar bancos (catálogo global) |
 | GET | /accounts | Listar contas |
-| POST | /accounts | Criar conta |
-| POST | /accounts/credit-card | Criar cartão |
+| POST | /accounts | Criar conta (accountType 0/1/2/3) |
 | PATCH | /accounts/{id} | Atualizar conta |
 | DELETE | /accounts/{id} | Excluir conta |
 | GET | /accounts/{id}/transactions | Transações da conta |

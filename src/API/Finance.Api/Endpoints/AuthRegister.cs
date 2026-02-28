@@ -25,11 +25,11 @@ internal sealed class AuthRegister : IEndpoint
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            TokenExchangeResult result = await registerService.RegisterAsync(body, cancellationToken);
+            TokenExchangeResult result = await registerService.RegisterAsync(body, cancellationToken).ConfigureAwait(false);
 
             if (result.StatusCode is >= 200 and < 300 && TryExtractUserId(result.Body, out Guid userId))
             {
-                await createTenantForNewUserService.CreateAsync(userId, body.Email.Trim(), cancellationToken);
+                await createTenantForNewUserService.CreateAsync(userId, body.Email.Trim(), cancellationToken).ConfigureAwait(false);
             }
 
             return Results.Json(result.Body, statusCode: result.StatusCode);

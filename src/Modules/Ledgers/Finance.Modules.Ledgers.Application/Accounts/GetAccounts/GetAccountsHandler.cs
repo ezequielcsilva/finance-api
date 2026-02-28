@@ -19,7 +19,7 @@ public sealed class GetAccountsHandler : IQueryHandler<GetAccountsQuery, IReadOn
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<AccountWithBalanceDto> accounts = await _reader.ReadAsync(tenantId, request.LedgerId, cancellationToken);
+        IReadOnlyList<AccountWithBalanceDto> accounts = await _reader.ReadAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
 
         return Result.Success(accounts);
     }

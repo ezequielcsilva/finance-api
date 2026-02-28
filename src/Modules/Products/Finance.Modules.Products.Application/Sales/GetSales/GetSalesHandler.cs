@@ -19,7 +19,7 @@ public sealed class GetSalesHandler : IQueryHandler<GetSalesQuery, IReadOnlyList
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Domain.Sales.Sale> sales = await _repository.GetByTenantAsync(tenantId, request.FromUtc, request.ToUtc, cancellationToken);
+        IReadOnlyList<Domain.Sales.Sale> sales = await _repository.GetByTenantAsync(tenantId, request.FromUtc, request.ToUtc, cancellationToken).ConfigureAwait(false);
 
         var response = sales.Select(s => new SaleResponse(
             s.Id,

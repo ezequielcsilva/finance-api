@@ -14,12 +14,12 @@ internal sealed class BillCreatedDomainEventHandler(IEventBus eventBus) : IDomai
     public async Task Handle(BillCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
         var integrationEvent = new BillCreatedIntegrationEvent(
-            domainEvent.Bill.TenantId,
-            domainEvent.Bill.Id,
-            domainEvent.Bill.LedgerId,
-            domainEvent.Bill.Amount,
-            domainEvent.Bill.DueDay,
-            domainEvent.Bill.Frequency.ToString());
+            domainEvent.TenantId,
+            domainEvent.BillId,
+            domainEvent.LedgerId,
+            domainEvent.Amount,
+            domainEvent.DueDay,
+            domainEvent.Frequency);
 
         await eventBus.PublishAsync(integrationEvent, cancellationToken);
     }

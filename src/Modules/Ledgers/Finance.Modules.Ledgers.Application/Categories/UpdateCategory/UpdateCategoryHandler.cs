@@ -26,7 +26,7 @@ public sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryComman
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.Id, cancellationToken);
+        Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.Id, cancellationToken).ConfigureAwait(false);
         if (category is null)
         {
             return Result.Failure(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -52,7 +52,7 @@ public sealed class UpdateCategoryHandler : ICommandHandler<UpdateCategoryComman
             return Result.Failure(new Error("Category.SystemReadOnly", "Cannot modify a system category", ErrorType.Conflict));
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

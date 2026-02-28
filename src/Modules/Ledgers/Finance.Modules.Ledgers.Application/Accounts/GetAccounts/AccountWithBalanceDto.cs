@@ -1,4 +1,4 @@
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Accounts;
 
 namespace Finance.Modules.Ledgers.Application.Accounts.GetAccounts;
 

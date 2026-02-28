@@ -38,6 +38,7 @@ internal sealed class GetReconciliationDiscrepanciesRepository : IGetReconciliat
                 r.DetectedAtUtc,
                 (int)r.Status,
                 r.TransactionIdsJson))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            ;
     }
 }

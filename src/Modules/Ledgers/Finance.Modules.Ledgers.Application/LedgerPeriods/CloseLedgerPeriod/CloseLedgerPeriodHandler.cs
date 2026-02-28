@@ -3,7 +3,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Finance.Modules.Ledgers.Domain.LedgerPeriods;
 
 namespace Finance.Modules.Ledgers.Application.LedgerPeriods.CloseLedgerPeriod;
@@ -40,17 +40,17 @@ public sealed class CloseLedgerPeriodHandler : ICommandHandler<CloseLedgerPeriod
             return Result.Failure(Error.Validation("LedgerPeriod.InvalidPeriod", "Year and month must be valid"));
         }
 
-        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        LedgerPeriod? period = await _periodRepository.FindAsync(tenantId, request.LedgerId, request.Year, request.Month, cancellationToken);
+        LedgerPeriod? period = await _periodRepository.FindAsync(tenantId, request.LedgerId, request.Year, request.Month, cancellationToken).ConfigureAwait(false);
         if (period is null)
         {
             period = LedgerPeriod.Create(tenantId, request.LedgerId, request.Year, request.Month);
-            await _periodRepository.AddAsync(period, cancellationToken);
+            await _periodRepository.AddAsync(period, cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -62,7 +62,7 @@ public sealed class CloseLedgerPeriodHandler : ICommandHandler<CloseLedgerPeriod
             return Result.Failure(Error.Conflict("LedgerPeriod.AlreadyClosed", ex.Message));
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

@@ -17,7 +17,7 @@ internal sealed class UpdateCustomer : IEndpoint
     {
         app.MapPatch("customers/{id:guid}", async (Guid id, Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result result = await sender.Send(new UpdateCustomerCommand(id, request.Name), cancellationToken);
+            Result result = await sender.Send(new UpdateCustomerCommand(id, request.Name), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 () => Results.NoContent(),

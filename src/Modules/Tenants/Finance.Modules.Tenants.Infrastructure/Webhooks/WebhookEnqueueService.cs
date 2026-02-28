@@ -16,7 +16,7 @@ internal sealed class WebhookEnqueueService(
         tenantContext.Set(tenantId);
 
         var subscriptions = await subscriptionRepository
-            .GetActiveByTenantAndEventAsync(tenantId, eventType, cancellationToken);
+            .GetActiveByTenantAndEventAsync(tenantId, eventType, cancellationToken).ConfigureAwait(false);
 
         foreach (WebhookSubscription subscription in subscriptions)
         {
@@ -25,12 +25,12 @@ internal sealed class WebhookEnqueueService(
                 subscription.Id,
                 eventType,
                 payloadJson);
-            await deliveryRepository.AddAsync(delivery, cancellationToken);
+            await deliveryRepository.AddAsync(delivery, cancellationToken).ConfigureAwait(false);
         }
 
         if (subscriptions.Count > 0)
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

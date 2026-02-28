@@ -22,40 +22,46 @@ internal sealed class OutboxHealthCheck(
     {
         try
         {
-            await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-
-            string countSql = $"""
+            DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+            try
+            {
+                string countSql = $"""
                 SELECT COUNT(*) FROM {Schema}.outbox_messages
                 WHERE processed_on_utc IS NULL
                 """;
-            int count = await connection.ExecuteScalarAsync<int>(new CommandDefinition(countSql, cancellationToken: cancellationToken));
+                int count = await connection.ExecuteScalarAsync<int>(new CommandDefinition(countSql, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-            string oldestSql = $"""
+                string oldestSql = $"""
                 SELECT MIN(occurred_on_utc) FROM {Schema}.outbox_messages
                 WHERE processed_on_utc IS NULL
                 """;
-            DateTime? oldestUtc = await connection.ExecuteScalarAsync<DateTime?>(new CommandDefinition(oldestSql, cancellationToken: cancellationToken));
+                DateTime? oldestUtc = await connection.ExecuteScalarAsync<DateTime?>(new CommandDefinition(oldestSql, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
-            DateTime now = dateTimeProvider.UtcNow;
-            TimeSpan? age = oldestUtc.HasValue ? now - oldestUtc.Value : null;
+                DateTime now = dateTimeProvider.UtcNow;
+                TimeSpan? age = oldestUtc.HasValue ? now - oldestUtc.Value : null;
 
-            string description = $"Outbox: {count} pending";
-            if (age.HasValue)
-            {
-                description += $", oldest {age.Value.TotalMinutes:F0} min ago";
+                string description = $"Outbox: {count} pending";
+                if (age.HasValue)
+                {
+                    description += $", oldest {age.Value.TotalMinutes:F0} min ago";
+                }
+
+                if (count >= UnhealthyThreshold || age.HasValue && age.Value >= UnhealthyAge)
+                {
+                    return HealthCheckResult.Unhealthy(description, data: CreateData(count, age));
+                }
+
+                if (count >= DegradedThreshold || age.HasValue && age.Value >= DegradedAge)
+                {
+                    return HealthCheckResult.Degraded(description, data: CreateData(count, age));
+                }
+
+                return HealthCheckResult.Healthy(description, data: CreateData(count, age));
             }
-
-            if (count >= UnhealthyThreshold || age.HasValue && age.Value >= UnhealthyAge)
+            finally
             {
-                return HealthCheckResult.Unhealthy(description, data: CreateData(count, age));
+                await connection.DisposeAsync().ConfigureAwait(false);
             }
-
-            if (count >= DegradedThreshold || age.HasValue && age.Value >= DegradedAge)
-            {
-                return HealthCheckResult.Degraded(description, data: CreateData(count, age));
-            }
-
-            return HealthCheckResult.Healthy(description, data: CreateData(count, age));
         }
         catch (Exception ex)
         {

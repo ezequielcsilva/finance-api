@@ -94,7 +94,7 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
 
     private async Task<List<PlannedTransactionDto>> GetPlannedTransactionsOrThrowAsync()
     {
-        using var response = await HttpClient.GetAsync("/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31");
+        using var response = await HttpClient.GetAsync(new Uri("/api/v1/planned-transactions?from=2026-03-01&to=2026-03-31", UriKind.Relative));
         if (!response.IsSuccessStatusCode)
         {
             string body = await response.Content.ReadAsStringAsync();
@@ -108,65 +108,94 @@ public sealed class ProcessInboxInstallmentPlanCreatedTests(FinanceApiFactory fa
     private async Task InsertInboxMessageAsync(Guid id, string type, string contentJson)
     {
         var occurredOn = DateTime.UtcNow;
-        await using DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
-
-        const string sql = """
-            INSERT INTO ledger.inbox_messages(id, type, content, occurred_on_utc)
-            VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
-            """;
-        await connection.ExecuteAsync(sql, new { Id = id, Type = type, Content = contentJson, OccurredOnUtc = occurredOn });
+        DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
+        try
+        {
+            const string sql = """
+                INSERT INTO ledger.inbox_messages(id, type, content, occurred_on_utc)
+                VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
+                """;
+            await connection.ExecuteAsync(sql, new { Id = id, Type = type, Content = contentJson, OccurredOnUtc = occurredOn });
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
     }
 
     private async Task ExecuteProcessInboxJobAsync()
     {
-        await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
-        var job = ActivatorUtilities.CreateInstance<ProcessInboxJob>(scope.ServiceProvider);
+        AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
+        try
+        {
+            var job = ActivatorUtilities.CreateInstance<ProcessInboxJob>(scope.ServiceProvider);
 
-        var context = Substitute.For<IJobExecutionContext>();
-        context.CancellationToken.Returns(CancellationToken.None);
+            var context = Substitute.For<IJobExecutionContext>();
+            context.CancellationToken.Returns(CancellationToken.None);
 
-        await job.Execute(context);
+            await job.Execute(context);
+        }
+        finally
+        {
+            await scope.DisposeAsync();
+        }
     }
 
     private async Task ExecuteProcessOutboxJobAsync()
     {
-        await using AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
-        var job = ActivatorUtilities.CreateInstance<ProcessOutboxJob>(scope.ServiceProvider);
+        AsyncServiceScope scope = Factory.Services.CreateAsyncScope();
+        try
+        {
+            var job = ActivatorUtilities.CreateInstance<ProcessOutboxJob>(scope.ServiceProvider);
 
-        var context = Substitute.For<IJobExecutionContext>();
-        context.CancellationToken.Returns(CancellationToken.None);
+            var context = Substitute.For<IJobExecutionContext>();
+            context.CancellationToken.Returns(CancellationToken.None);
 
-        await job.Execute(context);
+            await job.Execute(context);
+        }
+        finally
+        {
+            await scope.DisposeAsync();
+        }
     }
 
     private async Task ClearTraceContextFromOutboxAsync()
     {
-        await using DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
-        await connection.ExecuteAsync("""
-            UPDATE ledger.outbox_messages
-            SET trace_parent = NULL, trace_state = NULL
-            WHERE processed_on_utc IS NULL
-            """);
+        DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
+        try
+        {
+            await connection.ExecuteAsync("""
+                UPDATE ledger.outbox_messages
+                SET trace_parent = NULL, trace_state = NULL
+                WHERE processed_on_utc IS NULL
+                """);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
     }
 
     private async Task<(DateTime? ProcessedOnUtc, string? Error)> GetInboxMessageStatusAsync(Guid inboxMessageId)
     {
-        await using DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
-
-        const string sql = """
-            SELECT processed_on_utc AS "ProcessedOnUtc", error AS "Error"
-            FROM ledger.inbox_messages
-            WHERE id = @Id
-            """;
-        var row = await connection.QuerySingleOrDefaultAsync<InboxMessageStatusRow>(sql, new { Id = inboxMessageId });
-        return row is null ? (null, null) : (row.ProcessedOnUtc, row.Error);
+        DbConnection connection = await DbConnectionFactory.OpenConnectionAsync();
+        try
+        {
+            const string sql = """
+                SELECT processed_on_utc AS "ProcessedOnUtc", error AS "Error"
+                FROM ledger.inbox_messages
+                WHERE id = @Id
+                """;
+            var row = await connection.QuerySingleOrDefaultAsync<InboxMessageStatusRow>(sql, new { Id = inboxMessageId });
+            return row is null ? (null, null) : (row.ProcessedOnUtc, row.Error);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
     }
 
-    private sealed class InboxMessageStatusRow
-    {
-        public DateTime? ProcessedOnUtc { get; init; }
-        public string? Error { get; init; }
-    }
+    private sealed record InboxMessageStatusRow(DateTime? ProcessedOnUtc, string? Error);
 
     private sealed record PlannedTransactionDto(
         Guid Id,

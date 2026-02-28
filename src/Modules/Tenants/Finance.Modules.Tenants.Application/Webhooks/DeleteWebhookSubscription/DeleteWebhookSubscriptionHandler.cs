@@ -14,7 +14,7 @@ internal sealed class DeleteWebhookSubscriptionHandler(
     public async Task<Result> Handle(DeleteWebhookSubscriptionCommand request, CancellationToken cancellationToken)
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
-        WebhookSubscription? subscription = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken);
+        WebhookSubscription? subscription = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken).ConfigureAwait(false);
 
         if (subscription is null)
         {
@@ -22,7 +22,7 @@ internal sealed class DeleteWebhookSubscriptionHandler(
         }
 
         subscription.Deactivate();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

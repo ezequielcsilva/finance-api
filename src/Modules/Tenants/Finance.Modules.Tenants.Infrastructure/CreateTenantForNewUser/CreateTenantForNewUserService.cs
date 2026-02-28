@@ -35,31 +35,31 @@ internal sealed class CreateTenantForNewUserService : ICreateTenantForNewUserSer
 
     public async Task CreateAsync(Guid userId, string email, CancellationToken cancellationToken = default)
     {
-        UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        UserProfile? profile = await _userProfileRepository.GetByUserIdAsync(userId, cancellationToken).ConfigureAwait(false);
         if (profile == null)
         {
             profile = UserProfile.Create(userId, email);
-            await _userProfileRepository.AddAsync(profile, cancellationToken);
+            await _userProfileRepository.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         }
 
-        Guid? existingTenantId = await _membershipRepository.GetFirstTenantIdForUserAsync(userId, cancellationToken);
+        Guid? existingTenantId = await _membershipRepository.GetFirstTenantIdForUserAsync(userId, cancellationToken).ConfigureAwait(false);
         if (existingTenantId.HasValue)
         {
             return; // Já possui tenant (idempotente)
         }
 
         var tenant = Tenant.Create(DefaultTenantName);
-        await _tenantRepository.AddAsync(tenant, cancellationToken);
+        await _tenantRepository.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
 
         var membership = Membership.Create(tenant.Id, userId, OwnerRole);
-        await _membershipRepository.AddAsync(membership, cancellationToken);
+        await _membershipRepository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
 
         var subscription = Subscription.Create(
             tenant.Id,
             Plan.Free,
             SubscriptionStatus.Active);
 
-        await _subscriptionRepository.AddAsync(subscription, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _subscriptionRepository.AddAsync(subscription, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

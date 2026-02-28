@@ -29,9 +29,9 @@ public sealed class GenerateAdviceHandler : ICommandHandler<GenerateAdviceComman
             tenantId,
             FinancialInsightsTrigger.Manual,
             null,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
-        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken);
+        FinancialSnapshot? snapshot = await _snapshotReader.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
         string snapshotHash = snapshot is not null ? FinancialSnapshotHash.Compute(snapshot) : string.Empty;
 
         return Result.Success(new GenerateAdviceResponse(snapshotHash, Queued: true));

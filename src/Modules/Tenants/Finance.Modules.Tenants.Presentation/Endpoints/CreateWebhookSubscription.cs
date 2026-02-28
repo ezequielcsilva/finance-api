@@ -22,7 +22,7 @@ internal sealed class CreateWebhookSubscription : IEndpoint
             ISender sender,
             CancellationToken cancellationToken) =>
         {
-            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken))
+            if (!await featureChecker.IsAllowedAsync(FeatureNames.Webhooks, cancellationToken).ConfigureAwait(false))
             {
                 return Results.Json(new
                 {
@@ -42,7 +42,7 @@ internal sealed class CreateWebhookSubscription : IEndpoint
 
             var result = await sender.Send(
                 new CreateWebhookSubscriptionCommand(request.Url, request.Secret, request.Events),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             IResult endpointResult = result.Match(
                 id => Results.Created($"/api/v1/webhooks/{id}", new { Id = id }),

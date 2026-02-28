@@ -3,10 +3,10 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Domain;
-using Finance.Modules.Ledgers.Domain.Accounts;
-using Finance.Modules.Ledgers.Domain.Bills;
 using Finance.Modules.Ledgers.Domain.Goals;
 using Finance.Modules.Ledgers.Domain.Ledgers;
+using Finance.Modules.Ledgers.Domain.Accounts;
+using Finance.Modules.Ledgers.Domain.Bills;
 using Finance.Modules.Ledgers.Domain.Transactions;
 using Finance.Modules.Ledgers.Domain.TransferPlans;
 
@@ -45,119 +45,119 @@ internal sealed class AuditDomainEventHandler(IEventLogWriter eventLogWriter, IS
         };
 
     public Task Handle(TransactionCreatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Transaction.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
-        e.Transaction.TransferGroupId.HasValue ? "ledger.transfer.created" : "ledger.transaction.created",
-        e.Transaction.TransferGroupId.HasValue ? "Transfer" : "Transaction",
-        e.Transaction.TransferGroupId ?? e.Transaction.Id,
+        e.TransferGroupId.HasValue ? "ledger.transfer.created" : "ledger.transaction.created",
+        e.TransferGroupId.HasValue ? "Transfer" : "Transaction",
+        e.TransferGroupId ?? e.TransactionId,
         new
         {
-            transactionId = e.Transaction.Id,
-            accountId = e.Transaction.AccountId,
-            amount = e.Transaction.Amount,
-            occurredAtUtc = e.Transaction.OccurredAtUtc,
-            transferGroupId = e.Transaction.TransferGroupId,
-            transferKind = e.Transaction.TransferKind
+            transactionId = e.TransactionId,
+            accountId = e.AccountId,
+            amount = e.Amount,
+            occurredAtUtc = e.OccurredAtUtc,
+            transferGroupId = e.TransferGroupId,
+            transferKind = e.TransferKind
         },
         cancellationToken);
 
     public Task Handle(TransactionDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Transaction.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.transaction.deleted",
         "Transaction",
-        e.Transaction.Id,
-        new { transactionId = e.Transaction.Id, amount = e.Transaction.Amount, accountId = e.Transaction.AccountId },
+        e.TransactionId,
+        new { transactionId = e.TransactionId, amount = e.Amount, accountId = e.AccountId },
         cancellationToken);
 
     public Task Handle(BillCreatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Bill.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.bill.created",
         "Bill",
-        e.Bill.Id,
-        new { billId = e.Bill.Id, amount = e.Bill.Amount },
+        e.BillId,
+        new { billId = e.BillId, amount = e.Amount },
         cancellationToken);
 
     public Task Handle(BillUpdatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Bill.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.bill.updated",
         "Bill",
-        e.Bill.Id,
-        new { billId = e.Bill.Id, amount = e.Bill.Amount },
+        e.BillId,
+        new { billId = e.BillId, amount = e.Amount },
         cancellationToken);
 
     public Task Handle(BillDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Bill.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.bill.deleted",
         "Bill",
-        e.Bill.Id,
-        new { billId = e.Bill.Id, amount = e.Bill.Amount },
+        e.BillId,
+        new { billId = e.BillId, amount = e.Amount },
         cancellationToken);
 
     public Task Handle(AccountUpdatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Account.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.account.updated",
         "Account",
-        e.Account.Id,
-        new { accountId = e.Account.Id, name = e.Account.Name },
+        e.AccountId,
+        new { accountId = e.AccountId, name = e.Name },
         cancellationToken);
 
     public Task Handle(AccountDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Account.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.account.deleted",
         "Account",
-        e.Account.Id,
-        new { accountId = e.Account.Id, name = e.Account.Name },
+        e.AccountId,
+        new { accountId = e.AccountId, name = e.Name },
         cancellationToken);
 
     public Task Handle(LedgerUpdatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Ledger.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.ledger.updated",
         "Ledger",
-        e.Ledger.Id,
-        new { ledgerId = e.Ledger.Id, name = e.Ledger.Name },
+        e.LedgerId,
+        new { ledgerId = e.LedgerId, name = e.Name },
         cancellationToken);
 
     public Task Handle(LedgerDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Ledger.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.ledger.deleted",
         "Ledger",
-        e.Ledger.Id,
-        new { ledgerId = e.Ledger.Id, name = e.Ledger.Name },
+        e.LedgerId,
+        new { ledgerId = e.LedgerId, name = e.Name },
         cancellationToken);
 
     public Task Handle(TransferPlanUpdatedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.TransferPlan.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.transfer-plan.updated",
         "TransferPlan",
-        e.TransferPlan.Id,
-        new { transferPlanId = e.TransferPlan.Id },
+        e.TransferPlanId,
+        new { transferPlanId = e.TransferPlanId },
         cancellationToken);
 
     public Task Handle(TransferPlanDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.TransferPlan.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.transfer-plan.deleted",
         "TransferPlan",
-        e.TransferPlan.Id,
-        new { transferPlanId = e.TransferPlan.Id },
+        e.TransferPlanId,
+        new { transferPlanId = e.TransferPlanId },
         cancellationToken);
 
     public Task Handle(GoalDeletedDomainEvent e, CancellationToken cancellationToken = default) => AppendAsync(
-        e.Goal.TenantId,
+        e.TenantId,
         e.InitiatorUserId,
         "ledger.goal.deleted",
         "Goal",
-        e.Goal.Id,
-        new { goalId = e.Goal.Id, targetAmount = e.Goal.TargetAmount },
+        e.GoalId,
+        new { goalId = e.GoalId, targetAmount = e.TargetAmount },
         cancellationToken);
 
     private async Task AppendAsync(

@@ -15,7 +15,7 @@ internal sealed class UpdateReconciliationDiscrepancyHandler(
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
 
-        ReconciliationDiscrepancy? discrepancy = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken);
+        ReconciliationDiscrepancy? discrepancy = await repository.FindByIdAsync(tenantId, request.Id, cancellationToken).ConfigureAwait(false);
         if (discrepancy is null)
         {
             return Result.Failure(Error.NotFound("ReconciliationDiscrepancy.NotFound", "Discrepancy not found"));
@@ -39,7 +39,7 @@ internal sealed class UpdateReconciliationDiscrepancyHandler(
             return Result.Failure(Error.Validation("ReconciliationDiscrepancy.InvalidStatus", "Status must be Reviewed or Resolved"));
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

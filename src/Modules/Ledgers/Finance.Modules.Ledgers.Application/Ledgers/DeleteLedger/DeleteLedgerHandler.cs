@@ -4,7 +4,7 @@ using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Accounts.CreateAccount;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.Ledgers.DeleteLedger;
 
@@ -34,13 +34,13 @@ public sealed class DeleteLedgerHandler : ICommandHandler<DeleteLedgerCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        int accountCount = await _accountRepository.CountByLedgerAsync(tenantId, request.LedgerId, cancellationToken);
+        int accountCount = await _accountRepository.CountByLedgerAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (accountCount > 0)
         {
             return Result.Failure(Error.Conflict("Ledger.HasAccounts", "Cannot delete ledger with existing accounts"));
@@ -48,7 +48,7 @@ public sealed class DeleteLedgerHandler : ICommandHandler<DeleteLedgerCommand>
 
         ledger.PrepareForDeletion(_currentUser.UserId);
         _ledgerRepository.Remove(ledger);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

@@ -19,7 +19,7 @@ internal sealed class GetDashboardSummary : IEndpoint
         {
             Result<DashboardSummaryResponse> result = await sender.Send(
                 new GetDashboardSummaryQuery(),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 response => Results.Ok(response),

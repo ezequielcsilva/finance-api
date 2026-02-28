@@ -6,6 +6,7 @@ using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.TransferPlans.CreateTransferPlan;
@@ -36,13 +37,13 @@ public sealed class CreateTransferPlanHandler : ICommandHandler<CreateTransferPl
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? fromLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.FromLedgerId, cancellationToken);
+        Ledger? fromLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.FromLedgerId, cancellationToken).ConfigureAwait(false);
         if (fromLedger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "From ledger not found"));
         }
 
-        Ledger? toLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.ToLedgerId, cancellationToken);
+        Ledger? toLedger = await _ledgerRepository.FindByIdAsync(tenantId, request.ToLedgerId, cancellationToken).ConfigureAwait(false);
         if (toLedger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "To ledger not found"));
@@ -64,8 +65,8 @@ public sealed class CreateTransferPlanHandler : ICommandHandler<CreateTransferPl
             request.TransferKind,
             request.IsEnabled);
 
-        await _transferPlanRepository.AddAsync(transferPlan, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _transferPlanRepository.AddAsync(transferPlan, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -73,7 +74,7 @@ public sealed class CreateTransferPlanHandler : ICommandHandler<CreateTransferPl
             {
                 using IServiceScope scope = _scopeFactory.CreateScope();
                 IFinancialInsightsOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
-                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateTransferPlan, null, CancellationToken.None);
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateTransferPlan, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

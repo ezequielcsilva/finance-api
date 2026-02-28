@@ -32,7 +32,7 @@ public sealed class CreateCostCenterHandler : ICommandHandler<CreateCostCenterCo
             return Result.Failure<Guid>(Error.Validation("CostCenter.InvalidCode", "Code is required"));
         }
 
-        CostCenter? existing = await _repository.FindByCodeAsync(tenantId, code, cancellationToken);
+        CostCenter? existing = await _repository.FindByCodeAsync(tenantId, code, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
             return Result.Failure<Guid>(Error.Conflict("CostCenter.DuplicateCode", "A cost center with this code already exists"));
@@ -43,8 +43,8 @@ public sealed class CreateCostCenterHandler : ICommandHandler<CreateCostCenterCo
             request.Name.Trim(),
             code);
 
-        await _repository.AddAsync(costCenter, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _repository.AddAsync(costCenter, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(costCenter.Id);
     }

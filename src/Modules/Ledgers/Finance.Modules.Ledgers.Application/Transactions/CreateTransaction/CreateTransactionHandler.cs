@@ -51,7 +51,7 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Account not found"));
@@ -62,7 +62,7 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
             account.LedgerId,
             request.OccurredAtUtc.Year,
             request.OccurredAtUtc.Month,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
         if (periodClosed)
         {
             return Result.Failure<Guid>(new Error(
@@ -73,7 +73,7 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
 
         if (request.CategoryId.HasValue)
         {
-            Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken);
+            Category? category = await _categoryRepository.FindByIdAsync(tenantId, request.CategoryId.Value, cancellationToken).ConfigureAwait(false);
             if (category is null)
             {
                 return Result.Failure<Guid>(new Error("Category.NotFound", "Category not found", ErrorType.NotFound));
@@ -86,7 +86,7 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
 
         if (request.CostCenterId.HasValue)
         {
-            CostCenter? costCenter = await _costCenterRepository.FindByIdAsync(tenantId, request.CostCenterId.Value, cancellationToken);
+            CostCenter? costCenter = await _costCenterRepository.FindByIdAsync(tenantId, request.CostCenterId.Value, cancellationToken).ConfigureAwait(false);
             if (costCenter is null)
             {
                 return Result.Failure<Guid>(Error.NotFound("CostCenter.NotFound", "Cost center not found"));
@@ -110,8 +110,8 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
             tags,
             _currentUser.UserId);
 
-        await _transactionRepository.AddAsync(transaction, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _transactionRepository.AddAsync(transaction, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -123,7 +123,7 @@ public sealed class CreateTransactionHandler : ICommandHandler<CreateTransaction
                     tenantId,
                     FinancialInsightsTrigger.CreateTransaction,
                     request.Amount,
-                    CancellationToken.None);
+                    CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

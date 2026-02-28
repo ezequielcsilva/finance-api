@@ -4,6 +4,7 @@ using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
 using Finance.Modules.Ledgers.Domain.LedgerPeriods;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 
 namespace Finance.Modules.Ledgers.Application.LedgerPeriods.ReopenLedgerPeriod;
 
@@ -35,13 +36,13 @@ public sealed class ReopenLedgerPeriodHandler : ICommandHandler<ReopenLedgerPeri
             return Result.Failure(Error.Validation("LedgerPeriod.InvalidPeriod", "Year and month must be valid"));
         }
 
-        Finance.Modules.Ledgers.Domain.Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        LedgerPeriod? period = await _periodRepository.FindAsync(tenantId, request.LedgerId, request.Year, request.Month, cancellationToken);
+        LedgerPeriod? period = await _periodRepository.FindAsync(tenantId, request.LedgerId, request.Year, request.Month, cancellationToken).ConfigureAwait(false);
         if (period is null)
         {
             return Result.Failure(Error.NotFound("LedgerPeriod.NotFound", "Period not found or not closed"));
@@ -56,7 +57,7 @@ public sealed class ReopenLedgerPeriodHandler : ICommandHandler<ReopenLedgerPeri
             return Result.Failure(Error.Conflict("LedgerPeriod.NotClosed", ex.Message));
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

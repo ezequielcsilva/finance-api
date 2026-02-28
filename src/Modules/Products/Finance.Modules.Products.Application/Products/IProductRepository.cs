@@ -1,4 +1,4 @@
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 
 namespace Finance.Modules.Products.Application.Products;
 

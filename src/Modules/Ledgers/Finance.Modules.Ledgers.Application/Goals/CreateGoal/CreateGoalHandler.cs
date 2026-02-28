@@ -5,7 +5,8 @@ using Finance.Modules.Ledgers.Application.Abstractions.Data;
 using Finance.Modules.Ledgers.Application.FinancialInsights;
 using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finance.Modules.Ledgers.Application.Goals.CreateGoal;
@@ -36,7 +37,7 @@ public sealed class CreateGoalHandler : ICommandHandler<CreateGoalCommand, Guid>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
@@ -53,8 +54,8 @@ public sealed class CreateGoalHandler : ICommandHandler<CreateGoalCommand, Guid>
             request.ReserveAccountId,
             request.DayOfMonth);
 
-        await _goalRepository.AddAsync(goal, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _goalRepository.AddAsync(goal, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _ = Task.Run(async () =>
         {
@@ -62,7 +63,7 @@ public sealed class CreateGoalHandler : ICommandHandler<CreateGoalCommand, Guid>
             {
                 using IServiceScope scope = _scopeFactory.CreateScope();
                 IFinancialInsightsOrchestrator orchestrator = scope.ServiceProvider.GetRequiredService<IFinancialInsightsOrchestrator>();
-                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateGoal, null, CancellationToken.None);
+                await orchestrator.RefreshAlertsForTenantAsync(tenantId, FinancialInsightsTrigger.CreateGoal, null, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {

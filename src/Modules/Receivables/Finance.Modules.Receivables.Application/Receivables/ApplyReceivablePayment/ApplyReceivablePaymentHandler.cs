@@ -38,13 +38,13 @@ public sealed class ApplyReceivablePaymentHandler : ICommandHandler<ApplyReceiva
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Receivable? receivable = await _receivableRepository.FindByIdAsync(tenantId, request.ReceivableId, cancellationToken);
+        Receivable? receivable = await _receivableRepository.FindByIdAsync(tenantId, request.ReceivableId, cancellationToken).ConfigureAwait(false);
         if (receivable is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Receivable.NotFound", "Receivable not found"));
         }
 
-        Finance.Modules.Ledgers.Domain.Account? account = await _accountRepository.FindByIdAsync(tenantId, request.DepositAccountId, cancellationToken);
+        Finance.Modules.Ledgers.Domain.Accounts.Account? account = await _accountRepository.FindByIdAsync(tenantId, request.DepositAccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Deposit account not found"));
@@ -69,7 +69,7 @@ public sealed class ApplyReceivablePaymentHandler : ICommandHandler<ApplyReceiva
                         $"Recebimento: {receivable.Customer.Name} - {receivable.Description}",
                         request.OccurredAtUtc,
                         null),
-                    cancellationToken);
+                    cancellationToken).ConfigureAwait(false);
 
                 if (txResult.IsFailure)
                 {
@@ -87,8 +87,8 @@ public sealed class ApplyReceivablePaymentHandler : ICommandHandler<ApplyReceiva
                 request.DepositAccountId,
                 linkedTransactionId);
 
-            await _paymentRepository.AddAsync(payment, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _paymentRepository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return Result.Success(payment.Id);
         }

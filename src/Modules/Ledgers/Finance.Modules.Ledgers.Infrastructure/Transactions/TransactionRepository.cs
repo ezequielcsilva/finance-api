@@ -16,13 +16,14 @@ internal sealed class TransactionRepository : ITransactionRepository
 
     public async Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Transactions.AddAsync(transaction, cancellationToken);
+        await _dbContext.Transactions.AddAsync(transaction, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Transactions
-            .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyDictionary<Guid, LinkedTransactionInfo>> GetLinkedInfoByIdsAsync(
@@ -42,20 +43,23 @@ internal sealed class TransactionRepository : ITransactionRepository
             .ToDictionaryAsync(
                 t => t.Id,
                 t => new LinkedTransactionInfo(t.Amount, DateOnly.FromDateTime(t.OccurredAtUtc)),
-                cancellationToken);
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<bool> ExistsByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Transactions
-            .AnyAsync(t => t.TenantId == tenantId && t.AccountId == accountId, cancellationToken);
+            .AnyAsync(t => t.TenantId == tenantId && t.AccountId == accountId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<decimal> GetBalanceByAccountAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         decimal? sum = await _dbContext.Transactions
             .Where(t => t.TenantId == tenantId && t.AccountId == accountId)
-            .SumAsync(t => (decimal?)t.Amount, cancellationToken);
+            .SumAsync(t => (decimal?)t.Amount, cancellationToken)
+            .ConfigureAwait(false);
         return sum ?? 0m;
     }
 
@@ -63,7 +67,8 @@ internal sealed class TransactionRepository : ITransactionRepository
     {
         await _dbContext.Transactions
             .Where(t => t.TenantId == tenantId && t.AccountId == accountId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByAccountAndDateRangeAsync(
@@ -83,12 +88,13 @@ internal sealed class TransactionRepository : ITransactionRepository
                 && t.OccurredAtUtc >= fromUtc && t.OccurredAtUtc <= toUtc)
             .OrderByDescending(t => t.OccurredAtUtc);
 
-        int totalCount = await query.CountAsync(cancellationToken);
+        int totalCount = await query.CountAsync(cancellationToken).ConfigureAwait(false);
 
         List<Transaction> items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
         return (items, totalCount);
     }
@@ -99,7 +105,8 @@ internal sealed class TransactionRepository : ITransactionRepository
         var end = start.AddMonths(1);
 
         return await _dbContext.Transactions
-            .CountAsync(t => t.TenantId == tenantId && t.OccurredAtUtc >= start && t.OccurredAtUtc < end, cancellationToken);
+            .CountAsync(t => t.TenantId == tenantId && t.OccurredAtUtc >= start && t.OccurredAtUtc < end, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<decimal> GetSpentByCategoryInPeriodAsync(Guid tenantId, Guid categoryId, int year, int month, CancellationToken cancellationToken = default)
@@ -113,7 +120,8 @@ internal sealed class TransactionRepository : ITransactionRepository
                 && t.OccurredAtUtc >= start
                 && t.OccurredAtUtc < end
                 && t.Amount < 0)
-            .SumAsync(t => (decimal?)-t.Amount, cancellationToken);
+            .SumAsync(t => (decimal?)-t.Amount, cancellationToken)
+            .ConfigureAwait(false);
 
         return sum ?? 0m;
     }
@@ -139,7 +147,8 @@ internal sealed class TransactionRepository : ITransactionRepository
                 && t.Description == description
                 && t.TransferGroupId == null
                 && t.ReversalOfTransactionId == null,
-                cancellationToken);
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public void Remove(Transaction transaction)

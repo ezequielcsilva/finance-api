@@ -17,7 +17,7 @@ internal sealed class CreateTenant : IEndpoint
     {
         app.MapPost("tenants", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<Guid> result = await sender.Send(new CreateTenantCommand(request.Name), cancellationToken);
+            Result<Guid> result = await sender.Send(new CreateTenantCommand(request.Name), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 id => Results.Ok(new { Id = id }),

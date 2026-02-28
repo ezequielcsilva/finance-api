@@ -20,7 +20,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
     {
         await Factory.SeedTestDataAsync();
 
-        HttpResponseMessage response = await HttpClient.GetAsync("/api/v1/ledgers");
+        HttpResponseMessage response = await HttpClient.GetAsync(new Uri("/api/v1/ledgers", UriKind.Relative));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -32,7 +32,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         await Factory.SeedTestDataAsync();
         using HttpClient clientNoTenant = Factory.CreateClient();
 
-        HttpResponseMessage response = await clientNoTenant.GetAsync("/api/v1/ledgers");
+        HttpResponseMessage response = await clientNoTenant.GetAsync(new Uri("/api/v1/ledgers", UriKind.Relative));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -55,7 +55,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
         // No TestServer o Quartz não está disponível; usamos o endpoint de geração
         // para exercitar a mesma lógica que o ProcessOutboxJob dispara (InstallmentPlanCreated → handler).
         var generateResponse = await HttpClient.PostAsync(
-            $"/api/v1/installment-plans/{planId}/generate-planned-transactions",
+            new Uri($"/api/v1/installment-plans/{planId}/generate-planned-transactions", UriKind.Relative),
             null);
         if (!generateResponse.IsSuccessStatusCode)
         {
@@ -182,7 +182,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
             totalAmount: 800m);
 
         await HttpClient.PostAsync(
-            $"/api/v1/installment-plans/{planId}/generate-planned-transactions",
+            new Uri($"/api/v1/installment-plans/{planId}/generate-planned-transactions", UriKind.Relative),
             null);
 
         var plannedBefore = await HttpClient.GetFromJsonAsync<List<PlannedTransactionDto>>(
@@ -272,7 +272,7 @@ public sealed class LedgersIntegrationTests(FinanceApiFactory factory) : BaseInt
                 yy++;
             }
             await HttpClient.PostAsync(
-                $"/api/v1/planned-transactions/generate-month?year={yy}&month={ym}",
+                new Uri($"/api/v1/planned-transactions/generate-month?year={yy}&month={ym}", UriKind.Relative),
                 null);
         }
 

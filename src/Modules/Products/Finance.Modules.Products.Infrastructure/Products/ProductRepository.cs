@@ -1,5 +1,5 @@
 using Finance.Modules.Products.Application.Products;
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 using Finance.Modules.Products.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,14 +22,16 @@ internal sealed class ProductRepository : IProductRepository
     public async Task<Product?> FindByIdAsync(Guid tenantId, Guid productId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Products
-            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == productId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == productId, cancellationToken)
+;
     }
 
     public async Task<Product?> FindBySkuAsync(Guid tenantId, string sku, CancellationToken cancellationToken = default)
     {
         string normalizedSku = sku.Trim().ToUpperInvariant();
         return await _dbContext.Products
-            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Sku == normalizedSku, cancellationToken);
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Sku == normalizedSku, cancellationToken)
+;
     }
 
     public async Task<IReadOnlyList<Product>> GetByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -37,7 +39,8 @@ internal sealed class ProductRepository : IProductRepository
         return await _dbContext.Products
             .Where(p => p.TenantId == tenantId)
             .OrderBy(p => p.Name)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+;
     }
 
     public void Remove(Product product)

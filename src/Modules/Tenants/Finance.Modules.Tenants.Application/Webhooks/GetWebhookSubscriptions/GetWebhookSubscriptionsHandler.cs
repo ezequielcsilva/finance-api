@@ -14,7 +14,7 @@ internal sealed class GetWebhookSubscriptionsHandler(
         CancellationToken cancellationToken)
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
-        var subscriptions = await repository.GetByTenantIdAsync(tenantId, cancellationToken);
+        var subscriptions = await repository.GetByTenantIdAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = subscriptions
             .Select(s => new WebhookSubscriptionResponse(

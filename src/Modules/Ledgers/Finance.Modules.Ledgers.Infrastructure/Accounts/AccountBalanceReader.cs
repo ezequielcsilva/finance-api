@@ -25,26 +25,40 @@ internal sealed class AccountBalanceReader : IAccountBalanceReader
             return new Dictionary<Guid, (Guid LedgerId, decimal Balance)>();
         }
 
-        await using var connection = new NpgsqlConnection(_connectionString);
-        await connection.OpenAsync(cancellationToken);
+        var connection = new NpgsqlConnection(_connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
-        cmd.CommandText = @"
+            using NpgsqlCommand cmd = connection.CreateCommand();
+            cmd.CommandText = @"
             SELECT a.id, a.ledger_id, COALESCE(SUM(t.amount), 0) AS balance
             FROM ledger.accounts a
             LEFT JOIN ledger.transactions t ON t.account_id = a.id AND t.tenant_id = a.tenant_id
             WHERE a.tenant_id = @tenantId AND a.id = ANY(@accountIds)
             GROUP BY a.id, a.ledger_id";
-        cmd.Parameters.AddWithValue("@tenantId", tenantId);
-        cmd.Parameters.AddWithValue("@accountIds", ids);
+            cmd.Parameters.AddWithValue("@tenantId", tenantId);
+            cmd.Parameters.AddWithValue("@accountIds", ids);
 
-        var result = new Dictionary<Guid, (Guid LedgerId, decimal Balance)>();
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            result[reader.GetGuid(0)] = (reader.GetGuid(1), reader.GetDecimal(2));
+            var result = new Dictionary<Guid, (Guid LedgerId, decimal Balance)>();
+            var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    result[reader.GetGuid(0)] = (reader.GetGuid(1), reader.GetDecimal(2));
+                }
+            }
+            finally
+            {
+                await reader.DisposeAsync().ConfigureAwait(false);
+            }
+
+            return result;
         }
-
-        return result;
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 }

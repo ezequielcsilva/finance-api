@@ -14,7 +14,7 @@ internal sealed class BootstrapMe : IEndpoint
     {
         app.MapPost("me/bootstrap", async (IBootstrapService bootstrapService, CancellationToken cancellationToken) =>
         {
-            BootstrapResult result = await bootstrapService.BootstrapAsync(cancellationToken);
+            BootstrapResult result = await bootstrapService.BootstrapAsync(cancellationToken).ConfigureAwait(false);
 
             return Results.Ok(new
             {

@@ -1,10 +1,19 @@
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.Bills;
 
-public sealed record BillCreatedDomainEvent(Bill Bill, Guid? InitiatorUserId = null) : DomainEvent, IInitiatorDomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs/value types para serialização/outbox.
+/// </summary>
+public sealed record BillCreatedDomainEvent(
+    Guid TenantId,
+    Guid BillId,
+    Guid LedgerId,
+    decimal Amount,
+    int DueDay,
+    string Frequency,
+    Guid? InitiatorUserId = null) : DomainEvent, IInitiatorDomainEvent;
 
-public sealed record BillUpdatedDomainEvent(Bill Bill, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+public sealed record BillUpdatedDomainEvent(Guid TenantId, Guid BillId, decimal Amount, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
 
-public sealed record BillDeletedDomainEvent(Bill Bill, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+public sealed record BillDeletedDomainEvent(Guid TenantId, Guid BillId, decimal Amount, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;

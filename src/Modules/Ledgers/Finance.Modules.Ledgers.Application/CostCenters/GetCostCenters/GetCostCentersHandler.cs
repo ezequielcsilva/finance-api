@@ -20,7 +20,7 @@ public sealed class GetCostCentersHandler : IQueryHandler<GetCostCentersQuery, I
         CancellationToken cancellationToken)
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
-        IReadOnlyList<Domain.CostCenters.CostCenter> items = await _repository.GetAllForTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Domain.CostCenters.CostCenter> items = await _repository.GetAllForTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<CostCenterResponse> response = items.Select(c => new CostCenterResponse(c.Id, c.Name, c.Code)).ToList();
         return Result.Success(response);
     }

@@ -26,14 +26,14 @@ public sealed class UpdateCategoryBudgetHandler : ICommandHandler<UpdateCategory
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        CategoryBudget? budget = await _repository.FindByIdAsync(tenantId, request.CategoryBudgetId, cancellationToken);
+        CategoryBudget? budget = await _repository.FindByIdAsync(tenantId, request.CategoryBudgetId, cancellationToken).ConfigureAwait(false);
         if (budget is null)
         {
             return Result.Failure(Error.NotFound("CategoryBudget.NotFound", "Category budget not found"));
         }
 
         budget.UpdateAmount(request.AmountPlanned);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

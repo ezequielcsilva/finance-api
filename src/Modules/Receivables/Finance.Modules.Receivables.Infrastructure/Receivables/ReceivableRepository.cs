@@ -16,20 +16,20 @@ internal sealed class ReceivableRepository : IReceivableRepository
 
     public async Task AddAsync(Receivable receivable, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Receivables.AddAsync(receivable, cancellationToken);
+        await _dbContext.Receivables.AddAsync(receivable, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Receivable?> FindByIdAsync(Guid tenantId, Guid receivableId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Receivables
-            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == receivableId, cancellationToken);
+            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == receivableId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Receivable?> FindByIdWithCustomerAsync(Guid tenantId, Guid receivableId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Receivables
             .Include(r => r.Customer)
-            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == receivableId, cancellationToken);
+            .FirstOrDefaultAsync(r => r.TenantId == tenantId && r.Id == receivableId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<Receivable>> GetWithCustomerAsync(
@@ -64,12 +64,12 @@ internal sealed class ReceivableRepository : IReceivableRepository
             query = query.Where(r => r.DueDate <= dueTo.Value);
         }
 
-        return await query.OrderByDescending(r => r.DueDate).ToListAsync(cancellationToken);
+        return await query.OrderByDescending(r => r.DueDate).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> ExistsByCustomerAsync(Guid tenantId, Guid customerId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Receivables
-            .AnyAsync(r => r.TenantId == tenantId && r.CustomerId == customerId, cancellationToken);
+            .AnyAsync(r => r.TenantId == tenantId && r.CustomerId == customerId, cancellationToken).ConfigureAwait(false);
     }
 }

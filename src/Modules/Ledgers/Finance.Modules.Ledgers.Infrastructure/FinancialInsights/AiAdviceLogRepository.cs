@@ -16,7 +16,7 @@ internal sealed class AiAdviceLogRepository : IAiAdviceLogRepository
 
     public async Task AddAsync(AiAdviceLog log, CancellationToken cancellationToken = default)
     {
-        await _dbContext.AiAdviceLogs.AddAsync(log, cancellationToken);
+        await _dbContext.AiAdviceLogs.AddAsync(log, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<AiAdviceLog?> GetLatestByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -24,6 +24,7 @@ internal sealed class AiAdviceLogRepository : IAiAdviceLogRepository
         return await _dbContext.AiAdviceLogs
             .Where(l => l.TenantId == tenantId)
             .OrderByDescending(l => l.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

@@ -16,7 +16,7 @@ internal sealed class GetWebhookDeliveriesHandler(
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
 
-        WebhookSubscription? subscription = await subscriptionRepository.FindByIdAsync(tenantId, request.SubscriptionId, cancellationToken);
+        WebhookSubscription? subscription = await subscriptionRepository.FindByIdAsync(tenantId, request.SubscriptionId, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
         {
             return Result.Failure<IReadOnlyList<WebhookDeliveryResponse>>(Error.NotFound("Webhook.NotFound", "Inscrição não encontrada."));
@@ -26,7 +26,7 @@ internal sealed class GetWebhookDeliveriesHandler(
             tenantId,
             request.SubscriptionId,
             request.Limit,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         var response = deliveries
             .Select(d => new WebhookDeliveryResponse(

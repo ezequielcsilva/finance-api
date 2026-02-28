@@ -15,12 +15,11 @@ internal sealed class CreateWebhookSubscriptionHandler(
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
 
-        foreach (string evt in request.Events)
+        string? invalidEvent = request.Events
+            .FirstOrDefault(evt => !WebhookEventTypes.All.Contains(evt.Trim().ToLowerInvariant()));
+        if (invalidEvent is not null)
         {
-            if (!WebhookEventTypes.All.Contains(evt.Trim().ToLowerInvariant()))
-            {
-                return Result.Failure<Guid>(Error.Validation("Webhook.InvalidEvent", $"Tipo de evento inválido: {evt}"));
-            }
+            return Result.Failure<Guid>(Error.Validation("Webhook.InvalidEvent", $"Tipo de evento inválido: {invalidEvent}"));
         }
 
         var subscription = WebhookSubscription.Create(

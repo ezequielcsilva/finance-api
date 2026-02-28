@@ -51,7 +51,7 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Account? creditCardAccount = await _accountRepository.FindByIdAsync(tenantId, request.CreditCardAccountId, cancellationToken);
+        Account? creditCardAccount = await _accountRepository.FindByIdAsync(tenantId, request.CreditCardAccountId, cancellationToken).ConfigureAwait(false);
         if (creditCardAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Credit card account not found"));
@@ -67,7 +67,7 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
             return Result.Failure<Guid>(Error.Failure("Account.NoPaymentAccount", "Credit card has no payment account configured"));
         }
 
-        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, creditCardAccount.PaymentAccountId.Value, cancellationToken);
+        Account? paymentAccount = await _accountRepository.FindByIdAsync(tenantId, creditCardAccount.PaymentAccountId.Value, cancellationToken).ConfigureAwait(false);
         if (paymentAccount is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
@@ -83,13 +83,13 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
             return Result.Failure<Guid>(Error.Failure("PayCreditCard.InvalidAmount", "Amount must be positive"));
         }
 
-        await _categorySeeder.EnsureSeededAsync(cancellationToken);
+        await _categorySeeder.EnsureSeededAsync(cancellationToken).ConfigureAwait(false);
 
         Category? transferCategory = await _categoryRepository.FindByGroupNameAsync(
             tenantId,
             DefaultCategories.Transfers,
             DefaultCategories.CreditCardPayment,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (transferCategory is null)
         {
@@ -124,9 +124,9 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
             transferCategory.Id,
             actorUserId);
 
-        await _transactionRepository.AddAsync(debitTransaction, cancellationToken);
-        await _transactionRepository.AddAsync(creditTransaction, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _transactionRepository.AddAsync(debitTransaction, cancellationToken).ConfigureAwait(false);
+        await _transactionRepository.AddAsync(creditTransaction, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         DateOnly statementDueDate = request.StatementDueDate
             ?? BillingCycleCalculator.Compute(
@@ -135,13 +135,13 @@ public sealed class PayCreditCardHandler : ICommandHandler<PayCreditCardCommand,
                 creditCardAccount.DueDay ?? 1).DueDate;
 
         IReadOnlyList<PlannedTransaction> pendingInstallments = await _plannedTransactionRepository
-            .GetPendingInstallmentsForCreditCardByDueDateAsync(tenantId, creditCardAccount.Id, statementDueDate, cancellationToken);
+            .GetPendingInstallmentsForCreditCardByDueDateAsync(tenantId, creditCardAccount.Id, statementDueDate, cancellationToken).ConfigureAwait(false);
 
         foreach (PlannedTransaction planned in pendingInstallments)
         {
             _ = await _sender.Send(
                 new ExecutePlannedTransactionCommand(planned.Id),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success(transferGroupId);

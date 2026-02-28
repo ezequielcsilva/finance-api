@@ -46,7 +46,7 @@ internal sealed class AiAdviceService : IAiAdviceService
     {
         string snapshotHash = FinancialSnapshotHash.Compute(snapshot);
 
-        TenantAiAdviceSettings? settings = await _settingsRepository.FindByTenantAsync(tenantId, cancellationToken);
+        TenantAiAdviceSettings? settings = await _settingsRepository.FindByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (settings is null)
         {
             settings = TenantAiAdviceSettings.Create(tenantId,
@@ -55,11 +55,11 @@ internal sealed class AiAdviceService : IAiAdviceService
                 _options.Value.BillsCluster15To20RatioThreshold,
                 _options.Value.CardUtilizationPctThreshold,
                 _options.Value.LargeTransactionAmountThreshold);
-            await _settingsRepository.AddAsync(settings, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _settingsRepository.AddAsync(settings, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        AiAdviceLog? lastLog = await _logRepository.GetLatestByTenantAsync(tenantId, cancellationToken);
+        AiAdviceLog? lastLog = await _logRepository.GetLatestByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         if (lastLog is not null && lastLog.SnapshotHash == snapshotHash)
         {
@@ -87,7 +87,7 @@ internal sealed class AiAdviceService : IAiAdviceService
 
         string prompt = BuildPrompt(snapshot);
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        AiAdviceProviderResult providerResult = await _provider.GetAdviceAsync(prompt, cancellationToken);
+        AiAdviceProviderResult providerResult = await _provider.GetAdviceAsync(prompt, cancellationToken).ConfigureAwait(false);
         sw.Stop();
         FinancialInsightsMetrics.AiAdviceDurationMs.Record(sw.ElapsedMilliseconds);
 
@@ -108,8 +108,8 @@ internal sealed class AiAdviceService : IAiAdviceService
             providerResult.CompletionTokens,
             providerResult.ResponseSummary ?? string.Empty);
 
-        await _logRepository.AddAsync(log, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _logRepository.AddAsync(log, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

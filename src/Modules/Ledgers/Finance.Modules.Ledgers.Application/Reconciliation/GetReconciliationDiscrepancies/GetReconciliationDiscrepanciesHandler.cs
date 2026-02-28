@@ -28,7 +28,7 @@ public sealed class GetReconciliationDiscrepanciesHandler : IQueryHandler<GetRec
             tenantId,
             request.Status,
             request.AccountId,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<ReconciliationDiscrepancyResponse> responses = dtos
             .Select(d =>

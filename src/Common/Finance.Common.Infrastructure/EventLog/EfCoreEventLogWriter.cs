@@ -39,8 +39,8 @@ internal sealed class EfCoreEventLogWriter : IEventLogWriter
                 Data = dataJson
             };
 
-            await _dbContext.EventLog.AddAsync(entity, ct);
-            await _dbContext.SaveChangesAsync(ct);
+            await _dbContext.EventLog.AddAsync(entity, ct).ConfigureAwait(false);
+            await _dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

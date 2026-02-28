@@ -1,4 +1,4 @@
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Goals;
 
 namespace Finance.Modules.Ledgers.Application.Goals;
 

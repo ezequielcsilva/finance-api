@@ -26,7 +26,7 @@ public sealed class UpdateCostCenterHandler : ICommandHandler<UpdateCostCenterCo
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        CostCenter? costCenter = await _repository.FindByIdAsync(tenantId, request.CostCenterId, cancellationToken);
+        CostCenter? costCenter = await _repository.FindByIdAsync(tenantId, request.CostCenterId, cancellationToken).ConfigureAwait(false);
         if (costCenter is null)
         {
             return Result.Failure(Error.NotFound("CostCenter.NotFound", "Cost center not found"));
@@ -38,14 +38,14 @@ public sealed class UpdateCostCenterHandler : ICommandHandler<UpdateCostCenterCo
             return Result.Failure(Error.Validation("CostCenter.InvalidCode", "Code is required"));
         }
 
-        CostCenter? existingByCode = await _repository.FindByCodeAsync(tenantId, code, cancellationToken);
+        CostCenter? existingByCode = await _repository.FindByCodeAsync(tenantId, code, cancellationToken).ConfigureAwait(false);
         if (existingByCode is not null && existingByCode.Id != costCenter.Id)
         {
             return Result.Failure(Error.Conflict("CostCenter.DuplicateCode", "A cost center with this code already exists"));
         }
 
         costCenter.Update(request.Name.Trim(), code);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

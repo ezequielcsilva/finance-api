@@ -28,7 +28,7 @@ O frontend (finance-app) possui 18 telas principais, sendo 12 do protótipo base
 | **Contas** | Listar contas | `GET /accounts` | OK |
 | | Listar catálogo de bancos | `GET /banks` | OK |
 | | Criar conta corrente | `POST /accounts` | OK |
-| | Criar cartão | `POST /accounts/credit-card` | OK |
+| | Criar cartão | `POST /accounts` (accountType=1) | OK |
 | | Editar conta | `PATCH /accounts/{id}` | OK |
 | | Excluir conta | `DELETE /accounts/{id}` | OK |
 | **Conta Detalhe** | Transações da conta | `GET /accounts/{id}/transactions` | OK |

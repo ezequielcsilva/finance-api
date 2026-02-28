@@ -38,7 +38,8 @@ internal sealed class LgpdRetentionJob : IJob
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddMonths(-months);
         int deleted = await _eventLogDbContext.EventLog
             .Where(e => e.OccurredAtUtc < cutoff)
-            .ExecuteDeleteAsync(context.CancellationToken);
+            .ExecuteDeleteAsync(context.CancellationToken)
+            .ConfigureAwait(false);
 
         if (deleted > 0 && _logger.IsEnabled(LogLevel.Information))
         {

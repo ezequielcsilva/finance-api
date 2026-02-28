@@ -19,23 +19,29 @@ internal sealed class IntegrationEventConsumer<TIntegrationEvent>(IDbConnectionF
 {
     public async Task Consume(ConsumeContext<TIntegrationEvent> context)
     {
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-
-        TIntegrationEvent integrationEvent = context.Message;
-
-        var inboxMessage = new
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
+        try
         {
-            integrationEvent.Id,
-            Type = integrationEvent.GetType().Name,
-            Content = JsonConvert.SerializeObject(integrationEvent, SerializerSettings.Instance),
-            integrationEvent.OccurredOnUtc
-        };
+            TIntegrationEvent integrationEvent = context.Message;
 
-        const string sql = """
-            INSERT INTO analytics.inbox_messages(id, type, content, occurred_on_utc)
-            VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
-            """;
+            var inboxMessage = new
+            {
+                integrationEvent.Id,
+                Type = integrationEvent.GetType().Name,
+                Content = JsonConvert.SerializeObject(integrationEvent, SerializerSettings.Instance),
+                integrationEvent.OccurredOnUtc
+            };
 
-        await connection.ExecuteAsync(sql, inboxMessage);
+            const string sql = """
+                INSERT INTO analytics.inbox_messages(id, type, content, occurred_on_utc)
+                VALUES (@Id, @Type, @Content::jsonb, @OccurredOnUtc)
+                """;
+
+            await connection.ExecuteAsync(sql, inboxMessage);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
     }
 }

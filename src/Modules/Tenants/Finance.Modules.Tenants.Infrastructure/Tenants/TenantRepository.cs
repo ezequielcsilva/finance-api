@@ -16,6 +16,6 @@ internal sealed class TenantRepository : ITenantRepository
 
     public async Task AddAsync(Tenant tenant, CancellationToken cancellationToken = default)
     {
-        await _dbContext.Tenants.AddAsync(tenant, cancellationToken);
+        await _dbContext.Tenants.AddAsync(tenant, cancellationToken).ConfigureAwait(false);
     }
 }

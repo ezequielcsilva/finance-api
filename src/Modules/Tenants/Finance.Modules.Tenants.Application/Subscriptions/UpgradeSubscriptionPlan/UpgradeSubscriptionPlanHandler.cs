@@ -12,14 +12,14 @@ internal sealed class UpgradeSubscriptionPlanHandler(
 {
     public async Task<Result> Handle(UpgradeSubscriptionPlanCommand request, CancellationToken cancellationToken)
     {
-        Subscription? subscription = await subscriptionRepository.GetActiveByTenantIdAsync(request.TenantId, cancellationToken);
+        Subscription? subscription = await subscriptionRepository.GetActiveByTenantIdAsync(request.TenantId, cancellationToken).ConfigureAwait(false);
         if (subscription is null)
         {
             return Result.Failure(Error.NotFound("Subscription.NotFound", "Assinatura ativa não encontrada para o tenant."));
         }
 
         subscription.UpgradePlan(request.NewPlan);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

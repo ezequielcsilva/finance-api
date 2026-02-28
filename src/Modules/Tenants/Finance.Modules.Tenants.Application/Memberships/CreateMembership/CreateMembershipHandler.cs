@@ -26,7 +26,7 @@ public sealed class CreateMembershipHandler : ICommandHandler<CreateMembershipCo
         Membership? existingMembership = await _membershipRepository.FindByTenantAndUserAsync(
             tenantId,
             request.UserId,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (existingMembership != null)
         {
@@ -35,8 +35,8 @@ public sealed class CreateMembershipHandler : ICommandHandler<CreateMembershipCo
 
         var membership = Membership.Create(tenantId, request.UserId, request.Role);
 
-        await _membershipRepository.AddAsync(membership, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _membershipRepository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(membership.Id);
     }

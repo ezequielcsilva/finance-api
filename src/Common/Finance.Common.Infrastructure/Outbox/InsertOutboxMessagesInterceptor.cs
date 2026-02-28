@@ -40,7 +40,8 @@ public sealed class InsertOutboxMessagesInterceptor : SaveChangesInterceptor
             .Select(domainEvent => new OutboxMessage
             {
                 Id = domainEvent.Id,
-                Type = domainEvent.GetType().Name,
+                Type = domainEvent.GetType().AssemblyQualifiedName
+                    ?? throw new InvalidOperationException($"AssemblyQualifiedName null for {domainEvent.GetType().FullName}"),
                 Content = JsonConvert.SerializeObject(domainEvent, SerializerSettings.Instance),
                 OccurredOnUtc = DateTime.SpecifyKind(domainEvent.OccurredOnUtc, DateTimeKind.Utc),
                 TraceParent = traceParent,

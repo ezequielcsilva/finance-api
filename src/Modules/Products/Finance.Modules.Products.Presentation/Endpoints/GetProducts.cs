@@ -16,7 +16,7 @@ internal sealed class GetProducts : IEndpoint
     {
         app.MapGet("products", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<ProductResponse>> result = await sender.Send(new GetProductsQuery(), cancellationToken);
+            Result<IReadOnlyList<ProductResponse>> result = await sender.Send(new GetProductsQuery(), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 response => Results.Ok(response),

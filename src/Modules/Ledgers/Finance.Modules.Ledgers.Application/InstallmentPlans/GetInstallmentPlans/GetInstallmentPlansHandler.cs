@@ -25,13 +25,13 @@ public sealed class GetInstallmentPlansHandler : IQueryHandler<GetInstallmentPla
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<InstallmentPlan> plans = await _repository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<InstallmentPlan> plans = await _repository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
 
         var response = new List<InstallmentPlanResponse>();
         foreach (InstallmentPlan p in plans)
         {
-            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(p.Id, cancellationToken);
-            IReadOnlyList<int> settledNumbers = await _settlementRepository.GetSettledInstallmentNumbersAsync(p.Id, cancellationToken);
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(p.Id, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<int> settledNumbers = await _settlementRepository.GetSettledInstallmentNumbersAsync(p.Id, cancellationToken).ConfigureAwait(false);
             decimal remaining = p.GetRemainingBalance(totalSettled);
 
             response.Add(new InstallmentPlanResponse(

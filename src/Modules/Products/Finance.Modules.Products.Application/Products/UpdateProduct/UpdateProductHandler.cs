@@ -2,6 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Products.Application.Abstractions.Data;
+using Finance.Modules.Products.Domain.Products;
 
 namespace Finance.Modules.Products.Application.Products.UpdateProduct;
 
@@ -22,13 +23,13 @@ public sealed class UpdateProductHandler : ICommandHandler<UpdateProductCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Domain.Product? product = await _repository.FindByIdAsync(tenantId, request.ProductId, cancellationToken);
+        Product? product = await _repository.FindByIdAsync(tenantId, request.ProductId, cancellationToken);
         if (product is null)
         {
             return Result.Failure(Error.NotFound("Product.NotFound", "Product not found"));
         }
 
-        Domain.Product? duplicateSku = await _repository.FindBySkuAsync(tenantId, request.Sku, cancellationToken);
+        Product? duplicateSku = await _repository.FindBySkuAsync(tenantId, request.Sku, cancellationToken);
         if (duplicateSku is not null && duplicateSku.Id != request.ProductId)
         {
             return Result.Failure(Error.Conflict("Product.SkuDuplicate", "A product with this SKU already exists"));

@@ -22,7 +22,7 @@ internal sealed class BackgroundImportQueue : IBackgroundImportQueue
 
     public async ValueTask<ImportQueueItem> ReadAsync(CancellationToken cancellationToken = default)
     {
-        ImportQueueItem item = await _channel.Reader.ReadAsync(cancellationToken);
+        ImportQueueItem item = await _channel.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
         Interlocked.Decrement(ref _count);
         return item;
     }

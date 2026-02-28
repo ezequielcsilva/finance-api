@@ -17,11 +17,11 @@ internal sealed class UserProfileRepository : IUserProfileRepository
     public async Task<UserProfile?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.UserProfiles
-            .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task AddAsync(UserProfile userProfile, CancellationToken cancellationToken = default)
     {
-        await _dbContext.UserProfiles.AddAsync(userProfile, cancellationToken);
+        await _dbContext.UserProfiles.AddAsync(userProfile, cancellationToken).ConfigureAwait(false);
     }
 }

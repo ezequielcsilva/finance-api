@@ -16,7 +16,7 @@ internal sealed class InstallmentPlanRepository : IInstallmentPlanRepository
 
     public async Task AddAsync(InstallmentPlan installmentPlan, CancellationToken cancellationToken = default)
     {
-        await _dbContext.InstallmentPlans.AddAsync(installmentPlan, cancellationToken);
+        await _dbContext.InstallmentPlans.AddAsync(installmentPlan, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<InstallmentPlan?> FindByIdAsync(Guid tenantId, Guid installmentPlanId, CancellationToken cancellationToken = default)
@@ -25,7 +25,8 @@ internal sealed class InstallmentPlanRepository : IInstallmentPlanRepository
         // (que depende de ICurrentTenant no escopo) falhe quando o contexto é processado fora do HTTP (ex.: inbox).
         return await _dbContext.InstallmentPlans
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == installmentPlanId, cancellationToken);
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == installmentPlanId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<InstallmentPlan>> GetByTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -33,6 +34,7 @@ internal sealed class InstallmentPlanRepository : IInstallmentPlanRepository
         return await _dbContext.InstallmentPlans
             .Where(p => p.TenantId == tenantId)
             .OrderByDescending(p => p.CreatedAtUtc)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

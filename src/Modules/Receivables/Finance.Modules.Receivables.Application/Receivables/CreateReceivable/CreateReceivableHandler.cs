@@ -2,6 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Ledgers.Application.Ledgers.CreateLedger;
+using Finance.Modules.Ledgers.Domain.Ledgers;
 using Finance.Modules.Receivables.Application.Abstractions.Data;
 using Finance.Modules.Receivables.Application.Customers;
 using Finance.Modules.Receivables.Domain.Customers;
@@ -35,13 +36,13 @@ public sealed class CreateReceivableHandler : ICommandHandler<CreateReceivableCo
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Finance.Modules.Ledgers.Domain.Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken);
+        Ledger? ledger = await _ledgerRepository.FindByIdAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
         if (ledger is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken);
+        Customer? customer = await _customerRepository.FindByIdAsync(tenantId, request.CustomerId, cancellationToken).ConfigureAwait(false);
         if (customer is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Customer.NotFound", "Customer not found"));
@@ -58,8 +59,8 @@ public sealed class CreateReceivableHandler : ICommandHandler<CreateReceivableCo
                 request.DueDate,
                 request.IssuedAtUtc);
 
-            await _repository.AddAsync(receivable, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _repository.AddAsync(receivable, cancellationToken).ConfigureAwait(false);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return Result.Success(receivable.Id);
         }

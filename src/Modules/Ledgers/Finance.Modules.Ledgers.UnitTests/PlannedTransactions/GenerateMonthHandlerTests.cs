@@ -7,6 +7,8 @@ using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
+using Finance.Modules.Ledgers.Domain.Goals;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

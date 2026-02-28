@@ -17,7 +17,7 @@ internal sealed class CancelReceivable : IEndpoint
     {
         app.MapPost("receivables/{id:guid}/cancel", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
         {
-            Result result = await sender.Send(new CancelReceivableCommand(id), cancellationToken);
+            Result result = await sender.Send(new CancelReceivableCommand(id), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 () => Results.NoContent(),

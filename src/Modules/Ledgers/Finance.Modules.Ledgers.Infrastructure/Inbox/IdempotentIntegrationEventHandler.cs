@@ -18,18 +18,24 @@ internal sealed class IdempotentIntegrationEventHandler<TIntegrationEvent>(
         TIntegrationEvent integrationEvent,
         CancellationToken cancellationToken = default)
     {
-        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
-
-        var inboxMessageConsumer = new InboxMessageConsumer(integrationEvent.Id, decorated.GetType().Name);
-
-        if (await InboxConsumerExistsAsync(connection, inboxMessageConsumer))
+        DbConnection connection = await dbConnectionFactory.OpenConnectionAsync().ConfigureAwait(false);
+        try
         {
-            return;
+            var inboxMessageConsumer = new InboxMessageConsumer(integrationEvent.Id, decorated.GetType().Name);
+
+            if (await InboxConsumerExistsAsync(connection, inboxMessageConsumer).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await decorated.Handle(integrationEvent, cancellationToken).ConfigureAwait(false);
+
+            await InsertInboxConsumerAsync(connection, inboxMessageConsumer).ConfigureAwait(false);
         }
-
-        await decorated.Handle(integrationEvent, cancellationToken);
-
-        await InsertInboxConsumerAsync(connection, inboxMessageConsumer);
+        finally
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     public Task Handle(IIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) =>
@@ -48,7 +54,7 @@ internal sealed class IdempotentIntegrationEventHandler<TIntegrationEvent>(
             )
             """;
 
-        return await dbConnection.ExecuteScalarAsync<bool>(sql, inboxMessageConsumer);
+        return await dbConnection.ExecuteScalarAsync<bool>(sql, inboxMessageConsumer).ConfigureAwait(false);
     }
 
     private static async Task InsertInboxConsumerAsync(
@@ -60,6 +66,6 @@ internal sealed class IdempotentIntegrationEventHandler<TIntegrationEvent>(
             VALUES (@InboxMessageId, @Name)
             """;
 
-        await dbConnection.ExecuteAsync(sql, inboxMessageConsumer);
+        await dbConnection.ExecuteAsync(sql, inboxMessageConsumer).ConfigureAwait(false);
     }
 }

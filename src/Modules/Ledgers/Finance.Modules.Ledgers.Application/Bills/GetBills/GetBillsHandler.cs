@@ -2,7 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Domain;
 using Finance.Common.Application.Tenancy;
 using Finance.Modules.Ledgers.Application.Bills;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 
 namespace Finance.Modules.Ledgers.Application.Bills.GetBills;
 
@@ -21,7 +21,7 @@ public sealed class GetBillsHandler : IQueryHandler<GetBillsQuery, IReadOnlyList
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        IReadOnlyList<Bill> bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, request.LedgerId, cancellationToken);
+        IReadOnlyList<Bill> bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, request.LedgerId, cancellationToken).ConfigureAwait(false);
 
         var response = bills
             .Select(b => new BillResponse(

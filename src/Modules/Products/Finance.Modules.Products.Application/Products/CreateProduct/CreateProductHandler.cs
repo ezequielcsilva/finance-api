@@ -2,7 +2,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.Products.Application.Abstractions.Data;
-using Finance.Modules.Products.Domain;
+using Finance.Modules.Products.Domain.Products;
 
 namespace Finance.Modules.Products.Application.Products.CreateProduct;
 

@@ -22,8 +22,10 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
 
     public async Task<FinancialSnapshot?> ReadAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
-        await using var connection = new NpgsqlConnection(_connectionString);
-        await connection.OpenAsync(cancellationToken);
+        var connection = new NpgsqlConnection(_connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
 
         List<LedgerBalanceDto> ledgerBalances = await GetLedgerBalancesAsync(connection, tenantId, cancellationToken);
         decimal totalBalance = ledgerBalances.Sum(b => b.Balance);
@@ -65,6 +67,11 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             Bills: bills,
             CreditCards: creditCards,
             Goals: goals);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
     }
 
     private static async Task<List<LedgerBalanceDto>> GetLedgerBalancesAsync(
@@ -74,7 +81,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
     {
         var results = new List<LedgerBalanceDto>();
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT l.id, l.name,
                 COALESCE(SUM(t.amount), 0) as balance,
@@ -86,14 +93,21 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             GROUP BY l.id, l.name, l.""type""";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        try
         {
-            results.Add(new LedgerBalanceDto(
-                reader.GetGuid(0),
-                reader.GetString(1),
-                reader.GetDecimal(2),
-                reader.GetInt32(3)));
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(new LedgerBalanceDto(
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    reader.GetDecimal(2),
+                    reader.GetInt32(3)));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync();
         }
 
         return results;
@@ -113,7 +127,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         int daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
         var monthEnd = new DateOnly(today.Year, today.Month, daysInMonth);
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT COALESCE(SUM(t.amount), 0)
             FROM ledger.transactions t
@@ -137,7 +151,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         DateOnly endDate,
         CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT COALESCE(SUM(ABS(amount)), 0)
             FROM ledger.planned_transactions
@@ -161,7 +175,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         DateOnly endDate,
         CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT COALESCE(SUM(ABS(amount)), 0)
             FROM ledger.planned_transactions
@@ -186,7 +200,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         DateOnly endDate,
         CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT COALESCE(SUM(amount), 0)
             FROM ledger.planned_transactions
@@ -212,7 +226,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
     {
         var results = new List<PlannedObligationDto>();
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT ledger_id, planned_date, amount, source_type, source_id
             FROM ledger.planned_transactions
@@ -226,15 +240,22 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         cmd.Parameters.AddWithValue("@startDate", startDate);
         cmd.Parameters.AddWithValue("@endDate", endDate);
 
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        try
         {
-            results.Add(new PlannedObligationDto(
-                reader.GetGuid(0),
-                DateOnly.FromDateTime(reader.GetDateTime(1)),
-                reader.GetDecimal(2),
-                reader.GetString(3),
-                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetGuid(4)));
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(new PlannedObligationDto(
+                    reader.GetGuid(0),
+                    DateOnly.FromDateTime(reader.GetDateTime(1)),
+                    reader.GetDecimal(2),
+                    reader.GetString(3),
+                    await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetGuid(4)));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync();
         }
 
         return results;
@@ -247,23 +268,30 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
     {
         var results = new List<BillDueDto>();
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT id, ledger_id, name, amount, due_day, is_essential
             FROM ledger.bills
             WHERE tenant_id = @tenantId";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        try
         {
-            results.Add(new BillDueDto(
-                reader.GetGuid(0),
-                reader.GetGuid(1),
-                reader.GetString(2),
-                reader.GetDecimal(3),
-                reader.GetInt32(4),
-                reader.GetBoolean(5)));
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(new BillDueDto(
+                    reader.GetGuid(0),
+                    reader.GetGuid(1),
+                    reader.GetString(2),
+                    reader.GetDecimal(3),
+                    reader.GetInt32(4),
+                    reader.GetBoolean(5)));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync();
         }
 
         return results;
@@ -276,7 +304,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
     {
         var results = new List<CardInfoDto>();
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT a.id, a.name, a.credit_limit, a.closing_day, a.due_day,
                 COALESCE(SUM(t.amount), 0) as balance
@@ -286,19 +314,26 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
             GROUP BY a.id, a.name, a.credit_limit, a.closing_day, a.due_day";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        try
         {
-            decimal balance = reader.GetDecimal(5);
-            decimal currentBalance = balance < 0 ? -balance : 0m;
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                decimal balance = reader.GetDecimal(5);
+                decimal currentBalance = balance < 0 ? -balance : 0m;
 
-            results.Add(new CardInfoDto(
-                reader.GetGuid(0),
-                reader.GetString(1),
-                await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetDecimal(2),
-                currentBalance,
-                await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetInt32(3),
-                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetInt32(4)));
+                results.Add(new CardInfoDto(
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetDecimal(2),
+                    currentBalance,
+                    await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetInt32(3),
+                    await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetInt32(4)));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync();
         }
 
         return results;
@@ -311,24 +346,31 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
     {
         var results = new List<GoalDto>();
 
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT id, ledger_id, name, monthly_contribution, target_amount, target_date, is_active
             FROM ledger.goals
             WHERE tenant_id = @tenantId";
         cmd.Parameters.AddWithValue("@tenantId", tenantId);
 
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        try
         {
-            results.Add(new GoalDto(
-                reader.GetGuid(0),
-                reader.GetGuid(1),
-                reader.GetString(2),
-                reader.GetDecimal(3),
-                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetDecimal(4),
-                await reader.IsDBNullAsync(5, cancellationToken) ? null : DateOnly.FromDateTime(reader.GetDateTime(5)),
-                reader.GetBoolean(6)));
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(new GoalDto(
+                    reader.GetGuid(0),
+                    reader.GetGuid(1),
+                    reader.GetString(2),
+                    reader.GetDecimal(3),
+                    await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetDecimal(4),
+                    await reader.IsDBNullAsync(5, cancellationToken) ? null : DateOnly.FromDateTime(reader.GetDateTime(5)),
+                    reader.GetBoolean(6)));
+            }
+        }
+        finally
+        {
+            await reader.DisposeAsync();
         }
 
         return results;
@@ -339,7 +381,7 @@ internal sealed class FinancialSnapshotReader : IFinancialSnapshotReader
         Guid tenantId,
         CancellationToken cancellationToken)
     {
-        await using NpgsqlCommand cmd = connection.CreateCommand();
+        using NpgsqlCommand cmd = connection.CreateCommand();
         cmd.CommandText = @"
             SELECT COALESCE(SUM(fixed_amount), 0)
             FROM ledger.transfer_plans

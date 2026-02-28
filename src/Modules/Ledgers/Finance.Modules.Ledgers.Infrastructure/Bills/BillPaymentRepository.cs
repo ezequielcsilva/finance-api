@@ -1,5 +1,5 @@
 using Finance.Modules.Ledgers.Application.Bills;
-using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 using Finance.Modules.Ledgers.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,18 +16,20 @@ internal sealed class BillPaymentRepository : IBillPaymentRepository
 
     public async Task AddAsync(BillPayment billPayment, CancellationToken cancellationToken = default)
     {
-        await _dbContext.BillPayments.AddAsync(billPayment, cancellationToken);
+        await _dbContext.BillPayments.AddAsync(billPayment, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<BillPayment?> FindByIdAsync(Guid tenantId, Guid id, CancellationToken cancellationToken = default)
     {
         return await _dbContext.BillPayments
-            .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.Id == id, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<bool> ExistsForBillAndDateAsync(Guid tenantId, Guid billId, DateOnly plannedDate, CancellationToken cancellationToken = default)
     {
         return await _dbContext.BillPayments
-            .AnyAsync(b => b.TenantId == tenantId && b.BillId == billId && b.PlannedDate == plannedDate, cancellationToken);
+            .AnyAsync(b => b.TenantId == tenantId && b.BillId == billId && b.PlannedDate == plannedDate, cancellationToken)
+            .ConfigureAwait(false);
     }
 }

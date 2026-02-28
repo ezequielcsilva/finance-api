@@ -1,8 +1,18 @@
 using Finance.Common.Domain;
-using Finance.Modules.Ledgers.Domain;
 
 namespace Finance.Modules.Ledgers.Domain.Transactions;
 
-public sealed record TransactionCreatedDomainEvent(Transaction Transaction, Guid? InitiatorUserId = null) : DomainEvent, IInitiatorDomainEvent;
+/// <summary>
+/// Padrão Evently: domain event carrega apenas IDs/value types para serialização/outbox.
+/// </summary>
+public sealed record TransactionCreatedDomainEvent(
+    Guid TenantId,
+    Guid TransactionId,
+    Guid AccountId,
+    decimal Amount,
+    DateTime OccurredAtUtc,
+    Guid? TransferGroupId,
+    string? TransferKind,
+    Guid? InitiatorUserId = null) : DomainEvent, IInitiatorDomainEvent;
 
-public sealed record TransactionDeletedDomainEvent(Transaction Transaction, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;
+public sealed record TransactionDeletedDomainEvent(Guid TenantId, Guid TransactionId, decimal Amount, Guid AccountId, Guid? InitiatorUserId) : DomainEvent, IInitiatorDomainEvent;

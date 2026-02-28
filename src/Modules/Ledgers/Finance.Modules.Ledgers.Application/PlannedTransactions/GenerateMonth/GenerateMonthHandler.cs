@@ -8,6 +8,7 @@ using Finance.Modules.Ledgers.Application.InstallmentPlans;
 using Finance.Modules.Ledgers.Application.PlannedTransactions;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 
 namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateMonth;
 
@@ -57,18 +58,18 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
         int daysInMonth = DateTime.DaysInMonth(request.Year, request.Month);
         int generatedCount = 0;
 
-        IReadOnlyList<Bill> bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, null, cancellationToken);
+        IReadOnlyList<Bill> bills = await _billRepository.GetByTenantAndLedgerAsync(tenantId, null, cancellationToken).ConfigureAwait(false);
         foreach (Bill bill in bills)
         {
             int dueDay = Math.Min(bill.DueDay, daysInMonth);
             var plannedDate = new DateOnly(request.Year, request.Month, dueDay);
 
-            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Bill, bill.Id, bill.LedgerId, plannedDate, cancellationToken))
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Bill, bill.Id, bill.LedgerId, plannedDate, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
 
-            if (await _billPaymentRepository.ExistsForBillAndDateAsync(tenantId, bill.Id, plannedDate, cancellationToken))
+            if (await _billPaymentRepository.ExistsForBillAndDateAsync(tenantId, bill.Id, plannedDate, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -81,11 +82,11 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 PlannedTransactionSourceType.Bill,
                 bill.Id);
 
-            await _plannedTransactionRepository.AddAsync(planned, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(planned, cancellationToken).ConfigureAwait(false);
             generatedCount++;
         }
 
-        IReadOnlyList<InstallmentPlan> installmentPlans = await _installmentPlanRepository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<InstallmentPlan> installmentPlans = await _installmentPlanRepository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         foreach (InstallmentPlan installmentPlan in installmentPlans)
         {
             if (!installmentPlan.IsActiveForMonth(request.Year, request.Month))
@@ -93,7 +94,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 continue;
             }
 
-            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(installmentPlan.Id, cancellationToken);
+            decimal totalSettled = await _settlementRepository.GetTotalSettledNetAmountByPlanAsync(installmentPlan.Id, cancellationToken).ConfigureAwait(false);
             if (installmentPlan.IsFullySettled(totalSettled))
             {
                 continue;
@@ -106,7 +107,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                     installmentPlan.Id,
                     installmentPlan.LedgerId,
                     installmentDate,
-                    cancellationToken))
+                    cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -122,17 +123,17 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 PlannedTransactionSourceType.InstallmentPlan,
                 installmentPlan.Id);
 
-            await _plannedTransactionRepository.AddAsync(plannedInstallment, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(plannedInstallment, cancellationToken).ConfigureAwait(false);
             generatedCount++;
         }
 
-        IReadOnlyList<TransferPlan> transferPlans = await _transferPlanRepository.GetEnabledByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<TransferPlan> transferPlans = await _transferPlanRepository.GetEnabledByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         foreach (TransferPlan plan in transferPlans)
         {
             int day = Math.Min(plan.DayOfMonth, daysInMonth);
             var plannedDate = new DateOnly(request.Year, request.Month, day);
 
-            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.FromLedgerId, plannedDate, cancellationToken))
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.FromLedgerId, plannedDate, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -144,10 +145,10 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 plannedDate,
                 PlannedTransactionSourceType.TransferPlan,
                 plan.Id);
-            await _plannedTransactionRepository.AddAsync(fromPlanned, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(fromPlanned, cancellationToken).ConfigureAwait(false);
             generatedCount++;
 
-            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.ToLedgerId, plannedDate, cancellationToken))
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.TransferPlan, plan.Id, plan.ToLedgerId, plannedDate, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -159,11 +160,11 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 plannedDate,
                 PlannedTransactionSourceType.TransferPlan,
                 plan.Id);
-            await _plannedTransactionRepository.AddAsync(toPlanned, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(toPlanned, cancellationToken).ConfigureAwait(false);
             generatedCount++;
         }
 
-        IReadOnlyList<Goal> goals = await _goalRepository.GetByTenantAsync(tenantId, cancellationToken);
+        IReadOnlyList<Goal> goals = await _goalRepository.GetByTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
         foreach (Goal goal in goals.Where(g => g.IsActive && g.MonthlyContribution > 0))
         {
             int day = goal.DayOfMonth is >= 1 and <= 31
@@ -171,7 +172,7 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 : 1;
             var plannedDate = new DateOnly(request.Year, request.Month, day);
 
-            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Goal, goal.Id, goal.LedgerId, plannedDate, cancellationToken))
+            if (await _plannedTransactionRepository.ExistsBySourceLedgerAndDateAsync(tenantId, PlannedTransactionSourceType.Goal, goal.Id, goal.LedgerId, plannedDate, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -184,11 +185,11 @@ public sealed class GenerateMonthHandler : ICommandHandler<GenerateMonthCommand,
                 PlannedTransactionSourceType.Goal,
                 goal.Id);
 
-            await _plannedTransactionRepository.AddAsync(goalPlanned, cancellationToken);
+            await _plannedTransactionRepository.AddAsync(goalPlanned, cancellationToken).ConfigureAwait(false);
             generatedCount++;
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(new GenerateMonthResponse(generatedCount));
     }

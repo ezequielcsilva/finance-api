@@ -36,7 +36,7 @@ internal sealed class FeatureChecker : IFeatureChecker
             return false;
         }
 
-        Subscription? subscription = await _subscriptionRepository.GetActiveByTenantIdAsync(tenantId.Value, cancellationToken);
+        Subscription? subscription = await _subscriptionRepository.GetActiveByTenantIdAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
         Plan plan = subscription?.Plan ?? Plan.Free;
 
         return feature switch

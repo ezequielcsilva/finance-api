@@ -38,16 +38,16 @@ public sealed class DeleteAccountHandler : ICommandHandler<DeleteAccountCommand>
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (account is null)
         {
             return Result.Failure(Error.NotFound("Account.NotFound", "Account not found"));
         }
 
-        bool hasTransactions = await _transactionRepository.ExistsByAccountAsync(tenantId, request.AccountId, cancellationToken);
+        bool hasTransactions = await _transactionRepository.ExistsByAccountAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (hasTransactions)
         {
-            decimal balance = await _transactionRepository.GetBalanceByAccountAsync(tenantId, request.AccountId, cancellationToken);
+            decimal balance = await _transactionRepository.GetBalanceByAccountAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
             if (balance != 0)
             {
                 return Result.Failure(Error.Conflict(
@@ -55,16 +55,16 @@ public sealed class DeleteAccountHandler : ICommandHandler<DeleteAccountCommand>
                     "Só é possível excluir conta sem lançamentos ou com saldo zerado (conta fechada)."));
             }
 
-            await _transactionRepository.DeleteAllByAccountAsync(tenantId, request.AccountId, cancellationToken);
+            await _transactionRepository.DeleteAllByAccountAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         }
 
-        bool isPaymentAccount = await _billRepository.ExistsByPaymentAccountAsync(tenantId, request.AccountId, cancellationToken);
+        bool isPaymentAccount = await _billRepository.ExistsByPaymentAccountAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (isPaymentAccount)
         {
             return Result.Failure(Error.Conflict("Account.IsPaymentAccount", "Cannot delete account that is used as payment account for bills"));
         }
 
-        bool isReferencedAsPayment = await _accountRepository.IsReferencedAsPaymentAccountAsync(tenantId, request.AccountId, cancellationToken);
+        bool isReferencedAsPayment = await _accountRepository.IsReferencedAsPaymentAccountAsync(tenantId, request.AccountId, cancellationToken).ConfigureAwait(false);
         if (isReferencedAsPayment)
         {
             return Result.Failure(Error.Conflict("Account.IsCreditCardPaymentAccount", "Cannot delete account that is used as payment account for credit cards"));
@@ -72,7 +72,7 @@ public sealed class DeleteAccountHandler : ICommandHandler<DeleteAccountCommand>
 
         account.PrepareForDeletion(_currentUser.UserId);
         _accountRepository.Remove(account);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }

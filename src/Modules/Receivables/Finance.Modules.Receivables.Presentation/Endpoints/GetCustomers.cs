@@ -17,7 +17,7 @@ internal sealed class GetCustomers : IEndpoint
     {
         app.MapGet("customers", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            Result<IReadOnlyList<CustomerResponse>> result = await sender.Send(new GetCustomersQuery(), cancellationToken);
+            Result<IReadOnlyList<CustomerResponse>> result = await sender.Send(new GetCustomersQuery(), cancellationToken).ConfigureAwait(false);
 
             return result.Match(
                 response => Results.Ok(response),

@@ -37,13 +37,13 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        await _categorySeeder.EnsureSeededAsync(cancellationToken);
+        await _categorySeeder.EnsureSeededAsync(cancellationToken).ConfigureAwait(false);
 
         Category? transferCategory = await _categoryRepository.FindByGroupNameAsync(
             tenantId,
             DefaultCategories.Transfers,
             request.TransferKind,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
 
         if (transferCategory is null)
         {
@@ -75,9 +75,9 @@ public sealed class CreateTransferPjToPfHandler : ICommandHandler<CreateTransfer
             transferCategory.Id,
             actorUserId);
 
-        await _transactionRepository.AddAsync(pjTransaction, cancellationToken);
-        await _transactionRepository.AddAsync(pfTransaction, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _transactionRepository.AddAsync(pjTransaction, cancellationToken).ConfigureAwait(false);
+        await _transactionRepository.AddAsync(pfTransaction, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(transferGroupId);
     }

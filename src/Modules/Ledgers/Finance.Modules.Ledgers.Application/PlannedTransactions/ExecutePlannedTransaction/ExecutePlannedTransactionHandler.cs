@@ -10,6 +10,7 @@ using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
 using Finance.Modules.Ledgers.Application.TransferPlans;
 using Finance.Modules.Ledgers.Application.Goals;
 using Finance.Modules.Ledgers.Domain;
+using Finance.Modules.Ledgers.Domain.Bills;
 using MediatR;
 
 namespace Finance.Modules.Ledgers.Application.PlannedTransactions.ExecutePlannedTransaction;

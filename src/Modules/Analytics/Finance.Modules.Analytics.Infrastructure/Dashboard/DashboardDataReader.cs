@@ -23,7 +23,7 @@ internal sealed class DashboardDataReader : IDashboardDataReader
         List<LedgerBalanceDto> ledgerBalances = await _dbContext.LedgerBalanceSnapshots
             .Where(x => x.TenantId == tenantId)
             .Select(x => new LedgerBalanceDto(x.LedgerId, x.LedgerName, x.Balance, x.LedgerType))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         decimal totalBalance = ledgerBalances.Sum(b => b.Balance);
 
@@ -36,7 +36,7 @@ internal sealed class DashboardDataReader : IDashboardDataReader
                 && x.PlannedDate <= endDate
                 && x.Status == "Planned"
                 && x.Amount < 0)
-            .SumAsync(x => Math.Abs(x.Amount), cancellationToken);
+            .SumAsync(x => Math.Abs(x.Amount), cancellationToken).ConfigureAwait(false);
 
         decimal plannedIncomes = await _dbContext.ObligationSnapshots
             .Where(x => x.TenantId == tenantId
@@ -44,7 +44,7 @@ internal sealed class DashboardDataReader : IDashboardDataReader
                 && x.PlannedDate <= endDate
                 && x.Status == "Planned"
                 && x.Amount > 0)
-            .SumAsync(x => x.Amount, cancellationToken);
+            .SumAsync(x => x.Amount, cancellationToken).ConfigureAwait(false);
 
         decimal cardEstimate = 0m;
         decimal projectedFreeCash = totalBalance + plannedIncomes - obligations - cardEstimate;
