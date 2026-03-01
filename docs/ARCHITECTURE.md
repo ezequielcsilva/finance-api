@@ -24,9 +24,12 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 | Imports | Jobs, staging, mapping, dedup | imports.* | /import/upload, /import/mappings (GET/POST/PATCH), /import/{id}/preview, /import/{id}/confirm |
 | Attachments | Anexos de transações/charges | attachments.* | /cash/transactions/{id}/attachments, /credit-cards/charges/{id}/attachments, /attachments/{id}/download |
 | Reminders | Lembretes | reminders.* | /cash/transactions/{id}/reminders, /credit-cards/charges/{id}/reminders, DELETE /reminders/{id} |
-| Reporting | Read models, projeções | reporting.* | /dashboard/* |
+| Budgets | Metas por categoria, recorrência mensal/anual | budgets.* | /budgets/category-budgets, /budgets/templates |
+| Reporting | Read models, projeções, budget vs actual | reporting.* | /dashboard/* |
 
 **Regras:** DbContext próprio por módulo; schema próprio; sem FK física entre schemas; integração por IDs + eventos.
+
+**Budgets (metas por categoria):** Referencia `category_id` (taxonomy) e `ledger_id` (cash) apenas por UUID lógico, via ACL (ICategoryExistenceValidator, ILedgerExistenceValidator). `category_budgets` materializa metas por período (year/month); `budget_templates` define recorrência Monthly/Yearly para replicação. O relatório **meta vs realizado** (`GET /dashboard/budget-vs-actual`) cruza budgets (schema budgets) com transações de despesa (cash) no módulo Reporting; leitura cross-schema permitida.
 
 ### Decisões irreversíveis
 

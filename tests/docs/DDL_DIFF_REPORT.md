@@ -1,6 +1,6 @@
 # DDL Diff Report — Migrations vs DDL_EXPECTED.sql
 
-Gerado em: 2026-03-01 20:45:29Z
+Gerado em: 2026-03-01 22:13:56Z
 
 ## 1. Schemas
 
@@ -10,6 +10,7 @@ Gerado em: 2026-03-01 20:45:29Z
 | cash | cash | OK |
 | taxonomy | taxonomy | OK |
 | pockets | pockets | OK |
+| budgets | budgets | OK |
 | reporting | reporting | OK |
 | common | common | OK |
 | attachments | attachments | OK |
@@ -28,6 +29,9 @@ Nenhuma FK cross-schema encontrada (conforme plano).
 
 ### attachments
 __EFMigrationsHistory, attachments
+
+### budgets
+__EFMigrationsHistory, budget_templates, category_budgets
 
 ### cash
 __EFMigrationsHistory, accounts, banks, idempotency_keys, inbox_message_consumers, inbox_messages, ledger_periods, ledgers, outbox_message_consumers, outbox_messages, transaction_tags, transactions

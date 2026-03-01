@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Modules\Reporting\Finance.Modules.Reporting.Infrastructure\Finance.Modules.Reporting.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Imports\Finance.Modules.Imports.Infrastructure\Finance.Modules.Imports.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Attachments\Finance.Modules.Attachments.Infrastructure\Finance.Modules.Attachments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Budgets\Finance.Modules.Budgets.Infrastructure\Finance.Modules.Budgets.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Reminders\Finance.Modules.Reminders.Infrastructure\Finance.Modules.Reminders.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Finance.Modules.Tenancy.Application\Finance.Modules.Tenancy.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Finance.Modules.Tenancy.Infrastructure\Finance.Modules.Tenancy.Infrastructure.csproj" />

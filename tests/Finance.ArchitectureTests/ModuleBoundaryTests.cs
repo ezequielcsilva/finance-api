@@ -135,6 +135,34 @@ public sealed class ModuleBoundaryTests
 
     [Fact]
     [Trait("Category", "Architecture")]
+    public void BudgetsModule_ShouldNot_ReferenceEfEntitiesOfTaxonomyOrCash()
+    {
+        string[] forbidden =
+        [
+            "Finance.Modules.Taxonomy.Infrastructure",
+            "Finance.Modules.Cash.Infrastructure"
+        ];
+
+        var assemblies = new[]
+        {
+            typeof(Finance.Modules.Budgets.Domain.CategoryBudgets.CategoryBudget).Assembly,
+            typeof(Finance.Modules.Budgets.Application.CategoryBudgets.CreateCategoryBudget.CreateCategoryBudgetHandler).Assembly,
+            typeof(Finance.Modules.Budgets.Infrastructure.BudgetsModule).Assembly
+        };
+        var result = Types.InAssemblies(assemblies)
+            .That()
+            .ResideInNamespaceStartingWith("Finance.Modules.Budgets")
+            .ShouldNot()
+            .HaveDependencyOnAny(forbidden)
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue(
+            "Budgets não deve referenciar Infrastructure de Taxonomy ou Cash. Validação cross-module via ACL (ICategoryExistenceValidator, ILedgerExistenceValidator). Falhas: {0}",
+            string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    [Trait("Category", "Architecture")]
     public void Application_Layers_ShouldNot_DependOnInfrastructure()
     {
         var assemblies = new[]
@@ -142,7 +170,8 @@ public sealed class ModuleBoundaryTests
             typeof(Finance.Modules.Tenancy.Application.Tenants.CreateTenant.CreateTenantHandler).Assembly,
             typeof(Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary.GetDashboardSummaryHandler).Assembly,
             typeof(Finance.Modules.Cash.Application.Ledgers.CreateLedger.CreateLedgerHandler).Assembly,
-            typeof(Finance.Modules.Taxonomy.Application.Categories.CreateCategory.CreateCategoryHandler).Assembly
+            typeof(Finance.Modules.Taxonomy.Application.Categories.CreateCategory.CreateCategoryHandler).Assembly,
+            typeof(Finance.Modules.Budgets.Application.CategoryBudgets.CreateCategoryBudget.CreateCategoryBudgetHandler).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
@@ -166,7 +195,8 @@ public sealed class ModuleBoundaryTests
             typeof(Finance.Modules.Reporting.Domain.CashDailySnapshot).Assembly,
             typeof(Finance.Modules.Cash.Domain.Ledgers.Ledger).Assembly,
             typeof(Finance.Modules.Taxonomy.Domain.Categories.Category).Assembly,
-            typeof(Finance.Modules.Pockets.Domain.Pockets.Pocket).Assembly
+            typeof(Finance.Modules.Pockets.Domain.Pockets.Pocket).Assembly,
+            typeof(Finance.Modules.Budgets.Domain.CategoryBudgets.CategoryBudget).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()

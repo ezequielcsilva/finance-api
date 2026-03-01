@@ -18,6 +18,7 @@ CREATE SCHEMA IF NOT EXISTS credit_cards;
 CREATE SCHEMA IF NOT EXISTS imports;
 CREATE SCHEMA IF NOT EXISTS attachments;
 CREATE SCHEMA IF NOT EXISTS reminders;
+CREATE SCHEMA IF NOT EXISTS budgets;
 CREATE SCHEMA IF NOT EXISTS reporting;
 
 -- -----------------------------------------------------------------------------
@@ -499,7 +500,58 @@ CREATE TABLE IF NOT EXISTS attachments.attachments (
 );
 
 -- -----------------------------------------------------------------------------
--- 2.9 Reminders (reminders.*)
+-- 2.9 Budgets (budgets.*)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS budgets.category_budgets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  ledger_id UUID NULL,
+  category_id UUID NOT NULL,
+  period_year INT NOT NULL,
+  period_month INT NOT NULL CHECK (period_month BETWEEN 1 AND 12),
+  amount NUMERIC(14,2) NOT NULL,
+  currency_code VARCHAR(3) NOT NULL DEFAULT 'BRL',
+  notes TEXT NULL,
+  created_at_utc TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at_utc TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_category_budgets_ledger
+  ON budgets.category_budgets(tenant_id, ledger_id, category_id, period_year, period_month)
+  WHERE ledger_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_category_budgets_global
+  ON budgets.category_budgets(tenant_id, category_id, period_year, period_month)
+  WHERE ledger_id IS NULL;
+
+CREATE INDEX IF NOT EXISTS ix_category_budgets_period
+  ON budgets.category_budgets(tenant_id, ledger_id, period_year, period_month);
+
+CREATE INDEX IF NOT EXISTS ix_category_budgets_category_period
+  ON budgets.category_budgets(tenant_id, category_id, period_year, period_month);
+
+CREATE TABLE IF NOT EXISTS budgets.budget_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  ledger_id UUID NULL,
+  category_id UUID NOT NULL,
+  amount NUMERIC(14,2) NOT NULL,
+  currency_code VARCHAR(3) NOT NULL DEFAULT 'BRL',
+  recurrence_type INT NOT NULL,
+  start_year INT NOT NULL,
+  start_month INT NOT NULL CHECK (start_month BETWEEN 1 AND 12),
+  end_year INT NULL,
+  end_month INT NULL CHECK (end_month IS NULL OR end_month BETWEEN 1 AND 12),
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at_utc TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at_utc TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_budget_templates_tenant_ledger_active
+  ON budgets.budget_templates(tenant_id, ledger_id, is_active);
+
+-- -----------------------------------------------------------------------------
+-- 2.10 Reminders (reminders.*)
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reminders.reminders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -560,4 +612,5 @@ CREATE INDEX IF NOT EXISTS ix_event_log_tenant_id_occurred_at_utc
 -- - ledger_id/account_id em pockets: referência lógica a cash (cross-module)
 -- - category_id em transactions: referência lógica a taxonomy.categories
 -- - tag_id em transaction_tags: referência lógica a taxonomy.tags
+-- - category_id/ledger_id em budgets: referência lógica (validação via ACL)
 -- -----------------------------------------------------------------------------

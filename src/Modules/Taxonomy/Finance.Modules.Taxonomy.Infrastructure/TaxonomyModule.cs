@@ -1,8 +1,10 @@
+using Finance.Common.Application.Validation;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Taxonomy.Application.Abstractions.Data;
 using Finance.Modules.Taxonomy.Application.Categories;
 using Finance.Modules.Taxonomy.Application.Tags;
 using Finance.Modules.Taxonomy.Infrastructure.Categories;
+using Finance.Modules.Taxonomy.Infrastructure.Validation;
 using Finance.Modules.Taxonomy.Infrastructure.Database;
 using Finance.Modules.Taxonomy.Infrastructure.Tags;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,7 @@ public static class TaxonomyModule
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TaxonomyDbContext>());
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ITagRepository, TagRepository>();
+        services.AddScoped<ICategoryExistenceValidator, CategoryExistenceValidator>();
         services.AddScoped<ICategorySeeder, CategorySeeder>();
         services.AddEndpoints(Finance.Modules.Taxonomy.Presentation.AssemblyReference.Assembly);
 

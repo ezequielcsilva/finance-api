@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Finance.IntegrationTests" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Budgets.Domain\Finance.Modules.Budgets.Domain.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Budgets.Application\Finance.Modules.Budgets.Application.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Budgets.Presentation\Finance.Modules.Budgets.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

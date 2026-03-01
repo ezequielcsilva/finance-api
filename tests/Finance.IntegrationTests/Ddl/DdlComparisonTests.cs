@@ -39,7 +39,7 @@ public sealed class DdlComparisonTests(FinanceApiFactory factory) : BaseIntegrat
                 ORDER BY nspname
                 """)).ToList();
 
-            string[] expectedSchemas = ["tenancy", "cash", "taxonomy", "pockets", "reporting", "common", "attachments", "reminders", "imports"];
+            string[] expectedSchemas = ["tenancy", "cash", "taxonomy", "pockets", "budgets", "reporting", "common", "attachments", "reminders", "imports"];
             var missingSchemas = expectedSchemas.Except(actualSchemas).ToList();
             var extraSchemas = actualSchemas.Except(expectedSchemas).ToList();
 

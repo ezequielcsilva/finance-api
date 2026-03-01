@@ -1,6 +1,7 @@
 using System.Reflection;
 using Finance.Common.Application.EventBus;
 using Finance.Common.Presentation.Endpoints;
+using Finance.Modules.Reporting.Application.Dashboard.GetBudgetVsActual;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardByCategory;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary;
 using Finance.Modules.Reporting.Infrastructure.Dashboard;
@@ -102,5 +103,6 @@ public static class ReportingModule
 
         services.AddScoped<IDashboardDataReader, DashboardDataReader>();
         services.AddScoped<IDashboardByCategoryDataReader, DashboardByCategoryDataReader>();
+        services.AddScoped<IBudgetVsActualDataReader, BudgetVsActualDataReader>();
     }
 }

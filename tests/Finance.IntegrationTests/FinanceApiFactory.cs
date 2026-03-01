@@ -1,4 +1,5 @@
 using System.Reflection;
+using Finance.Common.Application.Tenancy;
 using Finance.IntegrationTests.Authentication;
 using Finance.Modules.Tenancy.Domain.Memberships;
 using Finance.Modules.Tenancy.Domain.Plans;
@@ -65,13 +66,19 @@ public sealed class FinanceApiFactory : WebApplicationFactory<Program>, IAsyncLi
     }
 
     /// <summary>
-    /// Seeds tenant and membership for integration tests. Call once before making authenticated requests.
+    /// Seeds tenant, membership, subscription and banks for integration tests. Call once before making authenticated requests.
     /// </summary>
     public async Task SeedTestDataAsync(CancellationToken cancellationToken = default)
     {
         AsyncServiceScope scope = Services.CreateAsyncScope();
         try
         {
+            // Define tenant no escopo para que TenancyDbContext e validações funcionem corretamente
+            if (scope.ServiceProvider.GetService<IScopedTenantContext>() is { } tenantContext)
+            {
+                tenantContext.Set(TestTenantId);
+            }
+
             TenancyDbContext db = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
 
             if (await db.Set<Tenant>().AnyAsync(t => t.Id == TestTenantId, cancellationToken))

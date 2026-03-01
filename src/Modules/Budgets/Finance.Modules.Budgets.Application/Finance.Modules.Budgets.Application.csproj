@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Budgets.Domain\Finance.Modules.Budgets.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
+  </ItemGroup>
+
+</Project>

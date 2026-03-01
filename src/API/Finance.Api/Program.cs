@@ -13,6 +13,7 @@ using Finance.Modules.Pockets.Infrastructure;
 using Finance.Modules.Taxonomy.Infrastructure;
 using Finance.Modules.Imports.Infrastructure;
 using Finance.Modules.Attachments.Infrastructure;
+using Finance.Modules.Budgets.Infrastructure;
 using Finance.Modules.Reminders.Infrastructure;
 using Finance.Modules.Reporting.Infrastructure;
 using Finance.Modules.Reporting.Infrastructure.HealthChecks;
@@ -60,7 +61,8 @@ Assembly[] moduleApplicationAssemblies =
     Finance.Modules.Pockets.Application.AssemblyReference.Assembly,
     Finance.Modules.Imports.Application.AssemblyReference.Assembly,
     Finance.Modules.Attachments.Application.AssemblyReference.Assembly,
-    Finance.Modules.Reminders.Application.AssemblyReference.Assembly
+    Finance.Modules.Reminders.Application.AssemblyReference.Assembly,
+    Finance.Modules.Budgets.Application.AssemblyReference.Assembly
 ];
 
 builder.Services.AddApplication(moduleApplicationAssemblies);
@@ -90,6 +92,7 @@ builder.Services.AddTaxonomyModule(builder.Configuration);
 builder.Services.AddPocketsModule(builder.Configuration);
 builder.Services.AddImportsModule(builder.Configuration);
 builder.Services.AddAttachmentsModule(builder.Configuration);
+builder.Services.AddBudgetsModule(builder.Configuration);
 builder.Services.AddRemindersModule(builder.Configuration);
 
 string[] corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

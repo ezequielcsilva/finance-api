@@ -214,6 +214,9 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 ### Pockets
 - `GET /pockets` — listar pockets (?ledgerId)
 - `POST /pockets` — criar pocket
+- `GET /pockets/{id}/transactions` — transações do pocket (?from, ?to, ?page, ?pageSize) — mesmo shape que `GET /cash/accounts/{id}/transactions`
+- `PATCH /pockets/{id}` — atualizar pocket (name?, description?, color?, icon?, targetAmount?, targetDate?)
+- `DELETE /pockets/{id}` — arquivar pocket (soft delete; excluídos da listagem padrão)
 - `POST /pockets/{id}/deposit` — depositar no pocket
 - `POST /pockets/{id}/withdraw` — sacar do pocket
 
@@ -250,10 +253,63 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `GET /credit-cards/charges/{id}/reminders` — listar lembretes da charge
 - `DELETE /reminders/{id}` — remover lembrete
 
+### Budgets (metas por categoria)
+
+Metas de gasto por categoria por mês.
+
+**Relatório meta vs realizado (recomendado):**
+- `GET /dashboard/budget-vs-actual` — retorna meta e gasto real por categoria em uma única chamada (ideal para tela "metas por categoria")
+
+Alternativa (duas chamadas): `GET /budgets/category-budgets` + `GET /dashboard/by-category` para cruzar no frontend.
+
+- `GET /budgets/category-budgets` — listar metas (?year, ?month, ?ledgerId)
+- `POST /budgets/category-budgets` — criar meta (ledgerId?, categoryId, year, month, amount, currencyCode?, notes?, replicate?)
+- `PATCH /budgets/category-budgets/{id}` — atualizar meta (amount?, notes?)
+- `DELETE /budgets/category-budgets/{id}` — remover meta
+- `GET /budgets/templates` — listar templates (?ledgerId, ?active)
+- `POST /budgets/templates` — criar template (ledgerId?, categoryId, amount, currencyCode?, recurrenceType, startYear, startMonth, endYear?, endMonth?, isActive?)
+- `POST /budgets/templates/{id}/apply` — aplicar template (body: year, month, monthsAhead?, yearsAhead?)
+- `POST /budgets/templates/{id}/activate` — ativar template
+- `POST /budgets/templates/{id}/deactivate` — desativar template
+
+**GET /dashboard/budget-vs-actual** — relatório meta vs realizado
+
+| Query param | Tipo | Obrigatório | Descrição |
+|-------------|------|-------------|-----------|
+| year | int | Sim | Ano (2000..2100) |
+| month | int | Sim | Mês (1..12) |
+| ledgerId | Guid? | Não | Filtrar por ledger |
+
+Response: `{ year, month, cutoffAtUtc, items: [{ budgetId, categoryId, categoryName, budgetAmount, actualAmount, currencyCode }] }`
+
+**POST /budgets/category-budgets** — criar meta com replicação
+
+| Campo | Tipo | Obrigatório | Descrição |
+|-------|------|-------------|-----------|
+| ledgerId | Guid? | Não | Ledger PF/PJ; null = global do tenant |
+| categoryId | Guid | Sim | Categoria (Taxonomy) |
+| year | int | Sim | Ano (2000..2100) |
+| month | int | Sim | Mês (1..12) |
+| amount | decimal | Sim | Valor da meta (> 0) |
+| currencyCode | string | Não | Padrão BRL |
+| notes | string | Não | Observações |
+| replicate | object | Não | { type: "None" \| "Monthly" \| "Yearly", count?: number } |
+
+- `replicate.type=Monthly`: replica para os próximos `count` meses (default 11).
+- `replicate.type=Yearly`: replica para os próximos `count` anos (default 2).
+- Aplicação é idempotente: chamadas repetidas não duplicam (upsert).
+
+**Exemplo — tela "metas por categoria" (PF):**
+
+1. Usuário escolhe mês (year/month).
+2. `GET /dashboard/budget-vs-actual?year=2026&month=3&ledgerId={ledgerId}` → meta e gasto por categoria em uma chamada.
+3. Frontend exibe barra de progresso (actualAmount/budgetAmount) ou alerta ao exceder.
+
 ### Reporting
 - `GET /dashboard/summary` — resumo do dashboard
 - `GET /dashboard/monthly-summary` — resumo mensal
 - `GET /dashboard/by-category` — por categoria (year?, month?, ledgerId?, type=expense|income)
+- `GET /dashboard/budget-vs-actual` — meta vs gasto real por categoria (year, month, ledgerId?)
 - `GET /dashboard/admin` — dashboard admin (platform-admin)
 
 ### Outros
