@@ -17,7 +17,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 | Módulo | Propósito | Schemas | APIs principais |
 |--------|-----------|---------|-----------------|
 | Tenancy | Workspace, membership, subscription, plans, billing, BusinessEntity (PJ) | tenancy.* | /auth/*, /me/bootstrap, /tenancy/subscription, /tenancy/plans, /tenancy/billing/checkout/session, /tenancy/billing/webhooks/stripe, /tenants, /memberships, /tenancy/business-entities |
-| Cash | Ledger PF/PJ, contas, transações | cash.* | /cash/ledgers, /cash/accounts, /cash/transactions, /cash/transfers/pj-to-pf |
+| Cash | Ledger PF/PJ, contas, transações, recorrência | cash.* | /cash/ledgers, /cash/accounts, /cash/transactions, /cash/recurring-rules, /cash/transfers/pj-to-pf |
 | Taxonomy | Categorias e tags | taxonomy.* | /taxonomy/categories, /taxonomy/tags |
 | Pockets | Cofrinhos (metadata + idempotência) | pockets.* | /pockets, deposit, withdraw |
 | CreditCards | Cartões, faturas, charges, payments | credit_cards.* | /credit-cards/* |
@@ -74,6 +74,7 @@ src/
 
 - **Outbox:** domain events persistem na mesma transação; ProcessOutboxJob despacha para IDomainEventHandler; handler publica IntegrationEvent quando cruza módulo.
 - **Inbox:** MassTransit → consumer grava no Inbox; ProcessInboxJob processa IIntegrationEventHandler.
+- **Recorrência (Cash):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now), cria transações e avança a próxima ocorrência; períodos fechados são ignorados.
 - **Regra:** Command handlers nunca publicam integration events; apenas DomainEventHandlers.
 - **Vertical slice:** DomainEventHandlers ficam na mesma feature que dispara o evento (ex.: `TenantCreatedDomainEventHandler` em `Tenants/CreateTenant`, `LedgerCreatedDomainEventHandler` em `Ledgers/CreateLedger`). Interfaces compartilhadas em `Abstractions/` (Data, Webhooks).
 

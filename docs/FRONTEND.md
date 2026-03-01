@@ -155,6 +155,54 @@ Inclui limites e período. Usar para UI gates mais granulares (ex.: mostrar “3
 - `GET /cash/accounts/{id}/transactions` — transações da conta
 - `POST /cash/transactions` — criar transação
 - `POST /cash/transfers/pj-to-pf` — transferência PJ → PF (origem ledger Business; destino ledger Personal)
+- `GET /cash/recurring-rules` — listar regras de recorrência (?accountId, ?includeInactive)
+- `POST /cash/recurring-rules` — criar regra de recorrência
+- `PATCH /cash/recurring-rules/{id}` — atualizar regra de recorrência
+- `DELETE /cash/recurring-rules/{id}` — desativar regra (soft delete)
+
+#### Recorrência (Recurring Rules)
+
+Regras de recorrência criam transações automaticamente em intervalos configurados. O job roda diariamente às **06:00 UTC** e processa regras cuja `nextOccurrenceUtc` já passou. Períodos fechados são ignorados (a regra avança a data sem criar transação).
+
+**POST /cash/recurring-rules** — criar regra
+
+| Campo | Tipo | Obrigatório | Descrição |
+|-------|------|-------------|-----------|
+| accountId | Guid | Sim | Conta de destino |
+| amount | decimal | Sim | Valor da transação (positivo=receita, negativo=despesa) |
+| description | string | Sim | Descrição da transação |
+| frequency | int | Sim | 0=Daily, 1=Weekly, 2=Monthly, 3=Yearly |
+| startDateUtc | DateTime | Sim | Data de início (UTC) |
+| endDateUtc | DateTime? | Não | Data fim; se null, sem limite |
+| dayOfWeek | int? | Weekly | 0=Domingo … 6=Sábado |
+| dayOfMonth | int? | Monthly | 1–31 |
+| monthOfYear | int? | Yearly | 1–12 |
+| categoryId | Guid? | Não | Categoria da transação |
+| notes | string? | Não | Observações |
+
+Exemplo (mensal, dia 10):
+
+```json
+{
+  "accountId": "11111111-1111-1111-1111-111111111111",
+  "amount": -150.00,
+  "description": "Aluguel",
+  "frequency": 2,
+  "startDateUtc": "2025-03-01T00:00:00Z",
+  "endDateUtc": null,
+  "dayOfMonth": 10,
+  "categoryId": "22222222-2222-2222-2222-222222222222",
+  "notes": "Pagamento mensal"
+}
+```
+
+**GET /cash/recurring-rules** — lista regras
+
+Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` inclui regras desativadas. Response: array de `RecurringRuleDto` com `id`, `accountId`, `amount`, `description`, `frequency`, `startDateUtc`, `endDateUtc`, `dayOfWeek`, `dayOfMonth`, `monthOfYear`, `categoryId`, `notes`, `isActive`, `nextOccurrenceUtc`.
+
+**PATCH /cash/recurring-rules/{id}** — atualizar regra (todos os campos opcionais)
+
+**DELETE /cash/recurring-rules/{id}** — desativa a regra (`isActive=false`); não gera mais transações.
 
 ### Taxonomy
 - `GET /taxonomy/categories` — listar categorias (?includeArchived)

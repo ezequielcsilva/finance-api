@@ -10,6 +10,8 @@ public static class DefaultBanks
 {
     public const string GenericCode = "GENERIC";
 
+    public static readonly Guid GenericId = Guid.Parse("11111111-1111-1111-1111-111111111199");
+
     public static readonly IReadOnlyList<DefaultBank> All =
     [
         new DefaultBank(Guid.Parse("11111111-1111-1111-1111-111111111101"), "001", "Banco do Brasil", "#FF6600", "BR", "Banco do Brasil"),

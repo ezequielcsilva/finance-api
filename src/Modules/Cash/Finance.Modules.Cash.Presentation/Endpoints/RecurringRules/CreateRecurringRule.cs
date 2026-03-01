@@ -1,0 +1,68 @@
+using Finance.Common.Domain;
+using Finance.Common.Presentation.Authorization;
+using Finance.Common.Presentation.Endpoints;
+using Finance.Common.Presentation.Results;
+using Finance.Modules.Cash.Application.RecurringRules.CreateRecurringRule;
+using Finance.Modules.Cash.Domain.Recurring;
+using MediatR;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
+namespace Finance.Modules.Cash.Presentation.Endpoints.RecurringRules;
+
+internal sealed class CreateRecurringRule : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapPost("cash/recurring-rules", async (Request request, ISender sender, CancellationToken cancellationToken) =>
+        {
+            Result<Guid> result = await sender.Send(
+                new CreateRecurringRuleCommand(
+                    request.AccountId,
+                    request.Amount,
+                    request.Description,
+                    request.Frequency,
+                    request.StartDateUtc,
+                    request.EndDateUtc,
+                    request.DayOfWeek,
+                    request.DayOfMonth,
+                    request.MonthOfYear,
+                    request.CategoryId,
+                    request.Notes),
+                cancellationToken);
+
+            if (result.IsSuccess)
+            {
+                object body = new { Id = result.Value };
+                return Results.Created(new Uri($"/api/v1/cash/recurring-rules/{result.Value}", UriKind.Relative), body);
+            }
+
+            return ApiResults.Problem(result);
+        })
+        .WithName("CashCreateRecurringRule")
+        .WithSummary("Create recurring rule")
+        .WithDescription("Creates a recurring rule that generates transactions automatically. The job runs daily at 06:00 UTC to process due rules.")
+        .Produces<object>(StatusCodes.Status201Created, contentType: "application/json")
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .RequireAuthorization(AuthorizationPolicies.TenantUser)
+        .WithTags(Tags.Cash);
+    }
+
+    internal sealed class Request
+    {
+        public Guid AccountId { get; init; }
+        public decimal Amount { get; init; }
+        public string Description { get; init; } = string.Empty;
+        public RecurrenceFrequency Frequency { get; init; }
+        public DateTime StartDateUtc { get; init; }
+        public DateTime? EndDateUtc { get; init; }
+        public int? DayOfWeek { get; init; }
+        public int? DayOfMonth { get; init; }
+        public int? MonthOfYear { get; init; }
+        public Guid? CategoryId { get; init; }
+        public string? Notes { get; init; }
+    }
+}

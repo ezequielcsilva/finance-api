@@ -18,7 +18,9 @@ using Finance.Modules.Cash.Infrastructure.Database;
 using Finance.Modules.Cash.Infrastructure.LedgerPeriods;
 using Finance.Modules.Cash.Infrastructure.Ledgers;
 using Finance.Modules.Cash.Infrastructure.Transactions;
+using Finance.Modules.Cash.Application.RecurringRules;
 using Finance.Modules.Cash.Infrastructure.PocketTransfers;
+using Finance.Modules.Cash.Infrastructure.Recurring;
 using Finance.Modules.Cash.Infrastructure.Validation;
 using Finance.Common.Application.Validation;
 using MassTransit;
@@ -54,6 +56,7 @@ public static class CashModule
         services.AddQuartz();
         services.ConfigureOptions<ConfigureProcessCashOutboxJob>();
         services.ConfigureOptions<ConfigureProcessInboxJob>();
+        services.ConfigureOptions<ConfigureProcessRecurringRulesJob>();
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
         services.AddDomainEventHandlers(Finance.Modules.Cash.Application.AssemblyReference.Assembly);
@@ -85,6 +88,7 @@ public static class CashModule
         services.AddScoped<Finance.Modules.Pockets.Application.Pockets.IAccountBalanceReader, AccountBalanceReader>();
         services.AddScoped<Finance.Modules.Pockets.Application.Pockets.IAccountTransactionsReader, AccountTransactionsReader>();
         services.AddScoped<ICashIdempotencyKeyStore, CashIdempotencyKeyStore>();
+        services.AddScoped<IRecurringRuleRepository, RecurringRuleRepository>();
 
         services.AddEndpoints(Finance.Modules.Cash.Presentation.AssemblyReference.Assembly);
 

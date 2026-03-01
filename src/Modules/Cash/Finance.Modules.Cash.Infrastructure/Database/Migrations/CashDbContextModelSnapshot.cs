@@ -380,9 +380,65 @@ namespace Finance.Modules.Cash.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<int?>("DayOfMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_month");
+
+                    b.Property<int?>("DayOfWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime?>("EndDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_date_utc");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("integer")
+                        .HasColumnName("frequency");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int?>("MonthOfYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("month_of_year");
+
+                    b.Property<DateTime>("NextOccurrenceUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_occurrence_utc");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("StartDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_date_utc");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -390,6 +446,9 @@ namespace Finance.Modules.Cash.Infrastructure.Database.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_recurring_rules");
+
+                    b.HasIndex("TenantId", "NextOccurrenceUtc")
+                        .HasDatabaseName("ix_recurring_rules_tenant_next");
 
                     b.ToTable("recurring_rules", "cash_recurring");
                 });

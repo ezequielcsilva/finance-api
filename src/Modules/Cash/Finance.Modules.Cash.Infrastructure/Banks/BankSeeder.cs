@@ -21,19 +21,27 @@ internal sealed class BankSeeder : IBankSeeder
             return;
         }
 
-        foreach (DefaultBank bank in DefaultBanks.All)
+        foreach (ParticipantesStrBankEntry entry in ParticipantesStrBanks.All)
         {
-            var entity = new Bank(bank.Id, bank.Code, bank.Name, bank.IsActive)
+            Bank entity = new(entry.Id, entry.Code, entry.Name, isActive: true)
             {
-                LogoUrl = bank.LogoUrl,
-                LogoKey = bank.LogoKey,
-                BrandColor = bank.BrandColor,
-                CountryCode = bank.CountryCode,
-                DisplayName = bank.DisplayName
+                CountryCode = "BR",
+                DisplayName = entry.Name
             };
-
             _dbContext.Banks.Add(entity);
         }
+
+        Bank generic = new(
+            DefaultBanks.GenericId,
+            DefaultBanks.GenericCode,
+            "Genérico",
+            isActive: true)
+        {
+            BrandColor = "#999999",
+            CountryCode = "BR",
+            DisplayName = "Outros"
+        };
+        _dbContext.Banks.Add(generic);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
