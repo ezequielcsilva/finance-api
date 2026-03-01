@@ -1,6 +1,6 @@
 # DDL Diff Report — Migrations vs DDL_EXPECTED.sql
 
-Gerado em: 2026-03-01 18:29:31Z
+Gerado em: 2026-03-01 18:39:04Z
 
 ## 1. Schemas
 
