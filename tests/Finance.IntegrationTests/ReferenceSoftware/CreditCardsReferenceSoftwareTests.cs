@@ -22,7 +22,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         await Factory.SeedTestDataAsync();
 
         Guid ledgerId = await HttpClient.CreateLedgerAsync("CreditCards Test");
-        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
 
         var bankResponse = await HttpClient.GetAsync("/api/v1/cash/banks");
         bankResponse.EnsureSuccessStatusCode();
@@ -38,7 +37,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
             Name = "Cartão Nubank",
             ClosingDay = 15,
             DueDay = 20,
-            PaymentAccountId = paymentAccountId,
             CreditLimit = 5000m,
             Color = "#820AD1",
             Last4 = "1234",
@@ -66,7 +64,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         card.Network.Should().Be("Visa");
         card.CurrencyCode.Should().Be("BRL");
         card.BankId.Should().Be(bankId);
-        card.PaymentAccountId.Should().Be(paymentAccountId);
         card.ClosingDay.Should().Be(15);
         card.DueDay.Should().Be(20);
     }
@@ -79,7 +76,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         await Factory.SeedTestDataAsync();
 
         Guid ledgerId = await HttpClient.CreateLedgerAsync("Parceled Test");
-        Guid paymentAccountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
 
         var createCardPayload = new
         {
@@ -87,7 +83,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
             Name = "Cartão Parcelado",
             ClosingDay = 15,
             DueDay = 20,
-            PaymentAccountId = paymentAccountId,
         };
 
         var createCardResponse = await HttpClient.PostAsJsonAsync("/api/v1/credit-cards", createCardPayload);
@@ -145,7 +140,6 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         string Name,
         int ClosingDay,
         int DueDay,
-        Guid PaymentAccountId,
         decimal? CreditLimit,
         string? Color,
         string? Last4,

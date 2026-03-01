@@ -370,7 +370,6 @@ CREATE TABLE IF NOT EXISTS credit_cards.cards (
   name VARCHAR(200) NOT NULL,
   closing_day INT NOT NULL CHECK (closing_day BETWEEN 1 AND 31),
   due_day INT NOT NULL CHECK (due_day BETWEEN 1 AND 31),
-  payment_account_id UUID NOT NULL,
   credit_limit NUMERIC(18,2),
   color VARCHAR(7),
   last4 CHAR(4),

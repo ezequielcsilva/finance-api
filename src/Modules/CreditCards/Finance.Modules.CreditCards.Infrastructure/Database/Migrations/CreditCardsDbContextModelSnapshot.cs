@@ -84,10 +84,6 @@ namespace Finance.Modules.CreditCards.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("network");
 
-                    b.Property<Guid>("PaymentAccountId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("payment_account_id");
-
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

@@ -6,7 +6,6 @@ public sealed record CardDto(
     string Name,
     int ClosingDay,
     int DueDay,
-    Guid PaymentAccountId,
     decimal? CreditLimit,
     string? Color,
     string? Last4,

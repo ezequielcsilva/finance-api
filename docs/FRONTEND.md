@@ -6,12 +6,12 @@ Guia para integração do frontend com a API. Atualizado sempre que houver mudan
 
 ## 1. Base e autenticação
 
-| Item | Valor |
-|------|-------|
-| **Base URL** | `{origin}/api/v1` (ex.: `https://finance.dev.contaclara.app/api/v1` ou `http://localhost:5000/api/v1`) |
-| **Versionamento** | Todas as rotas sob `/api/v1` |
-| **Auth** | Bearer JWT no header `Authorization` |
-| **OIDC** | Keycloak; client `finance-web` com audience `finance-api` |
+| Item              | Valor                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| **Base URL**      | `{origin}/api/v1` (ex.: `https://finance.dev.contaclara.app/api/v1` ou `http://localhost:5000/api/v1`) |
+| **Versionamento** | Todas as rotas sob `/api/v1`                                                                           |
+| **Auth**          | Bearer JWT no header `Authorization`                                                                   |
+| **OIDC**          | Keycloak; client `finance-web` com audience `finance-api`                                              |
 
 ### Endpoints sem autenticação
 
@@ -37,12 +37,12 @@ Guia para integração do frontend com a API. Atualizado sempre que houver mudan
 
 ## 2. Headers obrigatórios
 
-| Header | Quando | Descrição |
-|--------|--------|-----------|
-| `Authorization` | Sempre (exceto auth público e webhook) | `Bearer {access_token}` |
-| `X-Tenant-Id` | Maioria dos endpoints | GUID do tenant (retornado em `POST /me/bootstrap`) |
-| `Content-Type` | POST/PATCH/PUT | `application/json` |
-| `Accept-Language` | Opcional | `pt-BR` ou `en-US` (localização de categorias) |
+| Header            | Quando                                 | Descrição                                          |
+| ----------------- | -------------------------------------- | -------------------------------------------------- |
+| `Authorization`   | Sempre (exceto auth público e webhook) | `Bearer {access_token}`                            |
+| `X-Tenant-Id`     | Maioria dos endpoints                  | GUID do tenant (retornado em `POST /me/bootstrap`) |
+| `Content-Type`    | POST/PATCH/PUT                         | `application/json`                                 |
+| `Accept-Language` | Opcional                               | `pt-BR` ou `en-US` (localização de categorias)     |
 
 ---
 
@@ -117,6 +117,7 @@ Inclui limites e período. Usar para UI gates mais granulares (ex.: mostrar “3
 ## 4. Endpoints por módulo
 
 ### Auth (Finance.Api)
+
 - `POST /auth/register` — registra usuário (cria tenant, membership, subscription FREE, ledger PF)
 - `POST /auth/login` — login (email, password)
 - `POST /auth/logout` — logout
@@ -124,6 +125,7 @@ Inclui limites e período. Usar para UI gates mais granulares (ex.: mostrar “3
 - `POST /auth/forgot-password` — recuperação de senha
 
 ### Tenancy
+
 - `POST /me/bootstrap` — bootstrap (retorna tenantId, plan, featureFlags)
 - `POST /tenancy/billing/checkout/session` — criar sessão checkout (body: PlanCode, SuccessUrl, CancelUrl, CustomerEmail?). Retorna CheckoutUrl. Preço resolvido no backend (anti-fraude).
 - `GET /tenancy/subscription` — plano atual, status, período, limites e feature flags (para UI gates)
@@ -147,6 +149,7 @@ Inclui limites e período. Usar para UI gates mais granulares (ex.: mostrar “3
 - **Sugestão:** `POST /tenancy/plans` (platform-admin), `PATCH /tenancy/plans/{id}` (platform-admin). Esforço estimado: médio.
 
 ### Cash
+
 - `GET /cash/ledgers` — listar ledgers
 - `POST /cash/ledgers` — criar ledger
 - `GET /cash/banks` — catálogo de bancos (retorna `id`, `code`, `name`, `logoUrl`, `logoKey`, `brandColor`, `countryCode`, `displayName`; inclui GENERIC como fallback)
@@ -166,26 +169,26 @@ Regras de recorrência criam transações automaticamente em intervalos configur
 
 **POST /cash/recurring-rules** — criar regra
 
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| accountId | Guid | Sim | Conta de destino |
-| amount | decimal | Sim | Valor da transação (positivo=receita, negativo=despesa) |
-| description | string | Sim | Descrição da transação |
-| frequency | int | Sim | 0=Daily, 1=Weekly, 2=Monthly, 3=Yearly |
-| startDateUtc | DateTime | Sim | Data de início (UTC) |
-| endDateUtc | DateTime? | Não | Data fim; se null, sem limite |
-| dayOfWeek | int? | Weekly | 0=Domingo … 6=Sábado |
-| dayOfMonth | int? | Monthly | 1–31 |
-| monthOfYear | int? | Yearly | 1–12 |
-| categoryId | Guid? | Não | Categoria da transação |
-| notes | string? | Não | Observações |
+| Campo        | Tipo      | Obrigatório | Descrição                                               |
+| ------------ | --------- | ----------- | ------------------------------------------------------- |
+| accountId    | Guid      | Sim         | Conta de destino                                        |
+| amount       | decimal   | Sim         | Valor da transação (positivo=receita, negativo=despesa) |
+| description  | string    | Sim         | Descrição da transação                                  |
+| frequency    | int       | Sim         | 0=Daily, 1=Weekly, 2=Monthly, 3=Yearly                  |
+| startDateUtc | DateTime  | Sim         | Data de início (UTC)                                    |
+| endDateUtc   | DateTime? | Não         | Data fim; se null, sem limite                           |
+| dayOfWeek    | int?      | Weekly      | 0=Domingo … 6=Sábado                                    |
+| dayOfMonth   | int?      | Monthly     | 1–31                                                    |
+| monthOfYear  | int?      | Yearly      | 1–12                                                    |
+| categoryId   | Guid?     | Não         | Categoria da transação                                  |
+| notes        | string?   | Não         | Observações                                             |
 
 Exemplo (mensal, dia 10):
 
 ```json
 {
   "accountId": "11111111-1111-1111-1111-111111111111",
-  "amount": -150.00,
+  "amount": -150.0,
   "description": "Aluguel",
   "frequency": 2,
   "startDateUtc": "2025-03-01T00:00:00Z",
@@ -205,6 +208,7 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 **DELETE /cash/recurring-rules/{id}** — desativa a regra (`isActive=false`); não gera mais transações.
 
 ### Taxonomy
+
 - `GET /taxonomy/categories` — listar categorias (?includeArchived)
 - `POST /taxonomy/categories` — criar categoria
 - `PATCH /taxonomy/categories/{id}` — atualizar categoria
@@ -212,6 +216,7 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `POST /taxonomy/tags` — criar tag
 
 ### Pockets
+
 - `GET /pockets` — listar pockets (?ledgerId)
 - `POST /pockets` — criar pocket
 - `GET /pockets/{id}/transactions` — transações do pocket (?from, ?to, ?page, ?pageSize) — mesmo shape que `GET /cash/accounts/{id}/transactions`
@@ -221,8 +226,9 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `POST /pockets/{id}/withdraw` — sacar do pocket
 
 ### CreditCards
+
 - `GET /credit-cards` — listar cartões (?ledgerId)
-- `POST /credit-cards` — criar cartão (ledgerId, name, closingDay, dueDay, paymentAccountId, color?, last4?, network?, currencyCode?, bankId?)
+- `POST /credit-cards` — criar cartão (ledgerId, name, closingDay, dueDay, creditLimit?, color?, last4?, network?, currencyCode?, bankId?). A conta de pagamento é informada ao criar o pagamento (`POST /credit-cards/{id}/payments`).
 - `GET /credit-cards/{id}` — obter cartão
 - `PATCH /credit-cards/{id}` — atualizar cartão
 - `POST /credit-cards/{id}/charges` — criar charge
@@ -231,6 +237,7 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `POST /credit-cards/{id}/payments` — criar pagamento
 
 ### Imports
+
 - `POST /import/upload` — upload CSV (multipart: file, sourceKey, accountId ou cardId, mappingId?)
 - `GET /import/mappings` — listar mapeamentos
 - `POST /import/mappings` — criar mapeamento
@@ -239,6 +246,7 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `POST /import/{jobId}/confirm` — confirmar importação
 
 ### Attachments
+
 - `POST /cash/transactions/{id}/attachments` — upload anexo em transação (multipart/form-data, campo `file`)
 - `GET /cash/transactions/{id}/attachments` — listar anexos da transação
 - `POST /credit-cards/charges/{id}/attachments` — upload anexo em charge
@@ -247,72 +255,35 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `DELETE /attachments/{id}` — remover anexo
 
 ### Reminders
+
 - `POST /cash/transactions/{id}/reminders` — criar lembrete para transação
 - `GET /cash/transactions/{id}/reminders` — listar lembretes da transação
 - `POST /credit-cards/charges/{id}/reminders` — criar lembrete para charge
 - `GET /credit-cards/charges/{id}/reminders` — listar lembretes da charge
 - `DELETE /reminders/{id}` — remover lembrete
 
-### Budgets (metas por categoria)
+### Budgets
 
-Metas de gasto por categoria por mês.
-
-**Relatório meta vs realizado (recomendado):**
-- `GET /dashboard/budget-vs-actual` — retorna meta e gasto real por categoria em uma única chamada (ideal para tela "metas por categoria")
-
-Alternativa (duas chamadas): `GET /budgets/category-budgets` + `GET /dashboard/by-category` para cruzar no frontend.
-
-- `GET /budgets/category-budgets` — listar metas (?year, ?month, ?ledgerId)
-- `POST /budgets/category-budgets` — criar meta (ledgerId?, categoryId, year, month, amount, currencyCode?, notes?, replicate?)
-- `PATCH /budgets/category-budgets/{id}` — atualizar meta (amount?, notes?)
-- `DELETE /budgets/category-budgets/{id}` — remover meta
+- `GET /budgets/category-budgets` — orçamentos por categoria de um mês (?year, ?month, ?ledgerId)
+- `POST /budgets/category-budgets` — criar orçamento (ledgerId?, categoryId, year, month, amount, currencyCode?, notes?, replicate?)
+- `PATCH /budgets/category-budgets/{id}` — atualizar orçamento
+- `DELETE /budgets/category-budgets/{id}` — remover orçamento
 - `GET /budgets/templates` — listar templates (?ledgerId, ?active)
 - `POST /budgets/templates` — criar template (ledgerId?, categoryId, amount, currencyCode?, recurrenceType, startYear, startMonth, endYear?, endMonth?, isActive?)
-- `POST /budgets/templates/{id}/apply` — aplicar template (body: year, month, monthsAhead?, yearsAhead?)
+- `POST /budgets/templates/{id}/apply` — aplicar template para um ou mais meses
 - `POST /budgets/templates/{id}/activate` — ativar template
 - `POST /budgets/templates/{id}/deactivate` — desativar template
 
-**GET /dashboard/budget-vs-actual** — relatório meta vs realizado
-
-| Query param | Tipo | Obrigatório | Descrição |
-|-------------|------|-------------|-----------|
-| year | int | Sim | Ano (2000..2100) |
-| month | int | Sim | Mês (1..12) |
-| ledgerId | Guid? | Não | Filtrar por ledger |
-
-Response: `{ year, month, cutoffAtUtc, items: [{ budgetId, categoryId, categoryName, budgetAmount, actualAmount, currencyCode }] }`
-
-**POST /budgets/category-budgets** — criar meta com replicação
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| ledgerId | Guid? | Não | Ledger PF/PJ; null = global do tenant |
-| categoryId | Guid | Sim | Categoria (Taxonomy) |
-| year | int | Sim | Ano (2000..2100) |
-| month | int | Sim | Mês (1..12) |
-| amount | decimal | Sim | Valor da meta (> 0) |
-| currencyCode | string | Não | Padrão BRL |
-| notes | string | Não | Observações |
-| replicate | object | Não | { type: "None" \| "Monthly" \| "Yearly", count?: number } |
-
-- `replicate.type=Monthly`: replica para os próximos `count` meses (default 11).
-- `replicate.type=Yearly`: replica para os próximos `count` anos (default 2).
-- Aplicação é idempotente: chamadas repetidas não duplicam (upsert).
-
-**Exemplo — tela "metas por categoria" (PF):**
-
-1. Usuário escolhe mês (year/month).
-2. `GET /dashboard/budget-vs-actual?year=2026&month=3&ledgerId={ledgerId}` → meta e gasto por categoria em uma chamada.
-3. Frontend exibe barra de progresso (actualAmount/budgetAmount) ou alerta ao exceder.
-
 ### Reporting
+
 - `GET /dashboard/summary` — resumo do dashboard
 - `GET /dashboard/monthly-summary` — resumo mensal
 - `GET /dashboard/by-category` — por categoria (year?, month?, ledgerId?, type=expense|income)
-- `GET /dashboard/budget-vs-actual` — meta vs gasto real por categoria (year, month, ledgerId?)
+- `GET /dashboard/budget-vs-actual` — orçado vs realizado por categoria (year, month, ledgerId?)
 - `GET /dashboard/admin` — dashboard admin (platform-admin)
 
 ### Outros
+
 - `GET /metrics/usage` — uso por plano
 - `GET /events/recent` — eventos recentes
 - `GET /debug/token` — debug de token (Development)
@@ -329,12 +300,12 @@ Response: `{ year, month, cutoffAtUtc, items: [{ budgetId, categoryId, categoryN
 
 ### Features bloqueadas por plano (exemplos)
 
-| Plano | Bloqueios típicos |
-|-------|-------------------|
-| **FREE** | Import, Webhooks, Ledger PJ, Attachments, projeção avançada, relatórios PJ |
-| **PF_PLUS** | Ledger PJ, Full PJ |
-| **BUSINESS** | PJ completo (algumas features PJ parcialmente disponíveis) |
-| **BUSINESS_PLUS** | Nenhum |
+| Plano             | Bloqueios típicos                                                          |
+| ----------------- | -------------------------------------------------------------------------- |
+| **FREE**          | Import, Webhooks, Ledger PJ, Attachments, projeção avançada, relatórios PJ |
+| **PF_PLUS**       | Ledger PJ, Full PJ                                                         |
+| **BUSINESS**      | PJ completo (algumas features PJ parcialmente disponíveis)                 |
+| **BUSINESS_PLUS** | Nenhum                                                                     |
 
 ### Fluxo de upgrade
 

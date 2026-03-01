@@ -13,7 +13,6 @@ public sealed class Card : Entity, ITenantEntity
         string name,
         int closingDay,
         int dueDay,
-        Guid paymentAccountId,
         decimal? creditLimit,
         string? color,
         string? last4,
@@ -27,7 +26,6 @@ public sealed class Card : Entity, ITenantEntity
         Name = name;
         ClosingDay = closingDay;
         DueDay = dueDay;
-        PaymentAccountId = paymentAccountId;
         CreditLimit = creditLimit;
         Color = color;
         Last4 = last4;
@@ -43,7 +41,6 @@ public sealed class Card : Entity, ITenantEntity
     public string Name { get; private set; } = string.Empty;
     public int ClosingDay { get; private set; }
     public int DueDay { get; private set; }
-    public Guid PaymentAccountId { get; private set; }
     public decimal? CreditLimit { get; private set; }
     public string? Color { get; private set; }
     public string? Last4 { get; private set; }

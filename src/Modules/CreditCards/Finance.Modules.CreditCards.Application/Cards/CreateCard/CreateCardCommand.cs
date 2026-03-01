@@ -7,7 +7,6 @@ public sealed record CreateCardCommand(
     string Name,
     int ClosingDay,
     int DueDay,
-    Guid PaymentAccountId,
     decimal? CreditLimit = null,
     string? Color = null,
     string? Last4 = null,

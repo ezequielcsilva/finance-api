@@ -34,7 +34,6 @@ public sealed class GetCardHandler : IQueryHandler<GetCardQuery, CardDto?>
             card.Name,
             card.ClosingDay,
             card.DueDay,
-            card.PaymentAccountId,
             card.CreditLimit,
             card.Color,
             card.Last4,

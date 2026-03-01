@@ -24,7 +24,6 @@ internal sealed class CreateCardEndpoint : IEndpoint
                     request.Name,
                     request.ClosingDay,
                     request.DueDay,
-                    request.PaymentAccountId,
                     request.CreditLimit,
                     request.Color,
                     request.Last4,
@@ -53,7 +52,6 @@ internal sealed class CreateCardEndpoint : IEndpoint
         public string Name { get; init; } = string.Empty;
         public int ClosingDay { get; init; }
         public int DueDay { get; init; }
-        public Guid PaymentAccountId { get; init; }
         public decimal? CreditLimit { get; init; }
         public string? Color { get; init; }
         public string? Last4 { get; init; }

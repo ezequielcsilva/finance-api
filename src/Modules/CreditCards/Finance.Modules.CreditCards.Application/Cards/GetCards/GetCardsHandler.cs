@@ -33,7 +33,6 @@ public sealed class GetCardsHandler : IQueryHandler<GetCardsQuery, IReadOnlyList
         c.Name,
         c.ClosingDay,
         c.DueDay,
-        c.PaymentAccountId,
         c.CreditLimit,
         c.Color,
         c.Last4,

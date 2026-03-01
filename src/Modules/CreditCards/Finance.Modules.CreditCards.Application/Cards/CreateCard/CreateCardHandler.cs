@@ -13,7 +13,6 @@ public sealed class CreateCardHandler : ICommandHandler<CreateCardCommand, Guid>
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
     private readonly ILedgerExistenceValidator _ledgerValidator;
-    private readonly IAccountExistenceValidator _accountValidator;
     private readonly IBankExistenceValidator _bankValidator;
 
     public CreateCardHandler(
@@ -21,14 +20,12 @@ public sealed class CreateCardHandler : ICommandHandler<CreateCardCommand, Guid>
         IUnitOfWork unitOfWork,
         ICurrentTenant currentTenant,
         ILedgerExistenceValidator ledgerValidator,
-        IAccountExistenceValidator accountValidator,
         IBankExistenceValidator bankValidator)
     {
         _cardRepository = cardRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
         _ledgerValidator = ledgerValidator;
-        _accountValidator = accountValidator;
         _bankValidator = bankValidator;
     }
 
@@ -57,12 +54,6 @@ public sealed class CreateCardHandler : ICommandHandler<CreateCardCommand, Guid>
             return Result.Failure<Guid>(Error.NotFound("Ledger.NotFound", "Ledger not found"));
         }
 
-        bool accountExists = await _accountValidator.ExistsAsync(tenantId, request.PaymentAccountId, cancellationToken);
-        if (!accountExists)
-        {
-            return Result.Failure<Guid>(Error.NotFound("Account.NotFound", "Payment account not found"));
-        }
-
         if (request.BankId.HasValue)
         {
             bool bankExists = await _bankValidator.ExistsAsync(request.BankId.Value, cancellationToken);
@@ -85,7 +76,6 @@ public sealed class CreateCardHandler : ICommandHandler<CreateCardCommand, Guid>
             request.Name.Trim(),
             request.ClosingDay,
             request.DueDay,
-            request.PaymentAccountId,
             request.CreditLimit,
             TruncateOrNull(request.Color, 7),
             TruncateOrNull(request.Last4, 4),

@@ -22,7 +22,6 @@ internal sealed class CardConfiguration : IEntityTypeConfiguration<Card>
         builder.Property(c => c.Name).HasColumnName("name").IsRequired().HasMaxLength(200);
         builder.Property(c => c.ClosingDay).HasColumnName("closing_day").IsRequired();
         builder.Property(c => c.DueDay).HasColumnName("due_day").IsRequired();
-        builder.Property(c => c.PaymentAccountId).HasColumnName("payment_account_id").IsRequired();
         builder.Property(c => c.CreditLimit).HasColumnName("credit_limit").HasPrecision(18, 2);
         builder.Property(c => c.Color).HasColumnName("color").HasMaxLength(7);
         builder.Property(c => c.Last4).HasColumnName("last4").HasMaxLength(4);
