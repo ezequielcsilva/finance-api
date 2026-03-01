@@ -223,6 +223,7 @@ Query params: `?accountId={guid}` filtra por conta; `?includeInactive=true` incl
 - `GET /credit-cards/{id}` — obter cartão
 - `PATCH /credit-cards/{id}` — atualizar cartão
 - `POST /credit-cards/{id}/charges` — criar charge
+- `POST /credit-cards/{id}/charges/parceled` — criar compra parcelada (totalAmount, installmentCount, description, firstOccurredAtUtc, categoryId?, notes?). Response: `{ installmentGroupId, chargeIds }`. Cada parcela entra na fatura do mês correspondente.
 - `GET /credit-cards/{id}/statements` — listar faturas com charges
 - `POST /credit-cards/{id}/payments` — criar pagamento
 

@@ -20,7 +20,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 | Cash | Ledger PF/PJ, contas, transações, recorrência | cash.* | /cash/ledgers, /cash/accounts, /cash/transactions, /cash/recurring-rules, /cash/transfers/pj-to-pf |
 | Taxonomy | Categorias e tags | taxonomy.* | /taxonomy/categories, /taxonomy/tags |
 | Pockets | Cofrinhos (metadata + idempotência) | pockets.* | /pockets, deposit, withdraw |
-| CreditCards | Cartões, faturas, charges, payments | credit_cards.* | /credit-cards/* |
+| CreditCards | Cartões, faturas, charges, payments, compra parcelada | credit_cards.* | /credit-cards/*, /credit-cards/{id}/charges/parceled |
 | Imports | Jobs, staging, mapping, dedup | imports.* | /import/upload, /import/mappings (GET/POST/PATCH), /import/{id}/preview, /import/{id}/confirm |
 | Attachments | Anexos de transações/charges | attachments.* | /cash/transactions/{id}/attachments, /credit-cards/charges/{id}/attachments, /attachments/{id}/download |
 | Reminders | Lembretes | reminders.* | /cash/transactions/{id}/reminders, /credit-cards/charges/{id}/reminders, DELETE /reminders/{id} |
@@ -31,7 +31,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 ### Decisões irreversíveis
 
 1. Cartão de crédito não é conta de caixa.
-2. Parcelamento vive em CreditCards.Charge.
+2. Parcelamento vive em CreditCards.Charge. Compras parceladas: `POST /credit-cards/{id}/charges/parceled` cria N charges em uma chamada, com InstallmentGroupId compartilhado; cada parcela entra na fatura do mês correspondente.
 3. Dedup de import: SHA-256 determinístico sem tolerância de valor.
 4. Pocket só via POST /pockets.
 5. Saldo em Cash: on-the-fly (SUM(transactions)).
