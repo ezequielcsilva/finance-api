@@ -38,14 +38,14 @@ internal sealed class KeycloakLogoutService : ILogoutService
 
         using HttpClient httpClient = _httpClientFactory.CreateClient();
         using FormUrlEncodedContent content = new(form);
-        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(logoutUrl), content, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(logoutUrl), content, cancellationToken);
 
         if (response.IsSuccessStatusCode)
         {
             return new LogoutResult((int)response.StatusCode, new { success = true });
         }
 
-        string responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
         object body = string.IsNullOrEmpty(responseJson)
             ? new { error = "logout_failed", error_description = "Empty response from identity provider" }
             : JsonSerializer.Deserialize<object>(responseJson) ?? new { error = "logout_failed", error_description = responseJson };

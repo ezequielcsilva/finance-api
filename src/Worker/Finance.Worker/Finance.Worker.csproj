@@ -7,7 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
     <ProjectReference Include="..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Reporting\Finance.Modules.Reporting.Infrastructure\Finance.Modules.Reporting.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

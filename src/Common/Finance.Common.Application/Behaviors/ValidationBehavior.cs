@@ -23,12 +23,12 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
     {
         if (!_validators.Any())
         {
-            return await next().ConfigureAwait(false);
+            return await next();
         }
 
         ValidationContext<TRequest> context = new(request);
         FluentValidation.Results.ValidationResult[] validationResults =
-            await Task.WhenAll(_validators.Select(v => v.ValidateAsync(context, cancellationToken))).ConfigureAwait(false);
+            await Task.WhenAll(_validators.Select(v => v.ValidateAsync(context, cancellationToken)));
 
         var failures = validationResults
             .SelectMany(r => r.Errors)
@@ -43,7 +43,7 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
             return CreateFailureResult(error);
         }
 
-        return await next().ConfigureAwait(false);
+        return await next();
     }
 
     private static TResponse CreateFailureResult(Error error)

@@ -1,9 +1,8 @@
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
-using Finance.Modules.Ledgers.Application.Transactions.CreateTransaction;
-using Finance.Modules.Tenants.Application.Subscriptions;
-using Finance.Modules.Tenants.Domain;
+using Finance.Modules.Cash.Application.Abstractions.Data;
+using Finance.Modules.Tenancy.Application.Entitlements;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,15 +12,11 @@ namespace Finance.Api.Endpoints;
 
 internal sealed class GetTenantUsage : IEndpoint
 {
-    private const int FreeTransactionsPerMonth = 50;
-    private const int ProTransactionsPerMonth = 500;
-    private const int BusinessTransactionsPerMonth = 10_000;
-
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet("metrics/usage", async (
             ITransactionRepository transactionRepository,
-            ISubscriptionRepository subscriptionRepository,
+            IEntitlementsProvider entitlementsProvider,
             ICurrentTenant currentTenant,
             int? year,
             int? month,
@@ -33,8 +28,8 @@ internal sealed class GetTenantUsage : IEndpoint
             int effectiveYear = year ?? utcNow.Year;
             int effectiveMonth = month ?? utcNow.Month;
 
-            Subscription? subscription = await subscriptionRepository.GetActiveByTenantIdAsync(tenantId, cancellationToken);
-            Plan plan = subscription?.Plan ?? Plan.Free;
+            EntitlementsResult? entitlements = await entitlementsProvider.GetEntitlementsAsync(tenantId, cancellationToken);
+            int limit = entitlements?.MaxTransactionsPerMonth ?? 50;
 
             int transactionsThisMonth = await transactionRepository.CountByTenantAndMonthAsync(
                 tenantId,
@@ -42,22 +37,14 @@ internal sealed class GetTenantUsage : IEndpoint
                 effectiveMonth,
                 cancellationToken);
 
-            int? limit = plan switch
-            {
-                Plan.Free => FreeTransactionsPerMonth,
-                Plan.Pro => ProTransactionsPerMonth,
-                Plan.Business => BusinessTransactionsPerMonth,
-                _ => FreeTransactionsPerMonth
-            };
-
             return Results.Ok(new
             {
-                plan = plan.ToString(),
+                plan = entitlements?.PlanCode ?? "FREE",
                 year = effectiveYear,
                 month = effectiveMonth,
                 transactionsThisMonth,
                 transactionsLimit = limit,
-                percentUsed = limit.HasValue ? Math.Round(100.0 * transactionsThisMonth / limit.Value, 2) : (double?)null
+                percentUsed = Math.Round(100.0 * transactionsThisMonth / limit, 2)
             });
         })
         .WithName("GetTenantUsage")

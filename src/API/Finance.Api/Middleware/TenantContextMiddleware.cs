@@ -2,7 +2,7 @@ using Finance.Common.Application.Tenancy;
 using Finance.Common.Infrastructure.Authentication;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
-using Finance.Modules.Tenants.Application.Memberships.CreateMembership;
+using Finance.Modules.Tenancy.Application.Abstractions.Data;
 using Microsoft.AspNetCore.Http;
 
 namespace Finance.Api.Middleware;

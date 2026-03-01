@@ -1,0 +1,50 @@
+using Finance.Common.Application.EventLog;
+using Finance.Common.Application.Messaging;
+using Finance.Common.Domain;
+using Finance.Common.Application.Tenancy;
+using Finance.Modules.Tenancy.Application.Abstractions.Data;
+using Finance.Modules.Tenancy.Domain.Tenants;
+
+namespace Finance.Modules.Tenancy.Application.Tenants.CreateTenant;
+
+public sealed class CreateTenantHandler : ICommandHandler<CreateTenantCommand, Guid>
+{
+    private readonly ITenantRepository _tenantRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IEventLogWriter _eventLogWriter;
+    private readonly ICurrentUser _currentUser;
+
+    public CreateTenantHandler(
+        ITenantRepository tenantRepository,
+        IUnitOfWork unitOfWork,
+        IEventLogWriter eventLogWriter,
+        ICurrentUser currentUser)
+    {
+        _tenantRepository = tenantRepository;
+        _unitOfWork = unitOfWork;
+        _eventLogWriter = eventLogWriter;
+        _currentUser = currentUser;
+    }
+
+    public async Task<Result<Guid>> Handle(CreateTenantCommand request, CancellationToken cancellationToken)
+    {
+        var tenant = Tenant.Create(request.Name);
+
+        await _tenantRepository.AddAsync(tenant, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _eventLogWriter.AppendAsync(new EventLogEntry
+        {
+            TenantId = tenant.Id,
+            OccurredAtUtc = DateTimeOffset.UtcNow,
+            EventType = "tenancy.tenant.created",
+            AggregateType = "Tenant",
+            AggregateId = tenant.Id,
+            ActorUserId = _currentUser.UserId.ToString(),
+            Severity = "Info",
+            Data = new { tenantId = tenant.Id, name = request.Name }
+        }, cancellationToken);
+
+        return Result.Success(tenant.Id);
+    }
+}

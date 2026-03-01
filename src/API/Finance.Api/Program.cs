@@ -6,20 +6,20 @@ using Finance.Common.Application;
 using Finance.Common.Infrastructure;
 using Finance.Common.Infrastructure.Configuration;
 using Finance.Common.Presentation.Endpoints;
-using Finance.Modules.Analytics.Application;
-using Finance.Modules.Analytics.Infrastructure.HealthChecks;
-using Finance.Modules.Analytics.Infrastructure;
-using Finance.Modules.Ledgers.Application;
-using Finance.Modules.Ledgers.Infrastructure.HealthChecks;
-using Finance.Modules.Ledgers.Infrastructure;
-using Finance.Modules.Products.Application;
-using Finance.Modules.Products.Infrastructure;
-using Finance.Modules.Receivables.Application;
-using Finance.Modules.Receivables.Infrastructure;
-using Finance.Modules.Tenants.Application;
-using Finance.Modules.Tenants.Infrastructure;
-using Finance.Modules.Tenants.Application.Subscriptions;
-using Finance.Modules.Tenants.Domain;
+using Finance.Modules.Reporting.Application;
+using Finance.Modules.Cash.Infrastructure;
+using Finance.Modules.CreditCards.Infrastructure;
+using Finance.Modules.Pockets.Infrastructure;
+using Finance.Modules.Taxonomy.Infrastructure;
+using Finance.Modules.Imports.Infrastructure;
+using Finance.Modules.Attachments.Infrastructure;
+using Finance.Modules.Reminders.Infrastructure;
+using Finance.Modules.Reporting.Infrastructure;
+using Finance.Modules.Reporting.Infrastructure.HealthChecks;
+using Finance.Modules.Tenancy.Application;
+using Finance.Modules.Tenancy.Infrastructure;
+using Finance.Modules.Tenancy.Application.Entitlements;
+using Finance.Modules.Tenancy.Domain.Plans;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -52,39 +52,45 @@ builder.Services.AddOpenApiDocumentation();
 
 Assembly[] moduleApplicationAssemblies =
 [
-    Finance.Modules.Tenants.Application.AssemblyReference.Assembly,
-    Finance.Modules.Ledgers.Application.AssemblyReference.Assembly,
-    Finance.Modules.Analytics.Application.AssemblyReference.Assembly,
-    Finance.Modules.Receivables.Application.AssemblyReference.Assembly,
-    Finance.Modules.Products.Application.AssemblyReference.Assembly
+    Finance.Modules.Tenancy.Application.AssemblyReference.Assembly,
+    Finance.Modules.Reporting.Application.AssemblyReference.Assembly,
+    Finance.Modules.Cash.Application.AssemblyReference.Assembly,
+    Finance.Modules.CreditCards.Application.AssemblyReference.Assembly,
+    Finance.Modules.Taxonomy.Application.AssemblyReference.Assembly,
+    Finance.Modules.Pockets.Application.AssemblyReference.Assembly,
+    Finance.Modules.Imports.Application.AssemblyReference.Assembly,
+    Finance.Modules.Attachments.Application.AssemblyReference.Assembly,
+    Finance.Modules.Reminders.Application.AssemblyReference.Assembly
 ];
 
 builder.Services.AddApplication(moduleApplicationAssemblies);
 
 string databaseConnectionString = builder.Configuration.GetConnectionStringOrThrow("Database");
 
-builder.Services.AddInfrastructure(builder.Configuration, LedgerModule.ConfigureConsumers, AnalyticsModule.ConfigureConsumers, TenantsModule.ConfigureConsumers);
+builder.Services.AddInfrastructure(builder.Configuration, ReportingModule.ConfigureConsumers, TenancyModule.ConfigureConsumers, CashModule.ConfigureConsumers, CreditCardsModule.ConfigureConsumers);
 
 IHealthChecksBuilder hc = builder.Services.AddHealthChecks()
     .AddNpgSql(databaseConnectionString)
-    .AddLedgerHealthChecks()
-    .AddAnalyticsHealthChecks();
+    .AddReportingHealthChecks();
 if (builder.Configuration.GetConnectionString("Cache") is string redis && redis.Length > 0)
 {
     hc.AddRedis(redis);
 }
 
 
-builder.Configuration.AddModuleConfiguration(["tenants", "ledger", "analytics"]);
+builder.Configuration.AddModuleConfiguration(["tenancy", "cash", "reporting"]);
 
-builder.Services.AddTenantsModule(builder.Configuration);
+builder.Services.AddTenancyModule(builder.Configuration);
 
-builder.Services.AddLedgerModule(builder.Configuration);
+builder.Services.AddReportingModule(builder.Configuration);
 
-builder.Services.AddAnalyticsModule(builder.Configuration);
-
-builder.Services.AddReceivablesModule(builder.Configuration);
-builder.Services.AddProductsModule(builder.Configuration);
+builder.Services.AddCashModule(builder.Configuration);
+builder.Services.AddCreditCardsModule(builder.Configuration);
+builder.Services.AddTaxonomyModule(builder.Configuration);
+builder.Services.AddPocketsModule(builder.Configuration);
+builder.Services.AddImportsModule(builder.Configuration);
+builder.Services.AddAttachmentsModule(builder.Configuration);
+builder.Services.AddRemindersModule(builder.Configuration);
 
 string[] corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173", "http://localhost:3000"];
@@ -133,8 +139,8 @@ builder.Services.AddRateLimiter(options =>
                 });
             }
 
-            ISubscriptionRepository? repo = context.RequestServices.GetService<ISubscriptionRepository>();
-            if (repo is null)
+            IEntitlementsProvider? entitlementsProvider = context.RequestServices.GetService<IEntitlementsProvider>();
+            if (entitlementsProvider is null)
             {
                 int defaultLimit = isSensitiveEndpoint ? Math.Min(anonSensitive, sensitiveCap) : freeLimit;
                 return RateLimitPartition.GetFixedWindowLimiter(tenantId, _ => new FixedWindowRateLimiterOptions
@@ -144,13 +150,12 @@ builder.Services.AddRateLimiter(options =>
                 });
             }
 
-            Subscription? sub = repo.GetActiveByTenantIdAsync(tenantGuid, default).GetAwaiter().GetResult();
-            Plan plan = sub?.Plan ?? Plan.Free;
-            int limit = plan switch
+            EntitlementsResult? entitlements = entitlementsProvider.GetEntitlementsAsync(tenantGuid, default).GetAwaiter().GetResult();
+            string planCode = entitlements?.PlanCode ?? PlanCodes.Free;
+            int limit = planCode switch
             {
-                Plan.Free => freeLimit,
-                Plan.Pro => proLimit,
-                Plan.Business => businessLimit,
+                PlanCodes.PfPlus => proLimit,
+                PlanCodes.Business or PlanCodes.BusinessPlus => businessLimit,
                 _ => freeLimit
             };
 

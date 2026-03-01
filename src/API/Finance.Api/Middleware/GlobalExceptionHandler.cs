@@ -13,19 +13,33 @@ internal sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
-        logger.LogError(exception, "Unhandled exception occurred");
+        (int statusCode, string type, string title) = exception switch
+        {
+            ArgumentNullException => (StatusCodes.Status400BadRequest, "https://datatracker.ietf.org/doc/html/rfc7231#section-6.5.1", "Bad request"),
+            ArgumentException => (StatusCodes.Status400BadRequest, "https://datatracker.ietf.org/doc/html/rfc7231#section-6.5.1", "Bad request"),
+            InvalidOperationException { Message: var msg } when msg.Contains("Pocket", StringComparison.OrdinalIgnoreCase) => (StatusCodes.Status400BadRequest, "https://datatracker.ietf.org/doc/html/rfc7231#section-6.5.1", "Bad request"),
+            _ => (StatusCodes.Status500InternalServerError, "https://datatracker.ietf.org/doc/html/rfc7231#section-6.6.1", "Server failure")
+        };
+
+        if (statusCode >= 500)
+        {
+            logger.LogError(exception, "Unhandled exception occurred");
+        }
+        else if (logger.IsEnabled(LogLevel.Debug))
+        {
+            logger.LogDebug(exception, "Client error: {Message}", exception.Message);
+        }
 
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Type = "https://datatracker.ietf.org/doc/html/rfc7231#section-6.6.1",
-            Title = "Server failure"
+            Status = statusCode,
+            Type = type,
+            Title = title,
+            Detail = env.IsDevelopment() || env.EnvironmentName == "IntegrationTest" ? exception.Message : null
         };
 
-        // Em Development ou IntegrationTest, inclui detalhes do erro para facilitar debug
         if (env.IsDevelopment() || env.EnvironmentName == "IntegrationTest")
         {
-            problemDetails.Detail = exception.Message;
             problemDetails.Extensions["exception"] = exception.GetType().Name;
             if (exception.InnerException is { } inner)
             {
@@ -33,7 +47,7 @@ internal sealed class GlobalExceptionHandler(
             }
         }
 
-        httpContext.Response.StatusCode = problemDetails.Status.Value;
+        httpContext.Response.StatusCode = statusCode;
 
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
 

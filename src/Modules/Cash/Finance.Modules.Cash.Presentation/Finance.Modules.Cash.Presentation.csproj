@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Cash.Application\Finance.Modules.Cash.Application.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Cash.IntegrationEvents\Finance.Modules.Cash.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\CreditCards\Finance.Modules.CreditCards.IntegrationEvents\Finance.Modules.CreditCards.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Imports\Finance.Modules.Imports.IntegrationEvents\Finance.Modules.Imports.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Pockets\Finance.Modules.Pockets.IntegrationEvents\Finance.Modules.Pockets.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Tenancy\Finance.Modules.Tenancy.IntegrationEvents\Finance.Modules.Tenancy.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

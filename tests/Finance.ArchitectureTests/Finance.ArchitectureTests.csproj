@@ -26,20 +26,27 @@
     <ProjectReference Include="..\..\src\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
     <ProjectReference Include="..\..\src\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Application\Finance.Modules.Tenants.Application.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Domain\Finance.Modules.Tenants.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Infrastructure\Finance.Modules.Tenants.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.Presentation\Finance.Modules.Tenants.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Tenants\Finance.Modules.Tenants.IntegrationEvents\Finance.Modules.Tenants.IntegrationEvents.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Application\Finance.Modules.Ledgers.Application.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Domain\Finance.Modules.Ledgers.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Infrastructure\Finance.Modules.Ledgers.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.Presentation\Finance.Modules.Ledgers.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Ledgers\Finance.Modules.Ledgers.IntegrationEvents\Finance.Modules.Ledgers.IntegrationEvents.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Application\Finance.Modules.Analytics.Application.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Domain\Finance.Modules.Analytics.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Analytics\Finance.Modules.Analytics.Presentation\Finance.Modules.Analytics.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Finance.Modules.Tenancy.Application\Finance.Modules.Tenancy.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Finance.Modules.Tenancy.Domain\Finance.Modules.Tenancy.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Finance.Modules.Tenancy.Infrastructure\Finance.Modules.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Finance.Modules.Tenancy.Presentation\Finance.Modules.Tenancy.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Finance.Modules.Tenancy.IntegrationEvents\Finance.Modules.Tenancy.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Cash\Finance.Modules.Cash.Application\Finance.Modules.Cash.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Cash\Finance.Modules.Cash.Domain\Finance.Modules.Cash.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Cash\Finance.Modules.Cash.Infrastructure\Finance.Modules.Cash.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Cash\Finance.Modules.Cash.Presentation\Finance.Modules.Cash.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Taxonomy\Finance.Modules.Taxonomy.Application\Finance.Modules.Taxonomy.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Taxonomy\Finance.Modules.Taxonomy.Domain\Finance.Modules.Taxonomy.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Taxonomy\Finance.Modules.Taxonomy.Infrastructure\Finance.Modules.Taxonomy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Taxonomy\Finance.Modules.Taxonomy.Presentation\Finance.Modules.Taxonomy.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pockets\Finance.Modules.Pockets.Application\Finance.Modules.Pockets.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pockets\Finance.Modules.Pockets.Domain\Finance.Modules.Pockets.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pockets\Finance.Modules.Pockets.Infrastructure\Finance.Modules.Pockets.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Pockets\Finance.Modules.Pockets.Presentation\Finance.Modules.Pockets.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\Finance.Modules.Reporting.Application\Finance.Modules.Reporting.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\Finance.Modules.Reporting.Domain\Finance.Modules.Reporting.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\Finance.Modules.Reporting.Infrastructure\Finance.Modules.Reporting.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\Finance.Modules.Reporting.Presentation\Finance.Modules.Reporting.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

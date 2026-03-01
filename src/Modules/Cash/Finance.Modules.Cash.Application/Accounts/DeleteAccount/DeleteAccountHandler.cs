@@ -1,0 +1,39 @@
+using Finance.Common.Application.Messaging;
+using Finance.Common.Application.Tenancy;
+using Finance.Common.Domain;
+using Finance.Modules.Cash.Application.Abstractions.Data;
+using Finance.Modules.Cash.Domain.Accounts;
+
+namespace Finance.Modules.Cash.Application.Accounts.DeleteAccount;
+
+public sealed class DeleteAccountHandler : ICommandHandler<DeleteAccountCommand>
+{
+    private readonly IAccountRepository _accountRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentTenant _currentTenant;
+
+    public DeleteAccountHandler(
+        IAccountRepository accountRepository,
+        IUnitOfWork unitOfWork,
+        ICurrentTenant currentTenant)
+    {
+        _accountRepository = accountRepository;
+        _unitOfWork = unitOfWork;
+        _currentTenant = currentTenant;
+    }
+
+    public async Task<Result> Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
+    {
+        Guid tenantId = _currentTenant.GetRequiredTenantId();
+
+        Account? account = await _accountRepository.FindByIdAsync(tenantId, request.Id, cancellationToken);
+        if (account is null)
+        {
+            return Result.Failure(Error.NotFound("Account.NotFound", "Account not found"));
+        }
+
+        account.Archive();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+}

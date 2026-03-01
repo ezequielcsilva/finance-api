@@ -1,9 +1,12 @@
 using System.Reflection;
 using Finance.IntegrationTests.Authentication;
-using Finance.Modules.Tenants.Domain;
+using Finance.Modules.Tenancy.Domain.Memberships;
+using Finance.Modules.Tenancy.Domain.Plans;
+using Finance.Modules.Tenancy.Domain.Subscriptions;
+using Finance.Modules.Tenancy.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
-using Finance.Modules.Tenants.Infrastructure.Database;
-using Finance.Modules.Tenants.Infrastructure.Memberships;
+using Finance.Modules.Tenancy.Infrastructure.Database;
+using Finance.Modules.Tenancy.Infrastructure.Memberships;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -76,9 +79,17 @@ public sealed class FinanceApiFactory : WebApplicationFactory<Program>, IAsyncLi
                 return;
             }
 
+            Plan? businessPlan = await db.Plans
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(p => p.Code == PlanCodes.Business, cancellationToken);
+            if (businessPlan is null)
+            {
+                throw new InvalidOperationException("BUSINESS plan not found. Ensure migrations with plan seed have run.");
+            }
+
             Tenant tenant = CreateTenantWithId(TestTenantId, "Integration Test Tenant");
             Membership membership = Membership.Create(TestTenantId, TestAuthHandler.TestUserId, "tenant-admin");
-            Subscription subscription = Subscription.Create(TestTenantId, Plan.Business, SubscriptionStatus.Active);
+            Subscription subscription = Subscription.Create(TestTenantId, businessPlan.Id, SubscriptionStatus.Active);
 
             db.Set<Tenant>().Add(tenant);
             db.Set<Membership>().Add(membership);

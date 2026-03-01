@@ -34,24 +34,24 @@ public sealed class OpenApiContractTests : IClassFixture<FinanceApiFactory>
         JsonElement root = doc.RootElement;
         root.TryGetProperty("paths", out JsonElement paths).Should().BeTrue("o documento deve ter a chave paths");
 
+        // Paths alvo por módulo. Rotas sob /api/v1 (cash/, taxonomy/, pockets/, etc).
         string[] requiredPaths =
         [
-            "/api/v1/webhooks",
-            "/api/v1/ledgers",
-            "/api/v1/accounts",
-            "/api/v1/transactions",
-            "/api/v1/bills",
-            "/api/v1/categories",
-            "/api/v1/goals",
-            "/api/v1/transfer-plans",
-            "/api/v1/customers",
-            "/api/v1/receivables",
-            "/api/v1/category-budgets",
-            "/api/v1/installment-plans",
-            "/api/v1/cost-centers",
-            "/api/v1/reconciliation/discrepancies",
-            "/api/v1/export/transactions",
-            "/api/v1/metrics/usage"
+            "/api/v1/auth",
+            "/api/v1/tenants",
+            "/api/v1/memberships",
+            "/api/v1/cash/ledgers",
+            "/api/v1/cash/accounts",
+            "/api/v1/cash/transactions",
+            "/api/v1/cash/banks",
+            "/api/v1/taxonomy/categories",
+            "/api/v1/taxonomy/tags",
+            "/api/v1/pockets",
+            "/api/v1/credit-cards",
+            "/api/v1/attachments",
+            "/api/v1/reminders",
+            "/api/v1/dashboard/monthly-summary",
+            "/api/v1/dashboard/by-category"
         ];
 
         foreach (string path in requiredPaths)

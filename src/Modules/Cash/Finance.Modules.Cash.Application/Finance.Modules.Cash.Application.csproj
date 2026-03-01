@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Modules.Cash.Domain\Finance.Modules.Cash.Domain.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Cash.IntegrationEvents\Finance.Modules.Cash.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -52,7 +52,7 @@ internal sealed class KeycloakForgotPasswordService : IForgotPasswordService
         };
 
         using FormUrlEncodedContent credentialsContent = new(clientCredentialsForm);
-        using HttpResponseMessage tokenResponse = await httpClient.PostAsync(new Uri(tokenUrl), credentialsContent, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage tokenResponse = await httpClient.PostAsync(new Uri(tokenUrl), credentialsContent, cancellationToken);
 
         if (!tokenResponse.IsSuccessStatusCode)
         {
@@ -63,7 +63,7 @@ internal sealed class KeycloakForgotPasswordService : IForgotPasswordService
             });
         }
 
-        string tokenResponseJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string tokenResponseJson = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
         using var tokenDoc = JsonDocument.Parse(tokenResponseJson);
         string? accessToken = tokenDoc.RootElement.GetProperty("access_token").GetString();
 
@@ -82,7 +82,7 @@ internal sealed class KeycloakForgotPasswordService : IForgotPasswordService
         using var searchRequest = new HttpRequestMessage(HttpMethod.Get, searchUrl);
         searchRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        using HttpResponseMessage usersResponse = await httpClient.SendAsync(searchRequest, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage usersResponse = await httpClient.SendAsync(searchRequest, cancellationToken);
 
         if (!usersResponse.IsSuccessStatusCode)
         {
@@ -93,7 +93,7 @@ internal sealed class KeycloakForgotPasswordService : IForgotPasswordService
             });
         }
 
-        string usersJson = await usersResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string usersJson = await usersResponse.Content.ReadAsStringAsync(cancellationToken);
         using var usersDoc = JsonDocument.Parse(usersJson);
         JsonElement usersArray = usersDoc.RootElement;
 
@@ -115,7 +115,7 @@ internal sealed class KeycloakForgotPasswordService : IForgotPasswordService
         };
         executeRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        using HttpResponseMessage executeResponse = await httpClient.SendAsync(executeRequest, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage executeResponse = await httpClient.SendAsync(executeRequest, cancellationToken);
 
         return OkResult();
     }

@@ -1,3 +1,0 @@
-namespace Finance.Modules.Ledgers.Application.PlannedTransactions.GenerateForInstallmentPlan;
-
-public sealed record GeneratePlannedTransactionsForInstallmentPlanResponse(int GeneratedCount);

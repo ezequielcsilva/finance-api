@@ -21,7 +21,7 @@ internal sealed class AuthRefresh : IEndpoint
                 return Results.BadRequest(new { error = "invalid_request", error_description = "Corpo da requisição inválido." });
             }
 
-            TokenExchangeResult result = await refreshTokenService.RefreshAsync(body, cancellationToken).ConfigureAwait(false);
+            TokenExchangeResult result = await refreshTokenService.RefreshAsync(body, cancellationToken);
 
             return Results.Json(result.Body, statusCode: result.StatusCode);
         })

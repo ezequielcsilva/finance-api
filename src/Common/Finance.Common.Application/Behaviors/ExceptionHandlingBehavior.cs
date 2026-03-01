@@ -18,12 +18,23 @@ public sealed class ExceptionHandlingBehavior<TRequest, TResponse>(
     {
         try
         {
-            return await next().ConfigureAwait(false);
+            return await next();
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Unhandled exception for {RequestName}", typeof(TRequest).Name);
-            return CreateFailureResult(Error.Failure("Unhandled.Error", ex.Message));
+            Error error = ex switch
+            {
+                ArgumentNullException => Error.Validation("BadRequest", ex.Message),
+                ArgumentException => Error.Validation("BadRequest", ex.Message),
+                _ => Error.Failure("Unhandled.Error", ex.Message)
+            };
+
+            if (error.Type == ErrorType.Failure)
+            {
+                logger.LogError(ex, "Unhandled exception for {RequestName}", typeof(TRequest).Name);
+            }
+
+            return CreateFailureResult(error);
         }
     }
 

@@ -3,10 +3,12 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Finance.Tests.Unit" />
     <InternalsVisibleTo Include="Finance.IntegrationTests" />
-    <InternalsVisibleTo Include="Finance.Modules.Ledgers.UnitTests" />
-    <InternalsVisibleTo Include="Finance.Modules.Ledgers.Infrastructure" />
-    <InternalsVisibleTo Include="Finance.Modules.Analytics.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Reporting.Infrastructure" />
     <InternalsVisibleTo Include="Finance.Modules.Tenants.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Tenancy.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Cash.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Taxonomy.Infrastructure" />
+    <InternalsVisibleTo Include="Finance.Modules.Pockets.Infrastructure" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

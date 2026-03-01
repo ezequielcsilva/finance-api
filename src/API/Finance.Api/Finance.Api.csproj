@@ -22,12 +22,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Modules\Analytics\Finance.Modules.Analytics.Infrastructure\Finance.Modules.Analytics.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Ledgers\Finance.Modules.Ledgers.Infrastructure\Finance.Modules.Ledgers.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Products\Finance.Modules.Products.Infrastructure\Finance.Modules.Products.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Receivables\Finance.Modules.Receivables.Infrastructure\Finance.Modules.Receivables.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Tenants\Finance.Modules.Tenants.Application\Finance.Modules.Tenants.Application.csproj" />
-    <ProjectReference Include="..\..\Modules\Tenants\Finance.Modules.Tenants.Infrastructure\Finance.Modules.Tenants.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Reporting\Finance.Modules.Reporting.Infrastructure\Finance.Modules.Reporting.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Cash\Finance.Modules.Cash.Infrastructure\Finance.Modules.Cash.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\CreditCards\Finance.Modules.CreditCards.Infrastructure\Finance.Modules.CreditCards.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Taxonomy\Finance.Modules.Taxonomy.Infrastructure\Finance.Modules.Taxonomy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Pockets\Finance.Modules.Pockets.Infrastructure\Finance.Modules.Pockets.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Reporting\Finance.Modules.Reporting.Infrastructure\Finance.Modules.Reporting.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Imports\Finance.Modules.Imports.Infrastructure\Finance.Modules.Imports.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Attachments\Finance.Modules.Attachments.Infrastructure\Finance.Modules.Attachments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Reminders\Finance.Modules.Reminders.Infrastructure\Finance.Modules.Reminders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Tenancy\Finance.Modules.Tenancy.Application\Finance.Modules.Tenancy.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Tenancy\Finance.Modules.Tenancy.Infrastructure\Finance.Modules.Tenancy.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

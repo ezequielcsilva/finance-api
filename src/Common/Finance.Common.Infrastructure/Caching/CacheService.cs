@@ -9,7 +9,7 @@ internal sealed class CacheService(IDistributedCache cache) : ICacheService
 {
     public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        byte[]? bytes = await cache.GetAsync(key, cancellationToken).ConfigureAwait(false);
+        byte[]? bytes = await cache.GetAsync(key, cancellationToken);
         return bytes is null ? default : Deserialize<T>(bytes);
     }
 

@@ -57,12 +57,12 @@ internal sealed class KeycloakRegisterService : IRegisterService
 
         if (!string.IsNullOrWhiteSpace(adminUsername) && !string.IsNullOrWhiteSpace(adminPassword))
         {
-            accessToken = await GetAdminTokenViaMasterRealmAsync(httpClient, adminUsername, adminPassword, cancellationToken).ConfigureAwait(false);
+            accessToken = await GetAdminTokenViaMasterRealmAsync(httpClient, adminUsername, adminPassword, cancellationToken);
         }
 
         if (string.IsNullOrEmpty(accessToken) && !string.IsNullOrWhiteSpace(adminClientId) && !string.IsNullOrWhiteSpace(adminClientSecret))
         {
-            accessToken = await GetAdminTokenViaClientCredentialsAsync(httpClient, adminClientId, adminClientSecret, cancellationToken).ConfigureAwait(false);
+            accessToken = await GetAdminTokenViaClientCredentialsAsync(httpClient, adminClientId, adminClientSecret, cancellationToken);
         }
 
         if (string.IsNullOrEmpty(accessToken))
@@ -105,7 +105,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
         };
         requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        using HttpResponseMessage createUserResponse = await httpClient.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage createUserResponse = await httpClient.SendAsync(requestMessage, cancellationToken);
 
         if (createUserResponse.StatusCode == HttpStatusCode.Conflict)
         {
@@ -118,7 +118,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
 
         if (!createUserResponse.IsSuccessStatusCode)
         {
-            string errorBody = await createUserResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            string errorBody = await createUserResponse.Content.ReadAsStringAsync(cancellationToken);
             object errorDetails = string.IsNullOrEmpty(errorBody)
                 ? new { error = "registration_failed", error_description = "Keycloak retornou erro ao criar usuário." }
                 : JsonSerializer.Deserialize<object>(errorBody) ?? new { error = "registration_failed", error_description = errorBody };
@@ -133,14 +133,14 @@ internal sealed class KeycloakRegisterService : IRegisterService
         }
         else
         {
-            await AssignTenantAdminRoleAsync(httpClient, accessToken, createdUserId, cancellationToken).ConfigureAwait(false);
+            await AssignTenantAdminRoleAsync(httpClient, accessToken, createdUserId, cancellationToken);
         }
 
         Guid? createdUserIdGuid = Guid.TryParse(createdUserId, out Guid g) ? g : (Guid?)null;
 
         TokenExchangeResult loginResult = await _loginService.LoginAsync(
             new LoginRequest(username, request.Password),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
 
         return EnrichResultWithCreatedUserId(loginResult, createdUserIdGuid);
     }
@@ -161,13 +161,13 @@ internal sealed class KeycloakRegisterService : IRegisterService
         };
 
         using var content = new FormUrlEncodedContent(form);
-        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(tokenUrl), content, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(tokenUrl), content, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             return null;
         }
 
-        string json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("access_token", out JsonElement tokenEl))
         {
@@ -192,13 +192,13 @@ internal sealed class KeycloakRegisterService : IRegisterService
         };
 
         using var content = new FormUrlEncodedContent(form);
-        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(tokenUrl), content, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.PostAsync(new Uri(tokenUrl), content, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             return null;
         }
 
-        string json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("access_token", out JsonElement tokenEl))
         {
@@ -220,10 +220,10 @@ internal sealed class KeycloakRegisterService : IRegisterService
         using var roleRequest = new HttpRequestMessage(HttpMethod.Get, roleUrl);
         roleRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        using HttpResponseMessage roleResponse = await httpClient.SendAsync(roleRequest, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage roleResponse = await httpClient.SendAsync(roleRequest, cancellationToken);
         if (!roleResponse.IsSuccessStatusCode)
         {
-            string? errorBody = await roleResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            string? errorBody = await roleResponse.Content.ReadAsStringAsync(cancellationToken);
             _logger.LogWarning(
                 "Keycloak: falha ao obter role {Role}. Status: {Status}. UserId: {UserId}. Detalhes: {Details}",
                 TenantAdminRoleName,
@@ -233,7 +233,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
             return;
         }
 
-        string roleJson = await roleResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        string roleJson = await roleResponse.Content.ReadAsStringAsync(cancellationToken);
         using var roleDoc = JsonDocument.Parse(roleJson);
         JsonElement roleElement = roleDoc.RootElement;
 
@@ -262,7 +262,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
         };
         mapRequest.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        using HttpResponseMessage mapResponse = await httpClient.SendAsync(mapRequest, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage mapResponse = await httpClient.SendAsync(mapRequest, cancellationToken);
         if (mapResponse.IsSuccessStatusCode)
         {
             if (_logger.IsEnabled(LogLevel.Information))
@@ -272,7 +272,7 @@ internal sealed class KeycloakRegisterService : IRegisterService
         }
         else
         {
-            string? errorBody = await mapResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            string? errorBody = await mapResponse.Content.ReadAsStringAsync(cancellationToken);
             _logger.LogWarning(
                 "Keycloak: falha ao atribuir role {Role} ao usuário {UserId}. Status: {Status}. Detalhes: {Details}. " +
                 "Verifique se o client AdminClientId tem a role manage-users em realm-management.",

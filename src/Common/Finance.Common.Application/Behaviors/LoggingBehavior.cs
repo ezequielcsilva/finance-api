@@ -20,7 +20,7 @@ public sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<Logging
     {
         LogHandling(typeof(TRequest).Name);
 
-        TResponse response = await next().ConfigureAwait(false);
+        TResponse response = await next();
 
         LogHandled(typeof(TRequest).Name);
 

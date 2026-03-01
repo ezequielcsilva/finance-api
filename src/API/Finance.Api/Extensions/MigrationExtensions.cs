@@ -1,9 +1,13 @@
 using Finance.Common.Infrastructure.Database;
-using Finance.Modules.Analytics.Infrastructure.Database;
-using Finance.Modules.Ledgers.Infrastructure.Database;
-using Finance.Modules.Products.Infrastructure.Database;
-using Finance.Modules.Receivables.Infrastructure.Database;
-using Finance.Modules.Tenants.Infrastructure.Database;
+using Finance.Modules.Attachments.Infrastructure.Database;
+using Finance.Modules.Imports.Infrastructure.Database;
+using Finance.Modules.Reminders.Infrastructure.Database;
+using Finance.Modules.Reporting.Infrastructure.Database;
+using Finance.Modules.Cash.Infrastructure.Database;
+using Finance.Modules.CreditCards.Infrastructure.Database;
+using Finance.Modules.Pockets.Infrastructure.Database;
+using Finance.Modules.Taxonomy.Infrastructure.Database;
+using Finance.Modules.Tenancy.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Api.Extensions;
@@ -15,10 +19,14 @@ internal static class MigrationExtensions
         using IServiceScope scope = app.ApplicationServices.CreateScope();
 
         ApplyMigration<TenancyDbContext>(scope);
-        ApplyMigration<LedgerDbContext>(scope);
-        ApplyMigration<AnalyticsDbContext>(scope);
-        ApplyMigration<ReceivablesDbContext>(scope);
-        ApplyMigration<ProductsDbContext>(scope);
+        ApplyMigration<CashDbContext>(scope);
+        ApplyMigration<CreditCardsDbContext>(scope);
+        ApplyMigration<TaxonomyDbContext>(scope);
+        ApplyMigration<PocketsDbContext>(scope);
+        ApplyMigration<ReportingDbContext>(scope);
+        ApplyMigration<AttachmentsDbContext>(scope);
+        ApplyMigration<ImportsDbContext>(scope);
+        ApplyMigration<RemindersDbContext>(scope);
         ApplyMigration<EventLogDbContext>(scope);
     }
 

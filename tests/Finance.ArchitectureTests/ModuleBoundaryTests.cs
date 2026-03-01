@@ -7,114 +7,146 @@ namespace Finance.ArchitectureTests;
 public sealed class ModuleBoundaryTests
 {
     [Fact]
-    public void TenantsModule_ShouldNot_DependOnLedgersOrAnalytics_ExceptIntegrationEvents()
+    [Trait("Category", "Architecture")]
+    public void TenancyModule_ShouldNot_DependOnCashOrReporting_ExceptIntegrationEvents()
     {
         string[] forbidden =
         [
-            "Finance.Modules.Ledgers.Domain",
-            "Finance.Modules.Ledgers.Application",
-            "Finance.Modules.Ledgers.Infrastructure",
-            "Finance.Modules.Ledgers.Presentation",
-            "Finance.Modules.Analytics.Domain",
-            "Finance.Modules.Analytics.Application",
-            "Finance.Modules.Analytics.Infrastructure",
-            "Finance.Modules.Analytics.Presentation"
+            "Finance.Modules.Cash.Domain",
+            "Finance.Modules.Cash.Application",
+            "Finance.Modules.Cash.Infrastructure",
+            "Finance.Modules.Cash.Presentation",
+            "Finance.Modules.Reporting.Domain",
+            "Finance.Modules.Reporting.Application",
+            "Finance.Modules.Reporting.Infrastructure",
+            "Finance.Modules.Reporting.Presentation"
         ];
 
         var assemblies = new[]
         {
-            typeof(Finance.Modules.Tenants.Domain.Tenant).Assembly,
-            typeof(Finance.Modules.Tenants.Application.Tenants.CreateTenant.CreateTenantHandler).Assembly,
-            typeof(Finance.Modules.Tenants.Infrastructure.TenantsModule).Assembly
+            typeof(Finance.Modules.Tenancy.Domain.Tenants.Tenant).Assembly,
+            typeof(Finance.Modules.Tenancy.Application.Tenants.CreateTenant.CreateTenantHandler).Assembly,
+            typeof(Finance.Modules.Tenancy.Infrastructure.TenancyModule).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
-            .ResideInNamespaceStartingWith("Finance.Modules.Tenants")
+            .ResideInNamespaceStartingWith("Finance.Modules.Tenancy")
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue(
-            "Tenants não deve depender de Ledgers ou Analytics (exceto *.IntegrationEvents). Falhas: {0}",
+            "Tenancy não deve depender de Cash ou Reporting (exceto *.IntegrationEvents). Falhas: {0}",
             string.Join(", ", result.FailingTypeNames ?? []));
     }
 
     [Fact]
-    public void LedgersModule_ShouldNot_DependOnTenantsOrAnalytics_ExceptIntegrationEvents()
+    [Trait("Category", "Architecture")]
+    public void ReportingModule_ShouldNot_DependOnTenantsOrCash_ExceptCashIntegrationEvents()
     {
         string[] forbidden =
         [
-            "Finance.Modules.Tenants.Domain",
-            "Finance.Modules.Tenants.Application",
-            "Finance.Modules.Tenants.Infrastructure",
-            "Finance.Modules.Tenants.Presentation",
-            "Finance.Modules.Analytics.Domain",
-            "Finance.Modules.Analytics.Application",
-            "Finance.Modules.Analytics.Infrastructure",
-            "Finance.Modules.Analytics.Presentation"
+            "Finance.Modules.Tenancy.Domain",
+            "Finance.Modules.Tenancy.Application",
+            "Finance.Modules.Tenancy.Infrastructure",
+            "Finance.Modules.Tenancy.Presentation",
+            "Finance.Modules.Cash.Domain",
+            "Finance.Modules.Cash.Application",
+            "Finance.Modules.Cash.Infrastructure",
+            "Finance.Modules.Cash.Presentation"
         ];
 
         var assemblies = new[]
         {
-            typeof(Finance.Modules.Ledgers.Application.Ledgers.CreateLedger.CreateLedgerHandler).Assembly,
-            typeof(Finance.Modules.Ledgers.Infrastructure.LedgerModule).Assembly
+            typeof(Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary.GetDashboardSummaryHandler).Assembly,
+            typeof(Finance.Modules.Reporting.Infrastructure.ReportingModule).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
-            .ResideInNamespaceStartingWith("Finance.Modules.Ledgers")
+            .ResideInNamespaceStartingWith("Finance.Modules.Reporting")
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue(
-            "Ledgers não deve depender de Tenants ou Analytics (exceto Tenants.IntegrationEvents). Falhas: {0}",
+            "Reporting não deve depender de Tenants ou Cash (exceto Cash.IntegrationEvents). Falhas: {0}",
             string.Join(", ", result.FailingTypeNames ?? []));
     }
 
     [Fact]
-    public void AnalyticsModule_ShouldNot_DependOnTenantsOrLedgers_ExceptLedgersIntegrationEvents()
+    [Trait("Category", "Architecture")]
+    public void CashModule_ShouldNot_DependOnReporting_ExceptIntegrationEvents()
     {
         string[] forbidden =
         [
-            "Finance.Modules.Tenants.Domain",
-            "Finance.Modules.Tenants.Application",
-            "Finance.Modules.Tenants.Infrastructure",
-            "Finance.Modules.Tenants.Presentation",
-            "Finance.Modules.Ledgers.Domain",
-            "Finance.Modules.Ledgers.Application",
-            "Finance.Modules.Ledgers.Infrastructure",
-            "Finance.Modules.Ledgers.Presentation"
+            "Finance.Modules.Reporting.Domain",
+            "Finance.Modules.Reporting.Application",
+            "Finance.Modules.Reporting.Infrastructure",
+            "Finance.Modules.Reporting.Presentation"
         ];
 
         var assemblies = new[]
         {
-            typeof(Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary.GetDashboardSummaryHandler).Assembly,
-            typeof(Finance.Modules.Analytics.Infrastructure.AnalyticsModule).Assembly
+            typeof(Finance.Modules.Cash.Domain.Ledgers.Ledger).Assembly,
+            typeof(Finance.Modules.Cash.Application.Ledgers.CreateLedger.CreateLedgerHandler).Assembly,
+            typeof(Finance.Modules.Cash.Infrastructure.CashModule).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
-            .ResideInNamespaceStartingWith("Finance.Modules.Analytics")
+            .ResideInNamespaceStartingWith("Finance.Modules.Cash")
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
 
         result.IsSuccessful.Should().BeTrue(
-            "Analytics não deve depender de Tenants ou Ledgers (exceto Ledgers.IntegrationEvents). Falhas: {0}",
+            "Cash não deve depender de Reporting (exceto *.IntegrationEvents). Falhas: {0}",
             string.Join(", ", result.FailingTypeNames ?? []));
     }
 
     [Fact]
+    [Trait("Category", "Architecture")]
+    public void TaxonomyModule_ShouldNot_DependOnReporting_ExceptIntegrationEvents()
+    {
+        string[] forbidden =
+        [
+            "Finance.Modules.Reporting.Domain",
+            "Finance.Modules.Reporting.Application",
+            "Finance.Modules.Reporting.Infrastructure",
+            "Finance.Modules.Reporting.Presentation"
+        ];
+
+        var assemblies = new[]
+        {
+            typeof(Finance.Modules.Taxonomy.Domain.Categories.Category).Assembly,
+            typeof(Finance.Modules.Taxonomy.Application.Categories.CreateCategory.CreateCategoryHandler).Assembly,
+            typeof(Finance.Modules.Taxonomy.Infrastructure.TaxonomyModule).Assembly
+        };
+        var result = Types.InAssemblies(assemblies)
+            .That()
+            .ResideInNamespaceStartingWith("Finance.Modules.Taxonomy")
+            .ShouldNot()
+            .HaveDependencyOnAny(forbidden)
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue(
+            "Taxonomy não deve depender de Reporting (exceto *.IntegrationEvents). Falhas: {0}",
+            string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    [Trait("Category", "Architecture")]
     public void Application_Layers_ShouldNot_DependOnInfrastructure()
     {
         var assemblies = new[]
         {
-            typeof(Finance.Modules.Tenants.Application.Tenants.CreateTenant.CreateTenantHandler).Assembly,
-            typeof(Finance.Modules.Ledgers.Application.Ledgers.CreateLedger.CreateLedgerHandler).Assembly,
-            typeof(Finance.Modules.Analytics.Application.Dashboard.GetDashboardSummary.GetDashboardSummaryHandler).Assembly
+            typeof(Finance.Modules.Tenancy.Application.Tenants.CreateTenant.CreateTenantHandler).Assembly,
+            typeof(Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary.GetDashboardSummaryHandler).Assembly,
+            typeof(Finance.Modules.Cash.Application.Ledgers.CreateLedger.CreateLedgerHandler).Assembly,
+            typeof(Finance.Modules.Taxonomy.Application.Categories.CreateCategory.CreateCategoryHandler).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
-            .ResideInNamespaceEndingWith(".Application")
+            .ResideInNamespaceContaining(".Application.")
             .ShouldNot()
             .HaveDependencyOn("Finance.Common.Infrastructure")
             .GetResult();
@@ -125,17 +157,20 @@ public sealed class ModuleBoundaryTests
     }
 
     [Fact]
+    [Trait("Category", "Architecture")]
     public void Domain_Layers_ShouldNot_DependOnApplicationOrInfrastructure()
     {
         var assemblies = new[]
         {
-            typeof(Finance.Modules.Tenants.Domain.Tenant).Assembly,
-            typeof(Finance.Modules.Ledgers.Domain.Ledgers.Ledger).Assembly,
-            typeof(Finance.Modules.Analytics.Domain.CashDailySnapshot).Assembly
+            typeof(Finance.Modules.Tenancy.Domain.Tenants.Tenant).Assembly,
+            typeof(Finance.Modules.Reporting.Domain.CashDailySnapshot).Assembly,
+            typeof(Finance.Modules.Cash.Domain.Ledgers.Ledger).Assembly,
+            typeof(Finance.Modules.Taxonomy.Domain.Categories.Category).Assembly,
+            typeof(Finance.Modules.Pockets.Domain.Pockets.Pocket).Assembly
         };
         var result = Types.InAssemblies(assemblies)
             .That()
-            .ResideInNamespaceEndingWith(".Domain")
+            .ResideInNamespaceContaining(".Domain.")
             .ShouldNot()
             .HaveDependencyOnAny("Finance.Common.Application", "Finance.Common.Infrastructure")
             .GetResult();

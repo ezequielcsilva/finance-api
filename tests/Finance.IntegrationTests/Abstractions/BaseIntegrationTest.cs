@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using Finance.Common.Application.Data;
 using Finance.IntegrationTests;
+using Finance.Modules.Cash.Infrastructure.Inbox;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace Finance.IntegrationTests.Abstractions;
 
 /// <summary>
 /// Base para testes de integração no padrão Evently.
-/// Expõe HttpClient (com tenant), DbConnectionFactory e CleanLedgerInboxOutboxAsync.
+/// Expõe HttpClient (com tenant), DbConnectionFactory, CleanLedgerInboxOutboxAsync e ProcessCashInboxAsync.
 /// </summary>
 [Collection("Integration")]
 public abstract class BaseIntegrationTest : IDisposable
@@ -30,6 +31,30 @@ public abstract class BaseIntegrationTest : IDisposable
     protected IDbConnectionFactory DbConnectionFactory { get; }
 
     /// <summary>
+    /// Processa mensagens pendentes do inbox do Cash de forma síncrona.
+    /// Usado por testes de deposit/withdraw para validar end-to-end após 202 Accepted.
+    /// Aguarda MassTransit entregar (até 500ms) e então processa em loop até inbox vazio.
+    /// </summary>
+    protected async Task ProcessCashInboxAsync(CancellationToken cancellationToken = default)
+    {
+        var processor = _scope.ServiceProvider.GetRequiredService<ICashInboxProcessor>();
+
+        // Dar tempo para MassTransit (in-memory) entregar ao consumer e gravar no inbox
+        await Task.Delay(150, cancellationToken);
+
+        for (int i = 0; i < 15; i++)
+        {
+            int processed = await processor.ProcessPendingBatchAsync(cancellationToken);
+            if (processed == 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// Limpa inbox/outbox do ledger para evitar poluição entre testes (padrão Evently).
     /// Chamar no início de testes que inserem em inbox ou dependem de estado limpo.
     /// </summary>
@@ -40,10 +65,14 @@ public abstract class BaseIntegrationTest : IDisposable
         {
             await connection.ExecuteAsync(
             """
-            DELETE FROM ledger.inbox_message_consumers;
-            DELETE FROM ledger.inbox_messages;
-            DELETE FROM ledger.outbox_message_consumers;
-            DELETE FROM ledger.outbox_messages;
+            DELETE FROM cash.inbox_message_consumers;
+            DELETE FROM cash.inbox_messages;
+            DELETE FROM cash.outbox_message_consumers;
+            DELETE FROM cash.outbox_messages;
+            DELETE FROM pockets.inbox_message_consumers;
+            DELETE FROM pockets.inbox_messages;
+            DELETE FROM pockets.outbox_message_consumers;
+            DELETE FROM pockets.outbox_messages;
             """);
         }
         finally

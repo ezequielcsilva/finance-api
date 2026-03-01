@@ -1,0 +1,29 @@
+using Finance.Modules.Cash.Domain.Transactions;
+
+namespace Finance.Modules.Cash.Application.Abstractions.Data;
+
+public interface ITransactionRepository
+{
+    Task<bool> ExistsAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default);
+
+    Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default);
+
+    Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default);
+
+    void Remove(Transaction transaction);
+
+    Task AddTagsAsync(Guid transactionId, IReadOnlyList<Guid> tagIds, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetTagIdsByTransactionIdsAsync(
+        IReadOnlyList<Guid> transactionIds,
+        CancellationToken cancellationToken = default);
+    Task<int> CountByTenantAndMonthAsync(Guid tenantId, int year, int month, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByAccountAndDateRangeAsync(
+        Guid tenantId,
+        Guid accountId,
+        DateOnly from,
+        DateOnly to,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+}
