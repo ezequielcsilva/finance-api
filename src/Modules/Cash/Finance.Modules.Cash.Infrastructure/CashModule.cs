@@ -89,6 +89,8 @@ public static class CashModule
         services.AddScoped<Finance.Modules.Pockets.Application.Pockets.IAccountTransactionsReader, AccountTransactionsReader>();
         services.AddScoped<ICashIdempotencyKeyStore, CashIdempotencyKeyStore>();
         services.AddScoped<IRecurringRuleRepository, RecurringRuleRepository>();
+        services.AddScoped<IRecurringRuleProcessor, AccountRecurringRuleProcessor>();
+        services.AddScoped<IRecurringRuleProjectionReader, RecurringRuleProjectionReader>();
 
         services.AddEndpoints(Finance.Modules.Cash.Presentation.AssemblyReference.Assembly);
 

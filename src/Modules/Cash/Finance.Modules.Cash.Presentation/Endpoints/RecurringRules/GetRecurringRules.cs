@@ -15,9 +15,9 @@ internal sealed class GetRecurringRules : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("cash/recurring-rules", async (Guid? accountId, bool? includeInactive, ISender sender, CancellationToken cancellationToken) =>
+        app.MapGet("cash/recurring-rules", async (Guid? accountId, Guid? creditCardId, bool? includeInactive, ISender sender, CancellationToken cancellationToken) =>
         {
-            var query = new GetRecurringRulesQuery(accountId, includeInactive);
+            var query = new GetRecurringRulesQuery(accountId, creditCardId, includeInactive);
             Result<IReadOnlyList<RecurringRuleDto>> result = await sender.Send(query, cancellationToken);
 
             return result.Match(
@@ -26,7 +26,7 @@ internal sealed class GetRecurringRules : IEndpoint
         })
         .WithName("CashGetRecurringRules")
         .WithSummary("List recurring rules")
-        .WithDescription("Returns recurring rules for the tenant. Use ?accountId to filter by account, ?includeInactive=true to include deactivated rules.")
+        .WithDescription("Returns recurring rules for the tenant. Use ?accountId or ?creditCardId to filter, ?includeInactive=true to include deactivated rules.")
         .Produces<IReadOnlyList<RecurringRuleDto>>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)

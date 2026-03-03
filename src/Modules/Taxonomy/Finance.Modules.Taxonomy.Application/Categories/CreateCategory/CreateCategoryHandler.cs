@@ -24,10 +24,11 @@ public sealed class CreateCategoryHandler : ICommandHandler<CreateCategoryComman
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
 
-        Category? existing = await _categoryRepository.FindByGroupNameAsync(
+        Category? existing = await _categoryRepository.FindByGroupNameAndTypeAsync(
             tenantId,
             request.Group.Trim(),
             request.Name.Trim(),
+            request.Type,
             cancellationToken);
 
         if (existing is not null)

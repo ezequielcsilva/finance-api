@@ -18,7 +18,7 @@ public sealed class TaxonomyIntegrationTests(FinanceApiFactory factory) : BaseIn
     {
         await Factory.SeedTestDataAsync();
 
-        var response = await HttpClient.GetAsync("/api/v1/taxonomy/categories");
+        var response = await HttpClient.GetAsync("/api/v1/taxonomy/categories?type=Expense");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

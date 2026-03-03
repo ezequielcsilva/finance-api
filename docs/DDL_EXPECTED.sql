@@ -164,7 +164,7 @@ CREATE TABLE IF NOT EXISTS taxonomy.categories (
   is_archived BOOLEAN NOT NULL DEFAULT false,
   created_at_utc TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at_utc TIMESTAMPTZ,
-  UNIQUE (tenant_id, "group", name)
+  UNIQUE (tenant_id, type, "group", name)
 );
 
 CREATE INDEX IF NOT EXISTS ix_categories_tenant_id ON taxonomy.categories(tenant_id);
@@ -573,8 +573,29 @@ CREATE SCHEMA IF NOT EXISTS cash_recurring;
 CREATE TABLE IF NOT EXISTS cash_recurring.recurring_rules (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id UUID NOT NULL,
-  created_at_utc TIMESTAMPTZ NOT NULL DEFAULT now()
+  account_id UUID,
+  credit_card_id UUID,
+  amount NUMERIC(18,2) NOT NULL,
+  description VARCHAR(500) NOT NULL,
+  frequency INT NOT NULL,
+  start_date_utc TIMESTAMPTZ NOT NULL,
+  end_date_utc TIMESTAMPTZ,
+  day_of_week INT,
+  day_of_month INT,
+  month_of_year INT,
+  category_id UUID,
+  notes VARCHAR(2000),
+  is_active BOOLEAN NOT NULL,
+  created_at_utc TIMESTAMPTZ NOT NULL DEFAULT now(),
+  next_occurrence_utc TIMESTAMPTZ NOT NULL,
+  CONSTRAINT chk_recurring_target CHECK (
+    (account_id IS NOT NULL AND credit_card_id IS NULL)
+    OR (account_id IS NULL AND credit_card_id IS NOT NULL)
+  )
 );
+
+CREATE INDEX IF NOT EXISTS ix_recurring_rules_tenant_next
+  ON cash_recurring.recurring_rules(tenant_id, next_occurrence_utc);
 
 -- common: event_log (audit/LGPD)
 CREATE SCHEMA IF NOT EXISTS common;

@@ -1,5 +1,6 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Application.Validation;
 using Finance.Common.Domain;
 using Finance.Modules.CreditCards.Application.Abstractions.Data;
 using Finance.Modules.CreditCards.Application.Cards;
@@ -16,24 +17,36 @@ public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceled
     private readonly IChargeRepository _chargeRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentTenant _currentTenant;
+    private readonly ICategoryExistenceValidator _categoryValidator;
 
     public CreateParceledChargeHandler(
         ICardRepository cardRepository,
         IStatementResolver statementResolver,
         IChargeRepository chargeRepository,
         IUnitOfWork unitOfWork,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        ICategoryExistenceValidator categoryValidator)
     {
         _cardRepository = cardRepository;
         _statementResolver = statementResolver;
         _chargeRepository = chargeRepository;
         _unitOfWork = unitOfWork;
         _currentTenant = currentTenant;
+        _categoryValidator = categoryValidator;
     }
 
     public async Task<Result<CreateParceledChargeResult>> Handle(CreateParceledChargeCommand request, CancellationToken cancellationToken)
     {
         Guid tenantId = _currentTenant.GetRequiredTenantId();
+
+        if (request.CategoryId.HasValue && request.CategoryId.Value != Guid.Empty)
+        {
+            const int expenseType = 0; // CategoryType.Expense — categorias de saída compartilhadas com conta
+            if (!await _categoryValidator.ExistsForTypeAsync(tenantId, request.CategoryId.Value, expenseType, cancellationToken))
+            {
+                return Result.Failure<CreateParceledChargeResult>(Error.Validation("Category.InvalidType", "Category must exist and be of type CreditCard for charges."));
+            }
+        }
 
         if (request.InstallmentCount < 2)
         {

@@ -1,5 +1,6 @@
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Shared;
+using Finance.Modules.Cash.Application.RecurringRules;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,13 +10,16 @@ internal sealed class DashboardDataReader : IDashboardDataReader
 {
     private readonly Finance.Modules.Reporting.Infrastructure.Database.ReportingDbContext _dbContext;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IRecurringRuleProjectionReader _recurringRuleProjectionReader;
 
     public DashboardDataReader(
         Finance.Modules.Reporting.Infrastructure.Database.ReportingDbContext dbContext,
-        IDateTimeProvider dateTimeProvider)
+        IDateTimeProvider dateTimeProvider,
+        IRecurringRuleProjectionReader recurringRuleProjectionReader)
     {
         _dbContext = dbContext;
         _dateTimeProvider = dateTimeProvider;
+        _recurringRuleProjectionReader = recurringRuleProjectionReader;
     }
 
     public async Task<DashboardDataDto> ReadAsync(Guid tenantId, int? year, int? month, Guid? ledgerId, CancellationToken cancellationToken = default)
@@ -39,7 +43,7 @@ internal sealed class DashboardDataReader : IDashboardDataReader
         var today = DateOnly.FromDateTime(_dateTimeProvider.UtcNow);
         DateOnly endDate = today.AddDays(30);
 
-        decimal obligations = await _dbContext.ObligationSnapshots
+        decimal obligationSnapshots = await _dbContext.ObligationSnapshots
             .Where(x => x.TenantId == tenantId
                 && x.PlannedDate >= today
                 && x.PlannedDate <= endDate
@@ -47,13 +51,19 @@ internal sealed class DashboardDataReader : IDashboardDataReader
                 && x.Amount < 0)
             .SumAsync(x => Math.Abs(x.Amount), cancellationToken);
 
-        decimal plannedIncomes = await _dbContext.ObligationSnapshots
+        decimal plannedIncomesSnapshots = await _dbContext.ObligationSnapshots
             .Where(x => x.TenantId == tenantId
                 && x.PlannedDate >= today
                 && x.PlannedDate <= endDate
                 && x.Status == "Planned"
                 && x.Amount > 0)
             .SumAsync(x => x.Amount, cancellationToken);
+
+        (decimal recurringObligations, decimal recurringPlannedIncomes) = await _recurringRuleProjectionReader
+            .GetProjectedAmountsAsync(tenantId, today, endDate, cancellationToken);
+
+        decimal obligations = obligationSnapshots + recurringObligations;
+        decimal plannedIncomes = plannedIncomesSnapshots + recurringPlannedIncomes;
 
         decimal cardEstimate = 0m;
         decimal projectedFreeCash = totalBalance + plannedIncomes - obligations - cardEstimate;

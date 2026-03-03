@@ -103,9 +103,9 @@ namespace Finance.Modules.Taxonomy.Infrastructure.Migrations
                     b.HasIndex("TenantId", "IsArchived")
                         .HasDatabaseName("ix_categories_tenant_id_is_archived");
 
-                    b.HasIndex("TenantId", "Group", "Name")
+                    b.HasIndex("TenantId", "Type", "Group", "Name")
                         .IsUnique()
-                        .HasDatabaseName("ix_categories_tenant_id_group_name");
+                        .HasDatabaseName("ix_categories_tenant_id_type_group_name");
 
                     b.ToTable("categories", "taxonomy");
                 });

@@ -71,7 +71,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(c => c.UpdatedAtUtc)
             .HasColumnName("updated_at_utc");
 
-        builder.HasIndex(c => new { c.TenantId, c.Group, c.Name })
+        builder.HasIndex(c => new { c.TenantId, c.Type, c.Group, c.Name })
             .IsUnique();
 
         builder.HasIndex(c => new { c.TenantId, c.IsArchived });

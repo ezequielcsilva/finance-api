@@ -15,7 +15,8 @@ public sealed class RecurringRule : Entity, ITenantEntity
     private RecurringRule(
         Guid id,
         Guid tenantId,
-        Guid accountId,
+        Guid? accountId,
+        Guid? creditCardId,
         decimal amount,
         string description,
         RecurrenceFrequency frequency,
@@ -30,6 +31,7 @@ public sealed class RecurringRule : Entity, ITenantEntity
         Id = id;
         TenantId = tenantId;
         AccountId = accountId;
+        CreditCardId = creditCardId;
         Amount = amount;
         Description = description;
         Frequency = frequency;
@@ -47,7 +49,10 @@ public sealed class RecurringRule : Entity, ITenantEntity
 
     public Guid Id { get; private set; }
     public Guid TenantId { get; private set; }
-    public Guid AccountId { get; private set; }
+    /// <summary>Obrigatório quando a regra é para conta.</summary>
+    public Guid? AccountId { get; private set; }
+    /// <summary>Obrigatório quando a regra é para cartão de crédito.</summary>
+    public Guid? CreditCardId { get; private set; }
     public decimal Amount { get; private set; }
     public string Description { get; private set; } = string.Empty;
     public RecurrenceFrequency Frequency { get; private set; }
@@ -65,9 +70,16 @@ public sealed class RecurringRule : Entity, ITenantEntity
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime NextOccurrenceUtc { get; private set; }
 
+    /// <summary>True quando a regra gera transações em conta.</summary>
+    public bool IsAccountRule => AccountId.HasValue;
+
+    /// <summary>True quando a regra gera charges em cartão de crédito.</summary>
+    public bool IsCreditCardRule => CreditCardId.HasValue;
+
     public static RecurringRule Create(
         Guid tenantId,
-        Guid accountId,
+        Guid? accountId,
+        Guid? creditCardId,
         decimal amount,
         string description,
         RecurrenceFrequency frequency,
@@ -79,6 +91,13 @@ public sealed class RecurringRule : Entity, ITenantEntity
         Guid? categoryId = null,
         string? notes = null)
     {
+        bool hasAccount = accountId.HasValue && accountId.Value != Guid.Empty;
+        bool hasCard = creditCardId.HasValue && creditCardId.Value != Guid.Empty;
+        if (hasAccount == hasCard)
+        {
+            throw new ArgumentException("Exactly one of AccountId or CreditCardId must be provided.", nameof(accountId));
+        }
+
         if (string.IsNullOrWhiteSpace(description))
         {
             throw new ArgumentException("Description is required.", nameof(description));
@@ -89,12 +108,28 @@ public sealed class RecurringRule : Entity, ITenantEntity
             throw new ArgumentException("Amount cannot be zero.", nameof(amount));
         }
 
+        if (hasCard && amount > 0)
+        {
+            throw new ArgumentException("Credit card recurring rules must have amount <= 0 (expense).", nameof(amount));
+        }
+
+        if (hasCard && frequency != RecurrenceFrequency.Monthly)
+        {
+            throw new ArgumentException("Credit card recurring rules are always monthly.", nameof(frequency));
+        }
+
+        if (hasCard && endDateUtc.HasValue)
+        {
+            throw new ArgumentException("Credit card recurring rules have no end date; cancel by deactivating.", nameof(endDateUtc));
+        }
+
         ValidateFrequencyParams(frequency, dayOfWeek, dayOfMonth, monthOfYear);
 
         return new RecurringRule(
             Guid.NewGuid(),
             tenantId,
-            accountId,
+            hasAccount ? accountId : null,
+            hasCard ? creditCardId : null,
             amount,
             description.Trim(),
             frequency,
@@ -131,11 +166,20 @@ public sealed class RecurringRule : Entity, ITenantEntity
 
         if (frequency.HasValue)
         {
+            if (IsCreditCardRule && frequency.Value != RecurrenceFrequency.Monthly)
+            {
+                throw new ArgumentException("Credit card recurring rules are always monthly; frequency cannot be changed.", nameof(frequency));
+            }
             ValidateFrequencyParams(frequency.Value, dayOfWeek ?? DayOfWeek, dayOfMonth ?? DayOfMonth, monthOfYear ?? MonthOfYear);
             Frequency = frequency.Value;
             DayOfWeek = dayOfWeek;
             DayOfMonth = dayOfMonth;
             MonthOfYear = monthOfYear;
+        }
+
+        if (IsCreditCardRule && endDateUtc.HasValue)
+        {
+            throw new ArgumentException("Credit card recurring rules have no end date; cancel by deactivating.", nameof(endDateUtc));
         }
 
         if (endDateUtc.HasValue)
@@ -180,6 +224,38 @@ public sealed class RecurringRule : Entity, ITenantEntity
     {
         IsActive = false;
     }
+
+    /// <summary>
+    /// Retorna as datas de ocorrência da regra no intervalo [rangeStart, rangeEnd], para projeção de saldo previsto.
+    /// </summary>
+    public IEnumerable<DateTime> GetOccurrenceDatesInRange(DateTime rangeStart, DateTime rangeEnd, int maxOccurrences = 365)
+    {
+        DateTime cursor = StartDateUtc;
+        int count = 0;
+        while (count < maxOccurrences)
+        {
+            DateTime next = ComputeNextOccurrencePublic(cursor, Frequency, DayOfWeek, DayOfMonth, MonthOfYear, EndDateUtc);
+            if (next >= DateTime.MaxValue || next > rangeEnd)
+            {
+                yield break;
+            }
+            if (next >= rangeStart)
+            {
+                yield return next;
+                count++;
+            }
+            cursor = next;
+        }
+    }
+
+    internal static DateTime ComputeNextOccurrencePublic(
+        DateTime from,
+        RecurrenceFrequency frequency,
+        int? dayOfWeek,
+        int? dayOfMonth,
+        int? monthOfYear,
+        DateTime? endDateUtc) =>
+        ComputeNextOccurrence(from, frequency, dayOfWeek, dayOfMonth, monthOfYear, endDateUtc);
 
     private static void ValidateFrequencyParams(
         RecurrenceFrequency frequency,

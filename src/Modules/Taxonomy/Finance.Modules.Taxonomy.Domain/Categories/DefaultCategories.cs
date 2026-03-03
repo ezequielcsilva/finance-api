@@ -6,20 +6,24 @@ namespace Finance.Modules.Taxonomy.Domain.Categories;
 /// </summary>
 public static class DefaultCategories
 {
-    public static CategoryType GetTypeForGroup(string group)
-    {
-        return string.Equals(group, Income, StringComparison.Ordinal)
+    public static CategoryType GetTypeForGroup(string group) =>
+        string.Equals(group, Income, StringComparison.Ordinal)
             ? CategoryType.Income
             : CategoryType.Expense;
-    }
 
-    public static readonly IReadOnlyList<(string Group, string Name)> All =
+    /// <summary>Categorias para receitas (entradas).</summary>
+    public static readonly IReadOnlyList<(string Group, string Name)> AllIncome =
     [
         (Income, Salary),
         (Income, Bonus),
         (Income, Freelance),
         (Income, InvestmentReturns),
-        (Income, Other),
+        (Income, Other)
+    ];
+
+    /// <summary>Categorias para despesas em conta (saídas).</summary>
+    public static readonly IReadOnlyList<(string Group, string Name)> AllExpense =
+    [
         (Housing, Rent),
         (Housing, Mortgage),
         (Housing, PropertyTax),
@@ -84,9 +88,9 @@ public static class DefaultCategories
         (Transfers, ProLabore),
         (Transfers, Reimbursement),
         (Transfers, Loan),
-        (Transfers, CreditCardPayment),
-        (Transfers, Other),
-        (Other, Unclassified)
+    (Transfers, CreditCardPayment),
+    (Transfers, Other),
+    (Other, Unclassified)
     ];
 
     public const string Income = "Receitas";

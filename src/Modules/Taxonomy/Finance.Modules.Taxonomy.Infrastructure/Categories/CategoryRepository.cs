@@ -21,7 +21,17 @@ internal sealed class CategoryRepository : ICategoryRepository
         {
             query = query.Where(c => !c.IsArchived);
         }
-        return await query.OrderBy(c => c.Group).ThenBy(c => c.Name).ToListAsync(cancellationToken);
+        return await query.OrderBy(c => c.Type).ThenBy(c => c.Group).ThenBy(c => c.Name).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Category>> GetByTypeAsync(Guid tenantId, CategoryType type, bool includeArchived, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Category> query = _dbContext.Categories.Where(c => c.TenantId == tenantId && c.Type == type);
+        if (!includeArchived)
+        {
+            query = query.Where(c => !c.IsArchived);
+        }
+        return await query.OrderBy(c => c.GroupOrder).ThenBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(cancellationToken);
     }
 
     public async Task<Category?> FindByIdAsync(Guid tenantId, Guid categoryId, CancellationToken cancellationToken = default)
@@ -31,11 +41,10 @@ internal sealed class CategoryRepository : ICategoryRepository
 ;
     }
 
-    public async Task<Category?> FindByGroupNameAsync(Guid tenantId, string group, string name, CancellationToken cancellationToken = default)
+    public async Task<Category?> FindByGroupNameAndTypeAsync(Guid tenantId, string group, string name, CategoryType type, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Categories
-            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Group == group && c.Name == name, cancellationToken)
-;
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Group == group && c.Name == name && c.Type == type, cancellationToken);
     }
 
     public async Task AddAsync(Category category, CancellationToken cancellationToken = default)

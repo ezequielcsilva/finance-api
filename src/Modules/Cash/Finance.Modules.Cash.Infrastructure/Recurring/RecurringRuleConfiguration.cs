@@ -15,7 +15,8 @@ internal sealed class RecurringRuleConfiguration : IEntityTypeConfiguration<Recu
 
         builder.Property(r => r.Id).HasColumnName("id");
         builder.Property(r => r.TenantId).HasColumnName("tenant_id").IsRequired();
-        builder.Property(r => r.AccountId).HasColumnName("account_id").IsRequired();
+        builder.Property(r => r.AccountId).HasColumnName("account_id");
+        builder.Property(r => r.CreditCardId).HasColumnName("credit_card_id");
         builder.Property(r => r.Amount).HasColumnName("amount").HasPrecision(18, 2).IsRequired();
         builder.Property(r => r.Description).HasColumnName("description").HasMaxLength(500).IsRequired();
         builder.Property(r => r.Frequency).HasColumnName("frequency").HasConversion<int>().IsRequired();

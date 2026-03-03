@@ -16,12 +16,14 @@ public sealed class GetRecurringRulesHandler(
         IReadOnlyList<RecurringRule> rules = await repository.GetByTenantAsync(
             tenantId,
             request.AccountId,
+            request.CreditCardId,
             request.IncludeInactive ?? false,
             cancellationToken);
 
         var dtos = rules.Select(r => new RecurringRuleDto(
             r.Id,
             r.AccountId,
+            r.CreditCardId,
             r.Amount,
             r.Description,
             (int)r.Frequency,

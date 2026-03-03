@@ -30,6 +30,7 @@ internal sealed class RecurringRuleRepository(CashDbContext dbContext) : IRecurr
     public async Task<IReadOnlyList<RecurringRule>> GetByTenantAsync(
         Guid tenantId,
         Guid? accountId,
+        Guid? creditCardId,
         bool includeInactive,
         CancellationToken cancellationToken = default)
     {
@@ -40,11 +41,24 @@ internal sealed class RecurringRuleRepository(CashDbContext dbContext) : IRecurr
             query = query.Where(r => r.AccountId == accountId.Value);
         }
 
+        if (creditCardId.HasValue)
+        {
+            query = query.Where(r => r.CreditCardId == creditCardId.Value);
+        }
+
         if (!includeInactive)
         {
             query = query.Where(r => r.IsActive);
         }
 
         return await query.OrderBy(r => r.NextOccurrenceUtc).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RecurringRule>> GetActiveForProjectionAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.RecurringRules
+            .Where(r => r.TenantId == tenantId && r.IsActive && r.NextOccurrenceUtc < DateTime.MaxValue)
+            .OrderBy(r => r.NextOccurrenceUtc)
+            .ToListAsync(cancellationToken);
     }
 }

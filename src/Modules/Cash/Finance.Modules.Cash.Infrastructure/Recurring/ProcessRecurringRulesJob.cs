@@ -1,8 +1,8 @@
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Tenancy;
-using Finance.Modules.Cash.Application.Abstractions.Data;
 using Finance.Modules.Cash.Application.RecurringRules;
-using Finance.Modules.Cash.Domain.Transactions;
+using Finance.Modules.Cash.Domain.Recurring;
+using Finance.Modules.Cash.Infrastructure.Database;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Quartz;
@@ -23,7 +23,7 @@ internal sealed class ProcessRecurringRulesJob(
 
         using IServiceScope scope = serviceScopeFactory.CreateScope();
         IRecurringRuleRepository repository = scope.ServiceProvider.GetRequiredService<IRecurringRuleRepository>();
-        IReadOnlyList<Domain.Recurring.RecurringRule> dueRules = await repository.GetDueRulesAsync(now, context.CancellationToken);
+        IReadOnlyList<RecurringRule> dueRules = await repository.GetDueRulesAsync(now, context.CancellationToken);
 
         if (dueRules.Count == 0)
         {
@@ -31,47 +31,37 @@ internal sealed class ProcessRecurringRulesJob(
             return;
         }
 
-        IUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        ITransactionRepository transactionRepository = scope.ServiceProvider.GetRequiredService<ITransactionRepository>();
-        ILedgerPeriodRepository ledgerPeriodRepository = scope.ServiceProvider.GetRequiredService<ILedgerPeriodRepository>();
-        IScopedTenantContext tenantContext = scope.ServiceProvider.GetRequiredService<IScopedTenantContext>();
+        IReadOnlyList<IRecurringRuleProcessor> processors = scope.ServiceProvider.GetServices<IRecurringRuleProcessor>().ToList();
+        CashDbContext cashDbContext = scope.ServiceProvider.GetRequiredService<CashDbContext>();
 
         int processed = 0;
-        foreach (Domain.Recurring.RecurringRule rule in dueRules)
+        foreach (RecurringRule rule in dueRules)
         {
             try
             {
-                tenantContext.Set(rule.TenantId);
-
-                Guid ledgerId = await GetLedgerIdForAccountAsync(scope.ServiceProvider, rule.TenantId, rule.AccountId, context.CancellationToken);
-                bool periodClosed = await ledgerPeriodRepository.IsPeriodClosedAsync(
-                    rule.TenantId,
-                    ledgerId,
-                    rule.NextOccurrenceUtc.Year,
-                    rule.NextOccurrenceUtc.Month,
-                    context.CancellationToken);
-
-                if (periodClosed)
+                IRecurringRuleProcessor? processor = processors.FirstOrDefault(p => p.CanProcess(rule));
+                if (processor is null)
                 {
-                    logger.LogWarning("Recurring rule {RuleId} skipped: period {Year}-{Month} is closed",
-                        rule.Id, rule.NextOccurrenceUtc.Year, rule.NextOccurrenceUtc.Month);
-                    rule.AdvanceNextOccurrence();
-                    await unitOfWork.SaveChangesAsync(context.CancellationToken);
+                    logger.LogWarning("Recurring rule {RuleId} has no processor (AccountId={AccountId}, CreditCardId={CreditCardId})",
+                        rule.Id, rule.AccountId, rule.CreditCardId);
                     continue;
                 }
 
-                var transaction = Transaction.Create(
-                    rule.TenantId,
-                    rule.AccountId,
-                    rule.Amount,
-                    rule.Description,
-                    rule.NextOccurrenceUtc,
-                    rule.CategoryId,
-                    rule.Notes);
+                if (rule.IsCreditCardRule)
+                {
+                    Finance.Modules.CreditCards.Infrastructure.Database.CreditCardsDbContext creditCardsDbContext = scope.ServiceProvider.GetRequiredService<Finance.Modules.CreditCards.Infrastructure.Database.CreditCardsDbContext>();
+                    await processor.ProcessAsync(rule, scope.ServiceProvider, context.CancellationToken);
+                    rule.AdvanceNextOccurrence();
+                    await creditCardsDbContext.SaveChangesAsync(context.CancellationToken);
+                    await cashDbContext.SaveChangesAsync(context.CancellationToken);
+                }
+                else
+                {
+                    await processor.ProcessAsync(rule, scope.ServiceProvider, context.CancellationToken);
+                    rule.AdvanceNextOccurrence();
+                    await cashDbContext.SaveChangesAsync(context.CancellationToken);
+                }
 
-                await transactionRepository.AddAsync(transaction, context.CancellationToken);
-                rule.AdvanceNextOccurrence();
-                await unitOfWork.SaveChangesAsync(context.CancellationToken);
                 processed++;
             }
             catch (Exception ex)
@@ -88,12 +78,5 @@ internal sealed class ProcessRecurringRulesJob(
         {
             logger.LogInformation("Cash - Completed processing recurring rules ({Processed} processed)", processed);
         }
-    }
-
-    private static async Task<Guid> GetLedgerIdForAccountAsync(IServiceProvider sp, Guid tenantId, Guid accountId, CancellationToken ct)
-    {
-        IAccountRepository accountRepository = sp.GetRequiredService<IAccountRepository>();
-        Domain.Accounts.Account? account = await accountRepository.FindByIdAsync(tenantId, accountId, ct);
-        return account?.LedgerId ?? Guid.Empty;
     }
 }

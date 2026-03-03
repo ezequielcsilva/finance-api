@@ -14,7 +14,13 @@ internal sealed class CategoryExistenceValidator : ICategoryExistenceValidator
 
     public async Task<bool> ExistsAsync(Guid tenantId, Guid categoryId, CancellationToken cancellationToken = default)
     {
-        Finance.Modules.Taxonomy.Domain.Categories.Category? category = await _categoryRepository.FindByIdAsync(tenantId, categoryId, cancellationToken);
+        Domain.Categories.Category? category = await _categoryRepository.FindByIdAsync(tenantId, categoryId, cancellationToken);
         return category is not null;
+    }
+
+    public async Task<bool> ExistsForTypeAsync(Guid tenantId, Guid categoryId, int expectedType, CancellationToken cancellationToken = default)
+    {
+        Domain.Categories.Category? category = await _categoryRepository.FindByIdAsync(tenantId, categoryId, cancellationToken);
+        return category is not null && (int)category.Type == expectedType;
     }
 }

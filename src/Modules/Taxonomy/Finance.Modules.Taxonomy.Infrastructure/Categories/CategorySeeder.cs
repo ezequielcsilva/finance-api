@@ -27,10 +27,15 @@ internal sealed class CategorySeeder : ICategorySeeder
             return;
         }
 
-        foreach ((string? group, string? name) in DefaultCategories.All)
+        foreach ((string group, string name) in DefaultCategories.AllIncome)
         {
-            CategoryType type = DefaultCategories.GetTypeForGroup(group);
-            var category = Category.CreateSystem(tenantId, group!, name!, type);
+            var category = Category.CreateSystem(tenantId, group, name, CategoryType.Income);
+            await _categoryRepository.AddAsync(category, cancellationToken);
+        }
+
+        foreach ((string group, string name) in DefaultCategories.AllExpense)
+        {
+            var category = Category.CreateSystem(tenantId, group, name, CategoryType.Expense);
             await _categoryRepository.AddAsync(category, cancellationToken);
         }
 

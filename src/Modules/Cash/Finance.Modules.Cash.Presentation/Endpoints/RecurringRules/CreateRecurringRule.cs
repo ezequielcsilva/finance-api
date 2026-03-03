@@ -21,6 +21,7 @@ internal sealed class CreateRecurringRule : IEndpoint
             Result<Guid> result = await sender.Send(
                 new CreateRecurringRuleCommand(
                     request.AccountId,
+                    request.CreditCardId,
                     request.Amount,
                     request.Description,
                     request.Frequency,
@@ -53,7 +54,10 @@ internal sealed class CreateRecurringRule : IEndpoint
 
     internal sealed class Request
     {
-        public Guid AccountId { get; init; }
+        /// <summary>Obrigatório para recorrência em conta. Use accountId OU creditCardId.</summary>
+        public Guid? AccountId { get; init; }
+        /// <summary>Obrigatório para recorrência em cartão de crédito. Use accountId OU creditCardId.</summary>
+        public Guid? CreditCardId { get; init; }
         public decimal Amount { get; init; }
         public string Description { get; init; } = string.Empty;
         public RecurrenceFrequency Frequency { get; init; }

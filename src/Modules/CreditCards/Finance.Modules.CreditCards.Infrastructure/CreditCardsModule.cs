@@ -41,6 +41,7 @@ public static class CreditCardsModule
         services.AddScoped<IChargeRepository, ChargeRepository>();
         services.AddScoped<Finance.Common.Application.Validation.IChargeExistenceValidator, Validation.ChargeExistenceValidator>();
         services.AddScoped<Finance.Common.Application.Validation.ICardExistenceValidator, Validation.CardExistenceValidator>();
+        services.AddScoped<Finance.Modules.Cash.Application.RecurringRules.IRecurringRuleProcessor, Recurring.CreditCardRecurringRuleProcessor>();
 
         services.AddEndpoints(Finance.Modules.CreditCards.Presentation.AssemblyReference.Assembly);
 

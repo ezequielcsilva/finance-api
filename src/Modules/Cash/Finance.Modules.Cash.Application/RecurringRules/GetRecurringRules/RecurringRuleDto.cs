@@ -4,7 +4,8 @@ namespace Finance.Modules.Cash.Application.RecurringRules.GetRecurringRules;
 
 public sealed record RecurringRuleDto(
     Guid Id,
-    Guid AccountId,
+    Guid? AccountId,
+    Guid? CreditCardId,
     decimal Amount,
     string Description,
     int Frequency,
