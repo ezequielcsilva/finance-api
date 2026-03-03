@@ -131,6 +131,37 @@ public sealed class RecurringRuleNextOccurrenceTests
     }
 
     /// <summary>
+    /// GetOccurrenceDatesInRange deve incluir StartDateUtc como primeira ocorrência quando está no range
+    /// </summary>
+    [Fact]
+    public void GetOccurrenceDatesInRange_IncludesStartDateAsFirstOccurrence()
+    {
+        DateTime nowUtc = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        DateTime startDateUtc = new DateTime(2026, 3, 6, 0, 0, 0, DateTimeKind.Utc); // Friday
+
+        RecurringRule rule = RecurringRule.Create(
+            TenantId,
+            AccountId,
+            null,
+            -100m,
+            "Aluguel",
+            RecurrenceFrequency.Weekly,
+            startDateUtc,
+            nowUtc,
+            null,
+            dayOfWeek: 5);
+
+        DateTime rangeStart = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        DateTime rangeEnd = new DateTime(2026, 3, 31, 23, 59, 59, DateTimeKind.Utc);
+
+        var occurrences = rule.GetOccurrenceDatesInRange(rangeStart, rangeEnd).ToList();
+
+        occurrences.Should().NotBeEmpty();
+        occurrences[0].Should().Be(startDateUtc, "StartDateUtc deve ser a primeira ocorrência");
+        occurrences.Should().Contain(startDateUtc);
+    }
+
+    /// <summary>
     /// Update com nowUtc recalcula nextOccurrence corretamente
     /// </summary>
     [Fact]

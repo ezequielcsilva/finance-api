@@ -243,14 +243,23 @@ public sealed class RecurringRule : Entity, ITenantEntity
 
     /// <summary>
     /// Retorna as datas de ocorrência da regra no intervalo [rangeStart, rangeEnd], para projeção de saldo previsto.
+    /// Inclui StartDateUtc como primeira ocorrência quando está no range.
     /// </summary>
     public IEnumerable<DateTime> GetOccurrenceDatesInRange(DateTime rangeStart, DateTime rangeEnd, int maxOccurrences = 365)
     {
-        DateTime cursor = StartDateUtc;
         int count = 0;
+
+        // Primeira ocorrência: StartDateUtc (quando está no range)
+        DateTime cursor = StartDateUtc;
+        if (cursor >= rangeStart && cursor <= rangeEnd && (!EndDateUtc.HasValue || cursor <= EndDateUtc.Value))
+        {
+            yield return cursor;
+            count++;
+        }
+
         while (count < maxOccurrences)
         {
-            DateTime next = ComputeNextOccurrencePublic(cursor, Frequency, DayOfWeek, DayOfMonth, MonthOfYear, EndDateUtc);
+            DateTime next = ComputeNextOccurrence(cursor, Frequency, DayOfWeek, DayOfMonth, MonthOfYear, EndDateUtc);
             if (next >= DateTime.MaxValue || next > rangeEnd)
             {
                 yield break;
