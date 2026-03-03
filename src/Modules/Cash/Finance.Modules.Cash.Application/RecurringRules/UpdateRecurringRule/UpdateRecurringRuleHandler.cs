@@ -1,3 +1,4 @@
+using Finance.Common.Application.Clock;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
@@ -9,7 +10,8 @@ namespace Finance.Modules.Cash.Application.RecurringRules.UpdateRecurringRule;
 public sealed class UpdateRecurringRuleHandler(
     IRecurringRuleRepository repository,
     IUnitOfWork unitOfWork,
-    ICurrentTenant currentTenant) : ICommandHandler<UpdateRecurringRuleCommand>
+    ICurrentTenant currentTenant,
+    IDateTimeProvider dateTimeProvider) : ICommandHandler<UpdateRecurringRuleCommand>
 {
 
     public async Task<Result> Handle(UpdateRecurringRuleCommand request, CancellationToken cancellationToken)
@@ -25,6 +27,7 @@ public sealed class UpdateRecurringRuleHandler(
         try
         {
             rule.Update(
+                dateTimeProvider.UtcNow,
                 request.Amount,
                 request.Description,
                 request.Frequency,

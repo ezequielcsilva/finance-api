@@ -77,7 +77,7 @@ src/
 
 - **Outbox:** domain events persistem na mesma transação; ProcessOutboxJob despacha para IDomainEventHandler; handler publica IntegrationEvent quando cruza módulo.
 - **Inbox:** MassTransit → consumer grava no Inbox; ProcessInboxJob processa IIntegrationEventHandler.
-- **Recorrência (Cash + CreditCards):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now). Regras de conta criam transações (Cash); regras de cartão criam charges (CreditCards). Períodos fechados são ignorados. As recorrências (conta e cartão) entram no cálculo de saldo previsto (dashboard). Exatamente um de accountId ou creditCardId é obrigatório por regra.
+- **Recorrência (Cash + CreditCards):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now). Regras de conta criam transações (Cash); regras de cartão criam charges (CreditCards). Períodos fechados são ignorados. As recorrências (conta e cartão) entram no cálculo de saldo previsto (dashboard). Exatamente um de accountId ou creditCardId é obrigatório por regra. **nextOccurrenceUtc** respeita startDateUtc quando start está no futuro e é ocorrência válida; caso contrário usa primeira ocorrência válida após now. **Gap:** POST recurring não usa Idempotency-Key; retry ou double-submit pode criar duplicatas; considerar dedup similar ao Imports.
 - **Regra:** Command handlers nunca publicam integration events; apenas DomainEventHandlers.
 - **Vertical slice:** DomainEventHandlers ficam na mesma feature que dispara o evento (ex.: `TenantCreatedDomainEventHandler` em `Tenants/CreateTenant`, `LedgerCreatedDomainEventHandler` em `Ledgers/CreateLedger`). Interfaces compartilhadas em `Abstractions/` (Data, Webhooks).
 

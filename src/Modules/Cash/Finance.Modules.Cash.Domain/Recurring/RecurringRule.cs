@@ -26,7 +26,8 @@ public sealed class RecurringRule : Entity, ITenantEntity
         int? dayOfMonth,
         int? monthOfYear,
         Guid? categoryId,
-        string? notes)
+        string? notes,
+        DateTime createdAtUtc)
     {
         Id = id;
         TenantId = tenantId;
@@ -43,8 +44,9 @@ public sealed class RecurringRule : Entity, ITenantEntity
         CategoryId = categoryId;
         Notes = notes;
         IsActive = true;
-        CreatedAtUtc = DateTime.UtcNow;
-        NextOccurrenceUtc = ComputeNextOccurrence(startDateUtc, frequency, dayOfWeek, dayOfMonth, monthOfYear, endDateUtc);
+        CreatedAtUtc = createdAtUtc;
+        NextOccurrenceUtc = ComputeInitialNextOccurrence(
+            startDateUtc, createdAtUtc, frequency, dayOfWeek, dayOfMonth, monthOfYear, endDateUtc);
     }
 
     public Guid Id { get; private set; }
@@ -84,6 +86,7 @@ public sealed class RecurringRule : Entity, ITenantEntity
         string description,
         RecurrenceFrequency frequency,
         DateTime startDateUtc,
+        DateTime nowUtc,
         DateTime? endDateUtc = null,
         int? dayOfWeek = null,
         int? dayOfMonth = null,
@@ -124,6 +127,7 @@ public sealed class RecurringRule : Entity, ITenantEntity
         }
 
         ValidateFrequencyParams(frequency, dayOfWeek, dayOfMonth, monthOfYear);
+        ValidateStartDateMatchesRule(frequency, startDateUtc.Date, dayOfWeek, dayOfMonth, monthOfYear);
 
         return new RecurringRule(
             Guid.NewGuid(),
@@ -139,10 +143,12 @@ public sealed class RecurringRule : Entity, ITenantEntity
             dayOfMonth,
             monthOfYear,
             categoryId,
-            notes?.Trim());
+            notes?.Trim(),
+            nowUtc);
     }
 
     public void Update(
+        DateTime nowUtc,
         decimal? amount = null,
         string? description = null,
         RecurrenceFrequency? frequency = null,
@@ -202,7 +208,17 @@ public sealed class RecurringRule : Entity, ITenantEntity
             IsActive = isActive.Value;
         }
 
-        AdvanceNextOccurrence();
+        RecalculateNextOccurrence(nowUtc);
+    }
+
+    /// <summary>
+    /// Recalcula NextOccurrenceUtc a partir de StartDateUtc e nowUtc.
+    /// Usado na criação e no update quando parâmetros da regra mudam.
+    /// </summary>
+    public void RecalculateNextOccurrence(DateTime nowUtc)
+    {
+        NextOccurrenceUtc = ComputeInitialNextOccurrence(
+            StartDateUtc, nowUtc, Frequency, DayOfWeek, DayOfMonth, MonthOfYear, EndDateUtc);
     }
 
     /// <summary>
@@ -274,6 +290,85 @@ public sealed class RecurringRule : Entity, ITenantEntity
             case RecurrenceFrequency.Yearly when !monthOfYear.HasValue || monthOfYear.Value < 1 || monthOfYear.Value > 12:
                 throw new ArgumentException("MonthOfYear (1-12) is required for Yearly frequency.", nameof(monthOfYear));
         }
+    }
+
+    /// <summary>
+    /// Valida que startDateUtc é uma ocorrência válida para a regra.
+    /// Rejeita com ArgumentException (start_date_incompatible_with_rule) se não bater.
+    /// </summary>
+    private static void ValidateStartDateMatchesRule(
+        RecurrenceFrequency frequency,
+        DateTime startDateUtc,
+        int? dayOfWeek,
+        int? dayOfMonth,
+        int? monthOfYear)
+    {
+        if (!IsValidOccurrence(startDateUtc, frequency, dayOfWeek, dayOfMonth, monthOfYear))
+        {
+            throw new ArgumentException(
+                "Start date is incompatible with the recurrence rule (dayOfWeek/dayOfMonth/monthOfYear).",
+                nameof(startDateUtc));
+        }
+    }
+
+    private static bool IsValidOccurrence(
+        DateTime date,
+        RecurrenceFrequency frequency,
+        int? dayOfWeek,
+        int? dayOfMonth,
+        int? monthOfYear)
+    {
+        return frequency switch
+        {
+            RecurrenceFrequency.Daily => true,
+            RecurrenceFrequency.Weekly => (int)date.DayOfWeek == (dayOfWeek ?? 0),
+            RecurrenceFrequency.Monthly => date.Day == Math.Min(dayOfMonth ?? 1, DateTime.DaysInMonth(date.Year, date.Month)),
+            RecurrenceFrequency.Yearly => date.Month == (monthOfYear ?? 1) &&
+                date.Day == Math.Min(dayOfMonth ?? 1, DateTime.DaysInMonth(date.Year, date.Month)),
+            _ => true
+        };
+    }
+
+    /// <summary>
+    /// Calcula a próxima ocorrência ao criar/atualizar regra:
+    /// - Se startDateUtc >= nowUtc e é válida: retorna startDateUtc
+    /// - Se startDateUtc já passou ou não é válida: retorna primeira ocorrência >= nowUtc
+    /// </summary>
+    private static DateTime ComputeInitialNextOccurrence(
+        DateTime startDateUtc,
+        DateTime nowUtc,
+        RecurrenceFrequency frequency,
+        int? dayOfWeek,
+        int? dayOfMonth,
+        int? monthOfYear,
+        DateTime? endDateUtc)
+    {
+        DateTime cursor = startDateUtc.Date;
+        const int maxIterations = 366 * 10; // evita loop infinito
+        int iterations = 0;
+
+        while (iterations < maxIterations)
+        {
+            if (cursor >= nowUtc && IsValidOccurrence(cursor, frequency, dayOfWeek, dayOfMonth, monthOfYear))
+            {
+                if (endDateUtc.HasValue && cursor > endDateUtc.Value)
+                {
+                    return DateTime.MaxValue;
+                }
+                return cursor;
+            }
+
+            DateTime next = ComputeNextOccurrence(cursor, frequency, dayOfWeek, dayOfMonth, monthOfYear, endDateUtc);
+            if (next >= DateTime.MaxValue)
+            {
+                return DateTime.MaxValue;
+            }
+
+            cursor = next;
+            iterations++;
+        }
+
+        return DateTime.MaxValue;
     }
 
     private static DateTime ComputeNextOccurrence(

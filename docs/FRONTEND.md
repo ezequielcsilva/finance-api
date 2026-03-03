@@ -166,6 +166,8 @@ Regras de recorrência criam transações ou charges automaticamente em interval
 
 **Destino:** exatamente um de `accountId` ou `creditCardId` é obrigatório. Conta → transação em Cash. Cartão → charge em CreditCards. **Cartão:** recorrência sempre mensal, sem data fim (cancelar via DELETE).
 
+**nextOccurrenceUtc:** ao criar/atualizar, o backend calcula assim: se `startDateUtc` está no futuro e é uma ocorrência válida para a regra (ex: weekly com dayOfWeek que bate com o dia do start), então `nextOccurrenceUtc = startDateUtc`; se o start já passou ou não bate, retorna a primeira ocorrência válida após agora. Tudo em UTC. **Validação:** se `startDateUtc` não é compatível com a regra (ex: weekly sexta mas start cai em quarta), retorna 400 com código `RecurringRule.StartDateIncompatibleWithRule`.
+
 **POST /cash/recurring-rules** — criar regra
 
 | Campo | Tipo | Obrigatório | Descrição |

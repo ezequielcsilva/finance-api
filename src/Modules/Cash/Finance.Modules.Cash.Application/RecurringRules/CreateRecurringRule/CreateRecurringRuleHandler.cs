@@ -1,3 +1,4 @@
+using Finance.Common.Application.Clock;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Application.Validation;
@@ -13,6 +14,7 @@ public sealed class CreateRecurringRuleHandler(
     IAccountRepository accountRepository,
     IUnitOfWork unitOfWork,
     ICurrentTenant currentTenant,
+    IDateTimeProvider dateTimeProvider,
     ICardExistenceValidator cardExistenceValidator,
     ICategoryExistenceValidator categoryValidator) : ICommandHandler<CreateRecurringRuleCommand, Guid>
 {
@@ -80,6 +82,7 @@ public sealed class CreateRecurringRuleHandler(
                 request.Description,
                 frequency,
                 request.StartDateUtc,
+                dateTimeProvider.UtcNow,
                 endDateUtc,
                 request.DayOfWeek,
                 request.DayOfMonth,
@@ -94,7 +97,10 @@ public sealed class CreateRecurringRuleHandler(
         }
         catch (ArgumentException ex)
         {
-            return Result.Failure<Guid>(Error.Validation("RecurringRule.Validation", ex.Message));
+            string code = ex.Message.Contains("incompatible", StringComparison.OrdinalIgnoreCase)
+                ? "RecurringRule.StartDateIncompatibleWithRule"
+                : "RecurringRule.Validation";
+            return Result.Failure<Guid>(Error.Validation(code, ex.Message));
         }
     }
 }
