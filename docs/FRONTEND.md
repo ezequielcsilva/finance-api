@@ -288,6 +288,7 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 - `GET /dashboard/monthly-summary` — resumo mensal
 - `GET /dashboard/by-category` — por categoria (year?, month?, ledgerId?, type=expense|income)
 - `GET /dashboard/budget-vs-actual` — orçado vs realizado por categoria (year, month, ledgerId?)
+- `GET /dashboard/transactions` — timeline de transações (reais + planejadas). Query: `?accountId`, `?creditCardId`, `?from`, `?to`, `?type=Income|Outcome` (tipo de lançamento), `?categoryId` (filtro por categoria), `?page`, `?pageSize`, `?includePlanned` (default true). Response: `{ items, totalCount, page, pageSize }`; cada item tem `type` (Actual \| PlannedRecurring \| PlannedCreditCardBill), `id?`, `occurredAtUtc`, `amount`, `description`, `accountId?`, `creditCardId?`, `sourceRecurringRuleId?`, `categoryId?`, `notes?`, `tagIds`.
 - `GET /dashboard/admin` — dashboard admin (platform-admin)
 
 ### Outros

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Cash\Finance.Modules.Cash.Application\Finance.Modules.Cash.Application.csproj" />
+    <ProjectReference Include="..\Finance.Modules.CreditCards.IntegrationEvents\Finance.Modules.CreditCards.IntegrationEvents.csproj" />
     <ProjectReference Include="..\Finance.Modules.CreditCards.Domain\Finance.Modules.CreditCards.Domain.csproj" />
     <ProjectReference Include="..\Finance.Modules.CreditCards.Application\Finance.Modules.CreditCards.Application.csproj" />
     <ProjectReference Include="..\Finance.Modules.CreditCards.Presentation\Finance.Modules.CreditCards.Presentation.csproj" />

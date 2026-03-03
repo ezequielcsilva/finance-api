@@ -25,7 +25,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 | Attachments | Anexos de transações/charges | attachments.* | /cash/transactions/{id}/attachments, /credit-cards/charges/{id}/attachments, /attachments/{id}/download |
 | Reminders | Lembretes | reminders.* | /cash/transactions/{id}/reminders, /credit-cards/charges/{id}/reminders, DELETE /reminders/{id} |
 | Budgets | Metas por categoria, recorrência mensal/anual | budgets.* | /budgets/category-budgets, /budgets/templates |
-| Reporting | Read models, projeções, budget vs actual | reporting.* | /dashboard/* |
+| Reporting | Read models, projeções, budget vs actual, timeline de transações | reporting.* | /dashboard/* |
 
 **Regras:** DbContext próprio por módulo; schema próprio; sem FK física entre schemas; integração por IDs + eventos.
 
@@ -78,6 +78,7 @@ src/
 - **Outbox:** domain events persistem na mesma transação; ProcessOutboxJob despacha para IDomainEventHandler; handler publica IntegrationEvent quando cruza módulo.
 - **Inbox:** MassTransit → consumer grava no Inbox; ProcessInboxJob processa IIntegrationEventHandler.
 - **Recorrência (Cash + CreditCards):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now). Regras de conta criam transações (Cash); regras de cartão criam charges (CreditCards). Períodos fechados são ignorados. As recorrências (conta e cartão) entram no cálculo de saldo previsto (dashboard). Exatamente um de accountId ou creditCardId é obrigatório por regra. **nextOccurrenceUtc** respeita startDateUtc quando start está no futuro e é ocorrência válida; caso contrário usa primeira ocorrência válida após now. **Gap:** POST recurring não usa Idempotency-Key; retry ou double-submit pode criar duplicatas; considerar dedup similar ao Imports.
+- **Timeline de transações (Reporting):** `GET /dashboard/transactions` retorna transações reais (Cash) + planejadas (recorrências e faturas de cartão). **Anti-duplicação:** ocorrências planejadas de recorrência só entram quando `occurrence >= rule.NextOccurrenceUtc`; ao processar uma data, o job chama `AdvanceNextOccurrence()` e a data deixa de aparecer como planejada. Comunicação via contratos em Cash.IntegrationEvents e CreditCards.IntegrationEvents; Reporting.Infrastructure não referencia Cash nem CreditCards diretamente.
 - **Regra:** Command handlers nunca publicam integration events; apenas DomainEventHandlers.
 - **Vertical slice:** DomainEventHandlers ficam na mesma feature que dispara o evento (ex.: `TenantCreatedDomainEventHandler` em `Tenants/CreateTenant`, `LedgerCreatedDomainEventHandler` em `Ledgers/CreateLedger`). Interfaces compartilhadas em `Abstractions/` (Data, Webhooks).
 

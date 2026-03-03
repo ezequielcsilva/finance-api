@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
     <ProjectReference Include="..\..\Cash\Finance.Modules.Cash.IntegrationEvents\Finance.Modules.Cash.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\CreditCards\Finance.Modules.CreditCards.IntegrationEvents\Finance.Modules.CreditCards.IntegrationEvents.csproj" />
   </ItemGroup>
 
 </Project>

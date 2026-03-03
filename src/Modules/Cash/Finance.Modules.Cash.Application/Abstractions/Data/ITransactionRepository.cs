@@ -26,4 +26,12 @@ public interface ITransactionRepository
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByTenantAndDateRangeAsync(
+        Guid tenantId,
+        Guid? accountId,
+        DateOnly from,
+        DateOnly to,
+        int take,
+        CancellationToken cancellationToken = default);
 }

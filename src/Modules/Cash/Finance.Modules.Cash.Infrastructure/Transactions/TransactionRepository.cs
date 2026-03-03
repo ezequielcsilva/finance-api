@@ -88,6 +88,38 @@ internal sealed class TransactionRepository : ITransactionRepository
         return (items, totalCount);
     }
 
+    public async Task<(IReadOnlyList<Transaction> Items, int TotalCount)> GetByTenantAndDateRangeAsync(
+        Guid tenantId,
+        Guid? accountId,
+        DateOnly from,
+        DateOnly to,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        var fromUtc = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var toUtc = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+        IQueryable<Transaction> query = _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId
+                && t.OccurredAtUtc >= fromUtc
+                && t.OccurredAtUtc <= toUtc);
+
+        if (accountId.HasValue && accountId.Value != Guid.Empty)
+        {
+            query = query.Where(t => t.AccountId == accountId.Value);
+        }
+
+        query = query.OrderByDescending(t => t.OccurredAtUtc);
+
+        int totalCount = await query.CountAsync(cancellationToken);
+
+        List<Transaction> items = await query
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> GetTagIdsByTransactionIdsAsync(
         IReadOnlyList<Guid> transactionIds,
         CancellationToken cancellationToken = default)

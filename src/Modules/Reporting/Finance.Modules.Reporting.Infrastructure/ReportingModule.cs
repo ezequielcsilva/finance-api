@@ -4,7 +4,9 @@ using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Reporting.Application.Dashboard.GetBudgetVsActual;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardByCategory;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary;
+using Finance.Modules.Reporting.Application.Transactions.ListTransactions;
 using Finance.Modules.Reporting.Infrastructure.Dashboard;
+using Finance.Modules.Reporting.Infrastructure.Transactions;
 using Finance.Modules.Reporting.Infrastructure.Database;
 using Finance.Modules.Reporting.Infrastructure.Inbox;
 using Microsoft.EntityFrameworkCore;
@@ -104,5 +106,6 @@ public static class ReportingModule
         services.AddScoped<IDashboardDataReader, DashboardDataReader>();
         services.AddScoped<IDashboardByCategoryDataReader, DashboardByCategoryDataReader>();
         services.AddScoped<IBudgetVsActualDataReader, BudgetVsActualDataReader>();
+        services.AddScoped<ITransactionTimelineReader, TransactionTimelineReader>();
     }
 }
