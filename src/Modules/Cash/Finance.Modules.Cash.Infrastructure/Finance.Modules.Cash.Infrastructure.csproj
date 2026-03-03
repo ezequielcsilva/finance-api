@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\CreditCards\Finance.Modules.CreditCards.Infrastructure\Finance.Modules.CreditCards.Infrastructure.csproj" />
     <ProjectReference Include="..\Finance.Modules.Cash.Domain\Finance.Modules.Cash.Domain.csproj" />
     <ProjectReference Include="..\Finance.Modules.Cash.Application\Finance.Modules.Cash.Application.csproj" />
+    <ProjectReference Include="..\Finance.Modules.Cash.IntegrationEvents\Finance.Modules.Cash.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Application\Finance.Common.Application.csproj" />
     <ProjectReference Include="..\..\Imports\Finance.Modules.Imports.IntegrationEvents\Finance.Modules.Imports.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Tenancy\Finance.Modules.Tenancy.IntegrationEvents\Finance.Modules.Tenancy.IntegrationEvents.csproj" />

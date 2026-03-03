@@ -1,6 +1,6 @@
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Shared;
-using Finance.Modules.Cash.Application.RecurringRules;
+using Finance.Modules.Cash.IntegrationEvents;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary;
 using Microsoft.EntityFrameworkCore;
 

@@ -1,7 +1,8 @@
-namespace Finance.Modules.Cash.Application.RecurringRules;
+namespace Finance.Modules.Cash.IntegrationEvents;
 
 /// <summary>
 /// Projeta valores das recorrências em um intervalo de datas para cálculo de saldo previsto.
+/// Contrato exposto para outros módulos (ex.: Reporting) sem criar dependência em Cash.Application.
 /// </summary>
 public interface IRecurringRuleProjectionReader
 {

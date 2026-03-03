@@ -19,6 +19,7 @@ using Finance.Modules.Cash.Infrastructure.LedgerPeriods;
 using Finance.Modules.Cash.Infrastructure.Ledgers;
 using Finance.Modules.Cash.Infrastructure.Transactions;
 using Finance.Modules.Cash.Application.RecurringRules;
+using Finance.Modules.Cash.IntegrationEvents;
 using Finance.Modules.Cash.Infrastructure.PocketTransfers;
 using Finance.Modules.Cash.Infrastructure.Recurring;
 using Finance.Modules.Cash.Infrastructure.Validation;

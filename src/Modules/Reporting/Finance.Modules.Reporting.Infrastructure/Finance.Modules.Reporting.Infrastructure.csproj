@@ -24,7 +24,6 @@
     <ProjectReference Include="..\..\..\Common\Finance.Common.Domain\Finance.Common.Domain.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Infrastructure\Finance.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Common\Finance.Common.Presentation\Finance.Common.Presentation.csproj" />
-    <ProjectReference Include="..\..\Cash\Finance.Modules.Cash.Application\Finance.Modules.Cash.Application.csproj" />
     <ProjectReference Include="..\..\Cash\Finance.Modules.Cash.IntegrationEvents\Finance.Modules.Cash.IntegrationEvents.csproj" />
   </ItemGroup>
 

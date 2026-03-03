@@ -1,5 +1,6 @@
 using Finance.Modules.Cash.Application.RecurringRules;
 using Finance.Modules.Cash.Domain.Recurring;
+using Finance.Modules.Cash.IntegrationEvents;
 
 namespace Finance.Modules.Cash.Infrastructure.Recurring;
 
