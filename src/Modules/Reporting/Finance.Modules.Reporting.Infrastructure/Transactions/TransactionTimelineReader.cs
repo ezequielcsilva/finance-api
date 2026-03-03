@@ -7,7 +7,7 @@ namespace Finance.Modules.Reporting.Infrastructure.Transactions;
 internal sealed class TransactionTimelineReader(
     ITransactionReader transactionReader,
     IRecurringOccurrenceReader recurringOccurrenceReader,
-    ICardMetaReader cardMetaReader) : ITransactionTimelineReader
+    ICardStatementBalanceReader cardStatementBalanceReader) : ITransactionTimelineReader
 {
     private const int MaxItemsPerSource = 10_000;
 
@@ -73,26 +73,31 @@ internal sealed class TransactionTimelineReader(
                     []));
             }
 
-            IReadOnlyList<CardMetaDto> cards = await cardMetaReader.GetByTenantAsync(tenantId, creditCardId, cancellationToken);
+            IReadOnlyList<CardStatementBalanceDto> statementBalances = await cardStatementBalanceReader
+                .GetByDueDateRangeAsync(tenantId, creditCardId, from, to, cancellationToken);
 
-            foreach (CardMetaDto card in cards)
+            foreach (CardStatementBalanceDto stmt in statementBalances)
             {
-                IEnumerable<DateTime> billDueDates = GetBillDueDatesInRange(card, from, to);
-                foreach (DateTime dueDate in billDueDates)
+                if (stmt.Balance <= 0m)
                 {
-                    items.Add(new TransactionListItemDto(
-                        "PlannedCreditCardBill",
-                        null,
-                        dueDate,
-                        0m,
-                        $"Fatura {card.Name}",
-                        null,
-                        card.CardId,
-                        null,
-                        null,
-                        null,
-                        []));
+                    continue;
                 }
+
+                var occurredAtUtc = stmt.DueDate.ToDateTime(TimeOnly.FromTimeSpan(TimeSpan.FromHours(12)), DateTimeKind.Utc);
+                decimal amount = -stmt.Balance;
+
+                items.Add(new TransactionListItemDto(
+                    "PlannedCreditCardBill",
+                    null,
+                    occurredAtUtc,
+                    amount,
+                    $"Fatura {stmt.CardName}",
+                    null,
+                    stmt.CardId,
+                    null,
+                    null,
+                    null,
+                    []));
             }
         }
 
@@ -135,41 +140,5 @@ internal sealed class TransactionTimelineReader(
         }
 
         return query.ToList();
-    }
-
-    private static List<DateTime> GetBillDueDatesInRange(CardMetaDto card, DateOnly from, DateOnly to)
-    {
-        var results = new List<DateTime>();
-        var cursor = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var rangeEnd = to.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-        int month = cursor.Month;
-        int year = cursor.Year;
-        int maxIterations = 120;
-
-        for (int i = 0; i < maxIterations; i++)
-        {
-            int day = Math.Min(card.DueDay, DateTime.DaysInMonth(year, month));
-            var dueDate = new DateTime(year, month, day, 23, 59, 59, DateTimeKind.Utc);
-
-            if (dueDate >= cursor && dueDate <= rangeEnd)
-            {
-                results.Add(dueDate);
-            }
-
-            if (dueDate > rangeEnd)
-            {
-                break;
-            }
-
-            month++;
-            if (month > 12)
-            {
-                month = 1;
-                year++;
-            }
-        }
-
-        return results;
     }
 }
