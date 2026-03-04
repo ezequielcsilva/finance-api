@@ -222,9 +222,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.MapOpenApi().AllowAnonymous();
 
-string openApiPattern = string.IsNullOrEmpty(pathBaseNormalized)
-    ? "/openapi/{documentName}.json"
-    : $"{pathBaseNormalized.TrimEnd('/')}/openapi/{{documentName}}.json";
+// Scalar 2.0+ já considera PathBase automaticamente — usar só o caminho relativo para evitar /api/api/...
+string openApiPattern = "/openapi/{documentName}.json";
 
 app.MapGet("/swagger", (HttpContext context) =>
 {
