@@ -26,6 +26,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.OpenApi;
+using Scalar.AspNetCore;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Serilog;
@@ -124,7 +125,7 @@ builder.Services.AddRateLimiter(options =>
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             string path = context.Request.Path.Value ?? string.Empty;
-            if (path == "/health" || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase))
+            if (path == "/health" || path.StartsWith("/scalar", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase))
             {
                 return RateLimitPartition.GetNoLimiter("_excluded");
             }
@@ -209,11 +210,13 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.MapOpenApi().AllowAnonymous();
-
-app.UseSwaggerUI(options =>
+app.MapScalarApiReference((options, httpContext) =>
 {
-    options.SwaggerEndpoint("/openapi/v1.json", "v1");
-});
+    // URL absoluta do spec evita página em branco em produção (proxy, PathBase, subpath).
+    string baseUrl = $"{httpContext.Request.Scheme}://{httpContext.Request.Host}{httpContext.Request.PathBase}".TrimEnd('/');
+    options.WithTitle("Finance API")
+        .AddDocument("v1", "Finance API v1", $"{baseUrl}/openapi/v1.json");
+}).AllowAnonymous();
 
 // Migrations em todos os ambientes para o deploy manter o schema atualizado (Dev, IntegrationTest e Production).
 app.ApplyMigrations();

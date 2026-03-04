@@ -341,7 +341,7 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 
 ---
 
-## 8. OpenAPI / Swagger
+## 8. OpenAPI / Scalar
 
 - Especificação: `GET /openapi/v1.json`
-- Swagger UI: `GET /swagger` (quando habilitado)
+- Scalar API Reference: `GET /scalar` (interface moderna com dark mode nativo)

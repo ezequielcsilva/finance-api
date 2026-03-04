@@ -35,7 +35,7 @@ dotnet run
 
 ```bash
 curl http://localhost:5000/health
-open http://localhost:5000/swagger
+open http://localhost:5000/scalar
 ```
 
 ## Keycloak
