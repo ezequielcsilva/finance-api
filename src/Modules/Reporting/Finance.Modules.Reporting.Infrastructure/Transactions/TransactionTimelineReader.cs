@@ -7,7 +7,8 @@ namespace Finance.Modules.Reporting.Infrastructure.Transactions;
 internal sealed class TransactionTimelineReader(
     ITransactionReader transactionReader,
     IRecurringOccurrenceReader recurringOccurrenceReader,
-    ICardStatementBalanceReader cardStatementBalanceReader) : ITransactionTimelineReader
+    ICardStatementBalanceReader cardStatementBalanceReader,
+    ICreditCardChargeReader creditCardChargeReader) : ITransactionTimelineReader
 {
     private const int MaxItemsPerSource = 10_000;
 
@@ -25,26 +26,52 @@ internal sealed class TransactionTimelineReader(
         CancellationToken cancellationToken = default)
     {
         int take = MaxItemsPerSource;
-
-        (IReadOnlyList<TransactionDto> actualTransactions, _) = await transactionReader
-            .GetByTenantAndDateRangeAsync(tenantId, accountId, from, to, take, cancellationToken);
-
         List<TransactionListItemDto> items = [];
 
-        foreach (TransactionDto t in actualTransactions)
+        bool isCreditCardOnly = creditCardId.HasValue && creditCardId.Value != Guid.Empty
+            && (!accountId.HasValue || accountId.Value == Guid.Empty);
+
+        if (isCreditCardOnly)
         {
-            items.Add(new TransactionListItemDto(
-                "Actual",
-                t.Id,
-                t.OccurredAtUtc,
-                t.Amount,
-                t.Description,
-                t.AccountId,
-                null,
-                null,
-                t.CategoryId,
-                t.Notes,
-                t.TagIds));
+            IReadOnlyList<CreditCardChargeDto> charges = await creditCardChargeReader
+                .GetByOccurredAtRangeAsync(tenantId, creditCardId!.Value, from, to, cancellationToken);
+
+            foreach (CreditCardChargeDto c in charges)
+            {
+                items.Add(new TransactionListItemDto(
+                    "CreditCardCharge",
+                    c.Id,
+                    c.OccurredAtUtc,
+                    c.Amount,
+                    c.Description ?? string.Empty,
+                    null,
+                    creditCardId.Value,
+                    null,
+                    c.CategoryId,
+                    c.Notes,
+                    []));
+            }
+        }
+        else
+        {
+            (IReadOnlyList<TransactionDto> actualTransactions, _) = await transactionReader
+                .GetByTenantAndDateRangeAsync(tenantId, accountId, from, to, take, cancellationToken);
+
+            foreach (TransactionDto t in actualTransactions)
+            {
+                items.Add(new TransactionListItemDto(
+                    "Actual",
+                    t.Id,
+                    t.OccurredAtUtc,
+                    t.Amount,
+                    t.Description,
+                    t.AccountId,
+                    null,
+                    null,
+                    t.CategoryId,
+                    t.Notes,
+                    t.TagIds));
+            }
         }
 
         if (includePlanned)

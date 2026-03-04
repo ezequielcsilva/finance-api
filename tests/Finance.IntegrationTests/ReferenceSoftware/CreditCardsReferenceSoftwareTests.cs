@@ -124,7 +124,61 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         parceledCharges.All(c => c.InstallmentGroupId == parceledBody.InstallmentGroupId).Should().BeTrue();
     }
 
+    [Fact]
+    [Trait("Category", "ReferenceSoftware")]
+    [Trait("Category", "Integration")]
+    public async Task DashboardTransactions_WithCreditCardId_ReturnsChargesNotCashTransactions()
+    {
+        await Factory.SeedTestDataAsync();
+
+        Guid ledgerId = await HttpClient.CreateLedgerAsync("Timeline CC Test");
+        Guid accountId = await HttpClient.CreateCheckingAccountAsync(ledgerId);
+
+        var createCardPayload = new
+        {
+            LedgerId = ledgerId,
+            Name = "Cartão Timeline",
+            ClosingDay = 13,
+            DueDay = 20,
+        };
+
+        var createCardResponse = await HttpClient.PostAsJsonAsync("/api/v1/credit-cards", createCardPayload);
+        createCardResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var cardBody = await createCardResponse.Content.ReadFromJsonAsync<CreateCardResponse>(JsonOptions);
+        Guid cardId = cardBody!.Id;
+
+        var chargePayload = new
+        {
+            Amount = -150m,
+            Description = "Compra no cartão",
+            OccurredAtUtc = new DateTime(2026, 2, 10, 14, 0, 0, DateTimeKind.Utc),
+        };
+
+        var chargeResponse = await HttpClient.PostAsJsonAsync($"/api/v1/credit-cards/{cardId}/charges", chargePayload);
+        chargeResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        await HttpClient.CreateTransactionAsync(accountId, -50m, "Transação em conta", new DateTime(2026, 2, 5, 12, 0, 0, DateTimeKind.Utc));
+
+        var timelineResponse = await HttpClient.GetAsync(
+            $"/api/v1/dashboard/transactions?creditCardId={cardId}&from=2026-01-14&to=2026-02-13&includePlanned=false");
+        timelineResponse.EnsureSuccessStatusCode();
+
+        var timelineBody = await timelineResponse.Content.ReadFromJsonAsync<TimelineResponse>(JsonOptions);
+        timelineBody.Should().NotBeNull();
+        timelineBody!.Items.Should().NotBeEmpty();
+
+        var creditCardCharges = timelineBody.Items!.Where(i => i.Type == "CreditCardCharge").ToList();
+        creditCardCharges.Should().ContainSingle(c => c.Amount == -150m && c.Description == "Compra no cartão");
+
+        var cashActuals = timelineBody.Items!.Where(i => i.Type == "Actual").ToList();
+        cashActuals.Should().BeEmpty();
+    }
+
     private sealed record BankInfo(Guid Id, string Code, string? Name);
+
+    private sealed record TimelineResponse(IReadOnlyList<TimelineItemDto>? Items, int TotalCount, int Page, int PageSize);
+
+    private sealed record TimelineItemDto(string Type, Guid? Id, DateTime OccurredAtUtc, decimal Amount, string Description, Guid? AccountId, Guid? CreditCardId);
 
     private sealed record ParceledChargeResponse(Guid InstallmentGroupId, Guid[] ChargeIds);
 

@@ -210,12 +210,11 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.MapOpenApi().AllowAnonymous();
-app.MapScalarApiReference((options, httpContext) =>
+app.MapScalarApiReference(options =>
 {
-    // URL absoluta do spec evita página em branco em produção (proxy, PathBase, subpath).
-    string baseUrl = $"{httpContext.Request.Scheme}://{httpContext.Request.Host}{httpContext.Request.PathBase}".TrimEnd('/');
     options.WithTitle("Finance API")
-        .AddDocument("v1", "Finance API v1", $"{baseUrl}/openapi/v1.json");
+        .WithOpenApiRoutePattern("/openapi/{documentName}.json")
+        .AddDocument("v1", "Finance API v1");
 }).AllowAnonymous();
 
 // Migrations em todos os ambientes para o deploy manter o schema atualizado (Dev, IntegrationTest e Production).
