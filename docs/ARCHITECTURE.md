@@ -41,7 +41,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 
 ### Fluxos cross-module
 
-- `CreditCards.PaymentCreated` → Cash cria débito em paymentAccountId
+- `CreditCards.PaymentCreated`: Handler persiste Payment e atualiza Statement.TotalPayments; em seguida publica integration event; Cash cria débito em paymentAccountId
 - `Pockets.DepositRequested` / `WithdrawRequested` → Cash cria par de transações (transferGroupId)
 - `Imports.Confirmed` → Cash ou CreditCards conforme destino
 - **Billing:** Webhook Stripe → Tenancy atualiza subscription (stripe_customer_id, stripe_subscription_id, períodos, plan_id, status)

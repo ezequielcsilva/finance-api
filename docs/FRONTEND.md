@@ -247,7 +247,7 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 - `POST /credit-cards/{id}/charges` — criar charge
 - `POST /credit-cards/{id}/charges/parceled` — criar compra parcelada (totalAmount, installmentCount, description, firstOccurredAtUtc, categoryId?, notes?). Response: `{ installmentGroupId, chargeIds }`. Cada parcela entra na fatura do mês correspondente.
 - `GET /credit-cards/{id}/statements` — listar faturas com charges
-- `POST /credit-cards/{id}/payments` — criar pagamento
+- `POST /credit-cards/{id}/payments` — pagar fatura. Body: `{ paymentAccountId, amount, occurredAtUtc, description? }`. O statement (fatura) é resolvido automaticamente por `occurredAtUtc` e `closing_day` do cartão. Persiste Payment e atualiza `totalPayments` do statement imediatamente; retorna 202 com `{ eventId }`. O débito na conta de pagamento é processado assincronamente pelo módulo Cash. **Frontend:** após 202, refaça `GET /credit-cards/{id}/statements` para ver o `totalPayments` atualizado.
 
 ### Imports
 - `POST /import/upload` — upload CSV (multipart: file, sourceKey, accountId ou cardId, mappingId?)

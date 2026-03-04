@@ -5,7 +5,9 @@ using Finance.Modules.CreditCards.Application.Charges;
 using Finance.Modules.CreditCards.Application.Statements;
 using Finance.Modules.CreditCards.IntegrationEvents;
 using Finance.Modules.CreditCards.Infrastructure.Cards;
+using Finance.Modules.CreditCards.Application.Payments;
 using Finance.Modules.CreditCards.Infrastructure.Charges;
+using Finance.Modules.CreditCards.Infrastructure.Payments;
 using Finance.Modules.CreditCards.Infrastructure.Statements;
 using Finance.Modules.CreditCards.Infrastructure.Database;
 using MassTransit;
@@ -40,6 +42,7 @@ public static class CreditCardsModule
         services.AddScoped<IStatementRepository, StatementRepository>();
         services.AddScoped<IStatementResolver, StatementResolver>();
         services.AddScoped<IChargeRepository, ChargeRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<Finance.Common.Application.Validation.IChargeExistenceValidator, Validation.ChargeExistenceValidator>();
         services.AddScoped<Finance.Common.Application.Validation.ICardExistenceValidator, Validation.CardExistenceValidator>();
         services.AddScoped<Finance.Modules.Cash.Application.RecurringRules.IRecurringRuleProcessor, Recurring.CreditCardRecurringRuleProcessor>();

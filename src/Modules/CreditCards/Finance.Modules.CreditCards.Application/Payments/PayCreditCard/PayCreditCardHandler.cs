@@ -2,6 +2,10 @@ using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.CreditCards.Application.Cards;
+using Finance.Modules.CreditCards.Application.Statements;
+using Finance.Modules.CreditCards.Domain.Payments;
+using Finance.Modules.CreditCards.Application.Abstractions.Data;
 using Finance.Modules.CreditCards.IntegrationEvents;
 using MediatR;
 
@@ -9,7 +13,11 @@ namespace Finance.Modules.CreditCards.Application.Payments.PayCreditCard;
 
 public sealed class PayCreditCardHandler(
     IEventBus eventBus,
-    ICurrentTenant currentTenant) : ICommandHandler<PayCreditCardCommand, Guid>
+    ICurrentTenant currentTenant,
+    ICardRepository cardRepository,
+    IStatementResolver statementResolver,
+    IPaymentRepository paymentRepository,
+    IUnitOfWork unitOfWork) : ICommandHandler<PayCreditCardCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(PayCreditCardCommand request, CancellationToken cancellationToken)
     {
@@ -20,12 +28,39 @@ public sealed class PayCreditCardHandler(
             return Result.Failure<Guid>(Error.Validation("PayCreditCard.InvalidAmount", "Amount must be greater than zero"));
         }
 
+        Domain.Cards.Card? card = await cardRepository.FindByIdAsync(tenantId, request.CreditCardAccountId, cancellationToken);
+        if (card is null)
+        {
+            return Result.Failure<Guid>(Error.NotFound("Card.NotFound", "Card not found"));
+        }
+
+        Domain.Statements.Statement statement = await statementResolver.GetOrCreateForCardAndOccurredAtAsync(
+            card, request.OccurredAtUtc, cancellationToken);
+
+        var paymentId = Guid.NewGuid();
+        var transferGroupId = Guid.NewGuid();
+        string? description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+
+        var payment = new Payment(
+            paymentId,
+            tenantId,
+            statement.Id,
+            request.Amount,
+            request.OccurredAtUtc,
+            description,
+            transferGroupId);
+
+        statement.AddPayment(request.Amount);
+
+        await paymentRepository.AddAsync(payment, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
         var integrationEvent = new PaymentCreatedIntegrationEvent(
             tenantId,
             request.PaymentAccountId,
             request.Amount,
             request.OccurredAtUtc,
-            string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            description,
             request.IdempotencyKey);
 
         await eventBus.PublishAsync(integrationEvent, cancellationToken);
