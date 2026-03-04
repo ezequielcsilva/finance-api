@@ -201,6 +201,17 @@ builder.Services.AddLocalization();
 WebApplication app = builder.Build();
 app.UseForwardedHeaders();
 
+string? pathBase = builder.Configuration["PathBase"]?.Trim();
+string pathBaseNormalized = string.Empty;
+if (!string.IsNullOrEmpty(pathBase))
+{
+    pathBaseNormalized = pathBase.StartsWith('/') ? pathBase : $"/{pathBase}";
+}
+if (pathBaseNormalized.Length > 0)
+{
+    app.UsePathBase(pathBaseNormalized);
+}
+
 CultureInfo[] supportedCultures = new[] { new CultureInfo("pt-BR"), new CultureInfo("en-US") };
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
@@ -210,10 +221,15 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.MapOpenApi().AllowAnonymous();
+
+string openApiPattern = string.IsNullOrEmpty(pathBaseNormalized)
+    ? "/openapi/{documentName}.json"
+    : $"{pathBaseNormalized.TrimEnd('/')}/openapi/{{documentName}}.json";
+
 app.MapScalarApiReference(options =>
 {
     options.WithTitle("Finance API")
-        .WithOpenApiRoutePattern("/openapi/{documentName}.json")
+        .WithOpenApiRoutePattern(openApiPattern)
         .AddDocument("v1", "Finance API v1");
 }).AllowAnonymous();
 

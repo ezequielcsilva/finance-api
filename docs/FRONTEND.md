@@ -343,5 +343,5 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 
 ## 8. OpenAPI / Scalar
 
-- Especificação: `GET /openapi/v1.json`
-- Scalar API Reference: `GET /scalar` (interface moderna com dark mode nativo)
+- Especificação: `GET /openapi/v1.json` (ou `GET /api/openapi/v1.json` em produção quando PathBase=api)
+- Scalar API Reference: `GET /scalar` (ou `GET /api/scalar` em produção). Variável `PathBase` na config do deploy define o prefixo.
