@@ -34,6 +34,7 @@ internal sealed class TenantContextMiddleware
             endpoint.Metadata.GetMetadata<AllowWithoutTenantAttribute>()?.AllowWithoutTenant == true ||
             context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase) ||
             context.Request.Path.StartsWithSegments("/scalar", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase) ||
             context.Request.Path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase);
 
         if (allowWithoutTenant)

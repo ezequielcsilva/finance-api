@@ -341,7 +341,8 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 
 ---
 
-## 8. OpenAPI / Scalar
+## 8. OpenAPI / Scalar / Swagger
 
 - Especificação: `GET /openapi/v1.json` (ou `GET /api/openapi/v1.json` em produção quando PathBase=api)
 - Scalar API Reference: `GET /scalar` (ou `GET /api/scalar` em produção). Variável `PathBase` na config do deploy define o prefixo.
+- Swagger: `GET /swagger` (ou `GET /api/swagger`) redireciona para o Scalar.

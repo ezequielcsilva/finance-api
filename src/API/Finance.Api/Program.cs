@@ -125,7 +125,7 @@ builder.Services.AddRateLimiter(options =>
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             string path = context.Request.Path.Value ?? string.Empty;
-            if (path == "/health" || path.StartsWith("/scalar", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase))
+            if (path == "/health" || path.StartsWith("/scalar", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase))
             {
                 return RateLimitPartition.GetNoLimiter("_excluded");
             }
@@ -225,6 +225,13 @@ app.MapOpenApi().AllowAnonymous();
 string openApiPattern = string.IsNullOrEmpty(pathBaseNormalized)
     ? "/openapi/{documentName}.json"
     : $"{pathBaseNormalized.TrimEnd('/')}/openapi/{{documentName}}.json";
+
+app.MapGet("/swagger", (HttpContext context) =>
+{
+    string pathBase = context.Request.PathBase.Value ?? string.Empty;
+    string redirectTo = string.IsNullOrEmpty(pathBase) ? "/scalar" : $"{pathBase.TrimEnd('/')}/scalar";
+    return Results.Redirect(redirectTo);
+}).AllowAnonymous();
 
 app.MapScalarApiReference(options =>
 {
