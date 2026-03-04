@@ -235,7 +235,7 @@ app.MapGet("/swagger", (HttpContext context) =>
 app.MapScalarApiReference(options =>
 {
     options.WithTitle("Finance API")
-        .WithTheme("moon")
+        .WithTheme(ScalarTheme.Moon)
         .WithOpenApiRoutePattern(openApiPattern)
         .AddDocument("v1", "Finance API v1");
 }).AllowAnonymous();
