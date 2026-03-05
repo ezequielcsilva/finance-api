@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Reflection;
 using Finance.Api.Extensions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Finance.Api.Middleware;
 using Finance.Common.Application;
 using Finance.Common.Infrastructure;
@@ -214,8 +217,8 @@ if (!string.IsNullOrEmpty(jwksOverride))
 {
     try
     {
-        using var scope = app.Services.CreateScope();
-        var jwtOptions = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>>();
+        using IServiceScope scope = app.Services.CreateScope();
+        IOptions<JwtBearerOptions> jwtOptions = scope.ServiceProvider.GetRequiredService<IOptions<JwtBearerOptions>>();
         if (jwtOptions.Value.ConfigurationManager != null)
         {
             _ = await jwtOptions.Value.ConfigurationManager.GetConfigurationAsync(CancellationToken.None);
