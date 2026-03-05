@@ -36,8 +36,17 @@ internal sealed class PlanRepository : IPlanRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task AddAsync(Plan plan, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Plan>> GetAllPlansAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Plans
+            .Include(p => p.Entitlements)
+            .OrderBy(p => p.SortOrder)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(Plan plan, PlanEntitlements entitlements, CancellationToken cancellationToken = default)
     {
         await _dbContext.Plans.AddAsync(plan, cancellationToken);
+        await _dbContext.PlanEntitlements.AddAsync(entitlements, cancellationToken);
     }
 }

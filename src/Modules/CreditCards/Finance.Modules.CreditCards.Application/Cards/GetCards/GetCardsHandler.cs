@@ -1,6 +1,7 @@
 using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
+using Finance.Modules.CreditCards.Application.Statements;
 using Finance.Modules.CreditCards.Domain.Cards;
 
 namespace Finance.Modules.CreditCards.Application.Cards.GetCards;
@@ -8,11 +9,13 @@ namespace Finance.Modules.CreditCards.Application.Cards.GetCards;
 public sealed class GetCardsHandler : IQueryHandler<GetCardsQuery, IReadOnlyList<CardDto>>
 {
     private readonly ICardRepository _cardRepository;
+    private readonly IStatementRepository _statementRepository;
     private readonly ICurrentTenant _currentTenant;
 
-    public GetCardsHandler(ICardRepository cardRepository, ICurrentTenant currentTenant)
+    public GetCardsHandler(ICardRepository cardRepository, IStatementRepository statementRepository, ICurrentTenant currentTenant)
     {
         _cardRepository = cardRepository;
+        _statementRepository = statementRepository;
         _currentTenant = currentTenant;
     }
 
@@ -22,12 +25,18 @@ public sealed class GetCardsHandler : IQueryHandler<GetCardsQuery, IReadOnlyList
 
         IReadOnlyList<Card> cards = await _cardRepository.ListForTenantAsync(tenantId, request.LedgerId, cancellationToken);
 
-        var dtos = cards.Select(c => MapToDto(c)).ToList();
+        var dtos = new List<CardDto>();
+        foreach (Card c in cards)
+        {
+            decimal usedBalance = await _statementRepository.GetUsedBalanceByCardAsync(tenantId, c.Id, cancellationToken);
+            decimal? availableLimit = c.CreditLimit.HasValue ? c.CreditLimit.Value - usedBalance : null;
+            dtos.Add(MapToDto(c, usedBalance, availableLimit));
+        }
 
         return Result.Success<IReadOnlyList<CardDto>>(dtos);
     }
 
-    private static CardDto MapToDto(Card c) => new(
+    private static CardDto MapToDto(Card c, decimal usedBalance, decimal? availableLimit) => new(
         c.Id,
         c.LedgerId,
         c.Name,
@@ -39,5 +48,7 @@ public sealed class GetCardsHandler : IQueryHandler<GetCardsQuery, IReadOnlyList
         c.Network,
         c.CurrencyCode,
         c.BankId,
-        c.CreatedAtUtc);
+        c.CreatedAtUtc,
+        usedBalance,
+        availableLimit);
 }

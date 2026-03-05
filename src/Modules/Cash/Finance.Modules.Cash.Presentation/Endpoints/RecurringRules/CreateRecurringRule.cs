@@ -1,3 +1,5 @@
+using Finance.Common.Application.Idempotency;
+using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Common.Presentation.Authorization;
 using Finance.Common.Presentation.Endpoints;
@@ -16,8 +18,25 @@ internal sealed class CreateRecurringRule : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("cash/recurring-rules", async (Request request, ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("cash/recurring-rules", async (
+            Request request,
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            ISender sender,
+            IIdempotencyService idempotency,
+            ICurrentTenant currentTenant,
+            CancellationToken cancellationToken) =>
         {
+            if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            {
+                Guid tenantId = currentTenant.GetRequiredTenantId();
+                string cacheKey = $"cash:recurring-rules:{tenantId}:{idempotencyKey.Trim()}";
+                IdempotencyResult<object>? cached = await idempotency.GetCachedAsync<object>(cacheKey, cancellationToken);
+                if (cached is not null)
+                {
+                    return Results.Json(cached.Body, statusCode: cached.StatusCode);
+                }
+            }
+
             Result<Guid> result = await sender.Send(
                 new CreateRecurringRuleCommand(
                     request.AccountId,
@@ -37,6 +56,12 @@ internal sealed class CreateRecurringRule : IEndpoint
             if (result.IsSuccess)
             {
                 object body = new { Id = result.Value };
+                if (!string.IsNullOrWhiteSpace(idempotencyKey))
+                {
+                    Guid tenantId = currentTenant.GetRequiredTenantId();
+                    string cacheKey = $"cash:recurring-rules:{tenantId}:{idempotencyKey.Trim()}";
+                    await idempotency.SetCachedAsync(cacheKey, new IdempotencyResult<object>(201, body), cancellationToken);
+                }
                 return Results.Created(new Uri($"/api/v1/cash/recurring-rules/{result.Value}", UriKind.Relative), body);
             }
 
@@ -44,7 +69,7 @@ internal sealed class CreateRecurringRule : IEndpoint
         })
         .WithName("CashCreateRecurringRule")
         .WithSummary("Create recurring rule")
-        .WithDescription("Creates a recurring rule that generates transactions automatically. The job runs daily at 06:00 UTC to process due rules.")
+        .WithDescription("Creates a recurring rule that generates transactions automatically. The job runs daily at 06:00 UTC. Supports Idempotency-Key header to avoid duplicates on retry.")
         .Produces<object>(StatusCodes.Status201Created, contentType: "application/json")
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)

@@ -31,4 +31,9 @@ public sealed class Membership : Entity, ITenantEntity
     {
         return new Membership(Guid.NewGuid(), tenantId, userId, role);
     }
+
+    public void ChangeRole(string role)
+    {
+        Role = role;
+    }
 }

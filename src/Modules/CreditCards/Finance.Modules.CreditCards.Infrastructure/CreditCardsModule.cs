@@ -49,6 +49,7 @@ public static class CreditCardsModule
         services.AddScoped<ICardMetaReader, CardMetaReader>();
         services.AddScoped<ICardStatementBalanceReader, CardStatementBalanceReader>();
         services.AddScoped<ICreditCardChargeReader, CreditCardChargeReader>();
+        services.AddScoped<ICreditCardPaymentReader, CreditCardPaymentReader>();
 
         services.AddEndpoints(Finance.Modules.CreditCards.Presentation.AssemblyReference.Assembly);
 

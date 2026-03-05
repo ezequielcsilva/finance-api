@@ -9,6 +9,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Infrastructure.Outbox;
 using Finance.Common.Presentation.Endpoints;
 using Finance.Modules.Cash.Application.Abstractions.Data;
+using Finance.Modules.Cash.Application.Accounts.GetAccount;
 using Finance.Modules.Cash.Application.Accounts.GetAccounts;
 using Finance.Modules.Cash.Application.Banks;
 using Finance.Modules.Cash.Application.Transactions.CreateTransaction;
@@ -81,6 +82,7 @@ public static class CashModule
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<ILedgerPeriodRepository, LedgerPeriodRepository>();
         services.AddScoped<IAccountWithBalanceReader, AccountWithBalanceReader>();
+        services.AddScoped<IAccountDetailReader, AccountDetailReader>();
         services.AddScoped<Finance.Modules.Pockets.Application.Pockets.ICreatePocketAccountService, CreatePocketAccountService>();
         services.AddScoped<IAccountExistenceValidator, AccountExistenceValidator>();
         services.AddScoped<ILedgerExistenceValidator, LedgerExistenceValidator>();

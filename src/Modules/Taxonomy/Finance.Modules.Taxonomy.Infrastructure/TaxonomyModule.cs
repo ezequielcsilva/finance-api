@@ -32,6 +32,7 @@ public static class TaxonomyModule
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ITagRepository, TagRepository>();
         services.AddScoped<ICategoryExistenceValidator, CategoryExistenceValidator>();
+        services.AddScoped<IDefaultCategoryResolver, DefaultCategoryResolver>();
         services.AddScoped<ICategorySeeder, CategorySeeder>();
         services.AddEndpoints(Finance.Modules.Taxonomy.Presentation.AssemblyReference.Assembly);
 

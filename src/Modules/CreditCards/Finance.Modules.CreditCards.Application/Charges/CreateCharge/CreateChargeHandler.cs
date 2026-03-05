@@ -13,6 +13,7 @@ namespace Finance.Modules.CreditCards.Application.Charges.CreateCharge;
 public sealed class CreateChargeHandler : ICommandHandler<CreateChargeCommand, Guid>
 {
     private readonly ICardRepository _cardRepository;
+    private readonly IStatementRepository _statementRepository;
     private readonly IStatementResolver _statementResolver;
     private readonly IChargeRepository _chargeRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -21,6 +22,7 @@ public sealed class CreateChargeHandler : ICommandHandler<CreateChargeCommand, G
 
     public CreateChargeHandler(
         ICardRepository cardRepository,
+        IStatementRepository statementRepository,
         IStatementResolver statementResolver,
         IChargeRepository chargeRepository,
         IUnitOfWork unitOfWork,
@@ -28,6 +30,7 @@ public sealed class CreateChargeHandler : ICommandHandler<CreateChargeCommand, G
         ICategoryExistenceValidator categoryValidator)
     {
         _cardRepository = cardRepository;
+        _statementRepository = statementRepository;
         _statementResolver = statementResolver;
         _chargeRepository = chargeRepository;
         _unitOfWork = unitOfWork;
@@ -57,6 +60,18 @@ public sealed class CreateChargeHandler : ICommandHandler<CreateChargeCommand, G
         if (card is null)
         {
             return Result.Failure<Guid>(Error.NotFound("Card.NotFound", "Card not found"));
+        }
+
+        if (card.CreditLimit.HasValue)
+        {
+            decimal usedBalance = await _statementRepository.GetUsedBalanceByCardAsync(tenantId, card.Id, cancellationToken);
+            decimal chargeAbs = Math.Abs(request.Amount);
+            if (usedBalance + chargeAbs > card.CreditLimit.Value)
+            {
+                return Result.Failure<Guid>(Error.Validation(
+                    "Charge.CreditLimitExceeded",
+                    "Charge would exceed the card's credit limit."));
+            }
         }
 
         Statement statement = await _statementResolver.GetOrCreateForCardAndOccurredAtAsync(card, request.OccurredAtUtc, cancellationToken);

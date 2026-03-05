@@ -12,4 +12,6 @@ public sealed record CardDto(
     string? Network,
     string CurrencyCode,
     Guid? BankId,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    decimal UsedBalance,
+    decimal? AvailableLimit);

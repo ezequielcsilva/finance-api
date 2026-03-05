@@ -14,6 +14,8 @@ public static class DefaultCategories
     /// <summary>Categorias para receitas (entradas).</summary>
     public static readonly IReadOnlyList<(string Group, string Name)> AllIncome =
     [
+        (Transfers, PocketDeposit),
+        (Transfers, PocketWithdraw),
         (Income, Salary),
         (Income, Bonus),
         (Income, Freelance),
@@ -88,8 +90,10 @@ public static class DefaultCategories
         (Transfers, ProLabore),
         (Transfers, Reimbursement),
         (Transfers, Loan),
-    (Transfers, CreditCardPayment),
-    (Transfers, Other),
+        (Transfers, CreditCardPayment),
+        (Transfers, PocketDeposit),
+        (Transfers, PocketWithdraw),
+        (Transfers, Other),
     (Other, Unclassified)
     ];
 
@@ -163,5 +167,7 @@ public static class DefaultCategories
     public const string Reimbursement = "Reembolso";
     public const string Loan = "Empréstimo";
     public const string CreditCardPayment = "Pagamento Fatura Cartão";
+    public const string PocketDeposit = "Aporte em Cofrinho";
+    public const string PocketWithdraw = "Resgate de Cofrinho";
     public const string Unclassified = "Sem Classificação";
 }

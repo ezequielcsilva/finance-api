@@ -13,6 +13,7 @@ internal sealed class CardStatementBalanceReader(CreditCardsDbContext dbContext)
         Guid? creditCardId,
         DateOnly from,
         DateOnly to,
+        Guid? ledgerId = null,
         CancellationToken cancellationToken = default)
     {
         IQueryable<Statement> query = dbContext.Statements
@@ -25,12 +26,19 @@ internal sealed class CardStatementBalanceReader(CreditCardsDbContext dbContext)
             query = query.Where(s => s.CardId == creditCardId.Value);
         }
 
-        List<CardStatementBalanceDto> result = await query
+        var joined = query
             .Join(
                 dbContext.Cards,
                 s => s.CardId,
                 c => c.Id,
-                (s, c) => new { Statement = s, Card = c })
+                (s, c) => new { Statement = s, Card = c });
+
+        if (ledgerId.HasValue && ledgerId.Value != Guid.Empty)
+        {
+            joined = joined.Where(x => x.Card.LedgerId == ledgerId.Value);
+        }
+
+        List<CardStatementBalanceDto> result = await joined
             .Select(x => new CardStatementBalanceDto(
                 x.Statement.CardId,
                 x.Card.Name,

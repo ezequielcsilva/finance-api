@@ -11,6 +11,7 @@ public interface ICardStatementBalanceReader
         Guid? creditCardId,
         DateOnly from,
         DateOnly to,
+        Guid? ledgerId = null,
         CancellationToken cancellationToken = default);
 }
 

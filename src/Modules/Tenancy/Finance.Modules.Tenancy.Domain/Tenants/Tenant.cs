@@ -26,4 +26,9 @@ public sealed class Tenant : Entity
     {
         return new Tenant(Guid.NewGuid(), name);
     }
+
+    public void UpdateName(string name)
+    {
+        Name = name.Trim();
+    }
 }

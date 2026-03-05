@@ -10,5 +10,7 @@ public interface IPlanRepository
 
     Task<IReadOnlyList<Plan>> GetActivePlansAsync(CancellationToken cancellationToken = default);
 
-    Task AddAsync(Plan plan, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Plan>> GetAllPlansAsync(CancellationToken cancellationToken = default);
+
+    Task AddAsync(Plan plan, PlanEntitlements entitlements, CancellationToken cancellationToken = default);
 }

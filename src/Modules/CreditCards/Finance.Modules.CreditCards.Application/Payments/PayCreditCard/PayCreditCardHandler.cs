@@ -37,6 +37,14 @@ public sealed class PayCreditCardHandler(
         Domain.Statements.Statement statement = await statementResolver.GetOrCreateForCardAndOccurredAtAsync(
             card, request.OccurredAtUtc, cancellationToken);
 
+        decimal balanceDue = statement.TotalCharges - statement.TotalPayments;
+        if (request.Amount > balanceDue)
+        {
+            return Result.Failure<Guid>(Error.Validation(
+                "PayCreditCard.AmountExceedsBalance",
+                "Payment amount cannot exceed the statement balance. The statement includes only charges from its billing period."));
+        }
+
         var paymentId = Guid.NewGuid();
         var transferGroupId = Guid.NewGuid();
         string? description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();

@@ -13,6 +13,7 @@ namespace Finance.Modules.CreditCards.Application.Charges.CreateParceledCharge;
 public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceledChargeCommand, CreateParceledChargeResult>
 {
     private readonly ICardRepository _cardRepository;
+    private readonly IStatementRepository _statementRepository;
     private readonly IStatementResolver _statementResolver;
     private readonly IChargeRepository _chargeRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -21,6 +22,7 @@ public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceled
 
     public CreateParceledChargeHandler(
         ICardRepository cardRepository,
+        IStatementRepository statementRepository,
         IStatementResolver statementResolver,
         IChargeRepository chargeRepository,
         IUnitOfWork unitOfWork,
@@ -28,6 +30,7 @@ public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceled
         ICategoryExistenceValidator categoryValidator)
     {
         _cardRepository = cardRepository;
+        _statementRepository = statementRepository;
         _statementResolver = statementResolver;
         _chargeRepository = chargeRepository;
         _unitOfWork = unitOfWork;
@@ -66,6 +69,18 @@ public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceled
             return Result.Failure<CreateParceledChargeResult>(Error.NotFound("Card.NotFound", "Card not found"));
         }
 
+        decimal totalAbs = Math.Abs(request.TotalAmount);
+        if (card.CreditLimit.HasValue)
+        {
+            decimal usedBalance = await _statementRepository.GetUsedBalanceByCardAsync(tenantId, card.Id, cancellationToken);
+            if (usedBalance + totalAbs > card.CreditLimit.Value)
+            {
+                return Result.Failure<CreateParceledChargeResult>(Error.Validation(
+                    "CreateParceledCharge.CreditLimitExceeded",
+                    "Parceled charge total would exceed the card's credit limit."));
+            }
+        }
+
         string? notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         if (notes?.Length > 2000)
         {
@@ -73,7 +88,6 @@ public sealed class CreateParceledChargeHandler : ICommandHandler<CreateParceled
         }
 
         var installmentGroupId = Guid.NewGuid();
-        decimal totalAbs = Math.Abs(request.TotalAmount);
         decimal perInstallment = Math.Round(totalAbs / request.InstallmentCount, 2);
         var chargeIds = new List<Guid>(request.InstallmentCount);
 

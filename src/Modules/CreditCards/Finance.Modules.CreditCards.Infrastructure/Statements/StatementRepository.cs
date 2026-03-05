@@ -35,4 +35,13 @@ internal sealed class StatementRepository : IStatementRepository
             .ToListAsync(cancellationToken)
 ;
     }
+
+    public async Task<decimal> GetUsedBalanceByCardAsync(Guid tenantId, Guid cardId, CancellationToken cancellationToken = default)
+    {
+        decimal sum = await _dbContext.Statements
+            .Where(s => s.TenantId == tenantId && s.CardId == cardId)
+            .SumAsync(s => s.TotalCharges - s.TotalPayments, cancellationToken);
+
+        return sum;
+    }
 }

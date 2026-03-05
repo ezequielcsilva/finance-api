@@ -1,5 +1,6 @@
 using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Application.Validation;
 using Finance.Modules.Cash.Application.Abstractions.Data;
 using Finance.Modules.Cash.Domain.Accounts;
 using Finance.Modules.Cash.Application.PocketTransfers;
@@ -13,7 +14,8 @@ internal sealed class WithdrawRequestedIntegrationEventHandler(
     IAccountRepository accountRepository,
     ITransactionRepository transactionRepository,
     IUnitOfWork unitOfWork,
-    ICashIdempotencyKeyStore idempotencyStore) : IIntegrationEventHandler<WithdrawRequestedIntegrationEvent>
+    ICashIdempotencyKeyStore idempotencyStore,
+    IDefaultCategoryResolver categoryResolver) : IIntegrationEventHandler<WithdrawRequestedIntegrationEvent>
 {
     private const string Scope = "pocket_withdraw";
 
@@ -40,6 +42,9 @@ internal sealed class WithdrawRequestedIntegrationEventHandler(
         string description = string.IsNullOrWhiteSpace(e.Description) ? "Saque do cofrinho" : e.Description;
         var transferGroupId = Guid.NewGuid();
 
+        Guid? expenseCategoryId = await categoryResolver.ResolveAsync(e.TenantId, "Transferências", "Resgate de Cofrinho", 0, cancellationToken);
+        Guid? incomeCategoryId = await categoryResolver.ResolveAsync(e.TenantId, "Transferências", "Resgate de Cofrinho", 1, cancellationToken);
+
         var pocketDebit = Transaction.CreateTransfer(
             e.TenantId,
             e.PocketAccountId,
@@ -48,7 +53,7 @@ internal sealed class WithdrawRequestedIntegrationEventHandler(
             e.OccurredAtUtc,
             transferGroupId,
             "PocketWithdraw",
-            null);
+            expenseCategoryId);
 
         var fundingCredit = Transaction.CreateTransfer(
             e.TenantId,
@@ -58,7 +63,7 @@ internal sealed class WithdrawRequestedIntegrationEventHandler(
             e.OccurredAtUtc,
             transferGroupId,
             "PocketWithdraw",
-            null);
+            incomeCategoryId);
 
         await transactionRepository.AddAsync(pocketDebit, cancellationToken);
         await transactionRepository.AddAsync(fundingCredit, cancellationToken);

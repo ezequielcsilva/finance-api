@@ -48,6 +48,12 @@ public sealed class Plan
         IsActive = isActive;
     }
 
+    public void UpdateStripeIds(string? stripeProductId, string? stripePriceId)
+    {
+        StripeProductId = string.IsNullOrWhiteSpace(stripeProductId) ? null : stripeProductId.Trim();
+        StripePriceId = string.IsNullOrWhiteSpace(stripePriceId) ? null : stripePriceId.Trim();
+    }
+
     public void Activate() => IsActive = true;
     public void Deactivate() => IsActive = false;
 }

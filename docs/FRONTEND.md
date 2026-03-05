@@ -128,35 +128,50 @@ Inclui limites e período. Usar para UI gates mais granulares (ex.: mostrar “3
 - `POST /tenancy/billing/checkout/session` — criar sessão checkout (body: PlanCode, SuccessUrl, CancelUrl, CustomerEmail?). Retorna CheckoutUrl. Preço resolvido no backend (anti-fraude).
 - `GET /tenancy/subscription` — plano atual, status, período, limites e feature flags (para UI gates)
 - `GET /tenancy/plans` — lista planos ativos para upgrade (FREE, PF_PLUS, BUSINESS, BUSINESS_PLUS)
+- `GET /tenants` — listar tenants com paginação (?page=1, ?pageSize=50; platform-admin, sem X-Tenant-Id)
+- `GET /tenants/{id}` — detalhe do tenant (id, name, subscription com planCode, status, período; platform-admin)
 - `POST /tenants` — criar tenant (platform-admin)
+- `PATCH /tenants/{id}` — atualizar nome do tenant (body: `{ "name": "..." }`; platform-admin)
 - `PATCH /tenants/{tenantId}/subscription` — upgrade plano (platform-admin); body: `{ "plan": "PF_PLUS" | "BUSINESS" | "BUSINESS_PLUS" }`
+- `GET /memberships` — listar membros do tenant (requer memberships:manage)
 - `POST /memberships` — adicionar membro ao tenant
+- `PATCH /memberships/{id}` — atualizar role do membro (body: `{ "role": "tenant-admin" | "tenant-user" }`; requer memberships:manage). Não permite rebaixar o último administrador.
+- `DELETE /memberships/{id}` — remover membro do tenant (requer memberships:manage). Não permite remover o último administrador.
 - `GET /tenancy/business-entities` — listar empresas PJ
+- `GET /tenancy/business-entities/{id}` — detalhe da empresa PJ (id, name, document, isActive, createdAtUtc, updatedAtUtc)
 - `POST /tenancy/business-entities` — criar BusinessEntity (PJ) — cria ledger Business em Cash (requer plano BUSINESS ou BUSINESS_PLUS)
 - `PATCH /tenancy/business-entities/{id}` — atualizar BusinessEntity
 - `POST /webhooks` — criar subscription de webhook
 - `GET /webhooks` — listar webhooks
 - `GET /webhooks/{id}/deliveries` — entregas de um webhook
 - `POST /webhooks/{id}/rotate-secret` — rotacionar secret
+- `DELETE /webhooks/{id}` — desativar inscrição de webhook
 - `POST /lgpd/users/{userId}/anonymize-profile` — anonimizar perfil (platform-admin)
 
-#### Gap: Platform-admin — Catálogo de planos
+#### Platform-admin — Catálogo de planos
 
-- **Situação:** CRUD do catálogo (criar/editar/ativar/desativar planos) não está exposto via endpoint.
-- **Impacto:** Gestão de planos hoje via migrations/seeds. Para UI de admin de planos, seria necessário implementar endpoints (ex.: `GET/POST/PATCH /platform/plans` ou `/tenancy/plans` com policy platform-admin).
-- **Sugestão:** `POST /tenancy/plans` (platform-admin), `PATCH /tenancy/plans/{id}` (platform-admin). Esforço estimado: médio.
+- `GET /tenancy/admin/plans` — lista todos os planos (incluindo inativos) com entitlements (platform-admin, sem X-Tenant-Id)
+- `POST /tenancy/admin/plans` — cria novo plano com entitlements (platform-admin). Body: `{ "code", "name", "isActive", "sortOrder", "stripeProductId?", "stripePriceId?", "entitlements": { "maxPfLedgers", "maxBusinessLedgers", "maxAccounts", "maxCards", ... } }`
+- `PATCH /tenancy/admin/plans/{id}` — atualiza `name`, `isActive`, `stripeProductId?` e `stripePriceId?` do plano (platform-admin). Body: `{ "name", "isActive", "stripeProductId?", "stripePriceId?" }`
 
 ### Cash
 - `GET /cash/ledgers` — listar ledgers
+- `GET /cash/ledgers/{id}` — detalhe do ledger (id, name, type, businessEntityId, createdAtUtc)
 - `POST /cash/ledgers` — criar ledger
+- `PATCH /cash/ledgers/{id}` — atualizar nome do ledger (body: `{ "name": "..." }`)
 - `GET /cash/banks` — catálogo de bancos (retorna `id`, `code`, `name`, `logoUrl`, `logoKey`, `brandColor`, `countryCode`, `displayName`; inclui GENERIC como fallback)
 - `GET /cash/accounts` — listar contas (?ledgerId, ?includePockets=false) — por padrão exclui contas tipo Pocket
+- `GET /cash/accounts/{id}` — detalhe da conta (id, ledgerId, name, accountNumber, bank, agency, accountType, balance, color, icon, currencyCode, isArchived, createdAtUtc)
 - `POST /cash/accounts` — criar conta
+- `PATCH /cash/accounts/{id}` — atualizar conta (body: name?, accountNumber?, bankId?, agency?, color?, icon?, currencyCode?)
+- `DELETE /cash/accounts/{id}` — arquivar conta (soft delete; excluída da listagem padrão)
 - `GET /cash/accounts/{id}/transactions` — transações da conta
+- `GET /cash/transactions/{id}` — detalhe da transação (id, accountId, amount, description, occurredAtUtc, categoryId, transferGroupId, transferKind, notes, tagIds)
 - `POST /cash/transactions` — criar transação
 - `POST /cash/transfers/pj-to-pf` — transferência PJ → PF (origem ledger Business; destino ledger Personal)
 - `GET /cash/recurring-rules` — listar regras de recorrência (?accountId, ?creditCardId, ?includeInactive)
-- `POST /cash/recurring-rules` — criar regra de recorrência
+- `GET /cash/recurring-rules/{id}` — detalhe da regra (id, accountId, creditCardId, amount, description, frequency, startDateUtc, endDateUtc, dayOfWeek, dayOfMonth, monthOfYear, categoryId, notes, isActive, nextOccurrenceUtc)
+- `POST /cash/recurring-rules` — criar regra de recorrência. Suporta header `Idempotency-Key` para evitar duplicatas em retry.
 - `PATCH /cash/recurring-rules/{id}` — atualizar regra de recorrência
 - `DELETE /cash/recurring-rules/{id}` — desativar regra (soft delete)
 
@@ -225,13 +240,16 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 
 ### Taxonomy
 - `GET /taxonomy/categories` — listar categorias. **Query `type` obrigatório:** `?type=Income|Expense`. Categorias de saída (Expense) são compartilhadas entre conta e cartão de crédito. Opcional: `?includeArchived=true`. Sem `type` retorna 400.
+- `GET /taxonomy/categories/{id}` — detalhe da categoria (id, group, name, type, displayGroup, displayName, isSystem, isArchived)
 - `POST /taxonomy/categories` — criar categoria (group, name, type obrigatório: 0=Expense, 1=Income)
 - `PATCH /taxonomy/categories/{id}` — atualizar categoria
 - `GET /taxonomy/tags` — listar tags
+- `GET /taxonomy/tags/{id}` — detalhe da tag (id, name)
 - `POST /taxonomy/tags` — criar tag
 
 ### Pockets
 - `GET /pockets` — listar pockets (?ledgerId)
+- `GET /pockets/{id}` — detalhe do pocket (id, ledgerId, accountId, name, description, color, icon, targetAmount, targetDate, isActive, isArchived, balance, createdAtUtc)
 - `POST /pockets` — criar pocket
 - `GET /pockets/{id}/transactions` — transações do pocket (?from, ?to, ?page, ?pageSize) — mesmo shape que `GET /cash/accounts/{id}/transactions`
 - `PATCH /pockets/{id}` — atualizar pocket (name?, description?, color?, icon?, targetAmount?, targetDate?)
@@ -240,18 +258,20 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 - `POST /pockets/{id}/withdraw` — sacar do pocket
 
 ### CreditCards
-- `GET /credit-cards` — listar cartões (?ledgerId)
+- `GET /credit-cards` — listar cartões (?ledgerId). Response inclui `usedBalance` (saldo utilizado) e `availableLimit` (limite − utilizado; null se cartão sem limite).
 - `POST /credit-cards` — criar cartão (ledgerId, name, closingDay, dueDay, color?, last4?, network?, currencyCode?, bankId?)
-- `GET /credit-cards/{id}` — obter cartão
+- `GET /credit-cards/{id}` — obter cartão (com `usedBalance` e `availableLimit`)
 - `PATCH /credit-cards/{id}` — atualizar cartão
-- `POST /credit-cards/{id}/charges` — criar charge
-- `POST /credit-cards/{id}/charges/parceled` — criar compra parcelada (totalAmount, installmentCount, description, firstOccurredAtUtc, categoryId?, notes?). Response: `{ installmentGroupId, chargeIds }`. Cada parcela entra na fatura do mês correspondente.
+- `POST /credit-cards/{id}/charges` — criar charge (à vista). Valida limite: se o cartão tem `creditLimit`, a compra é recusada quando exceder o limite disponível.
+- `POST /credit-cards/{id}/charges/parceled` — criar compra parcelada (totalAmount, installmentCount, description, firstOccurredAtUtc, categoryId?, notes?). Response: `{ installmentGroupId, chargeIds }`. Valida limite disponível antes de criar. Cada parcela entra na fatura do mês correspondente.
 - `GET /credit-cards/{id}/statements` — listar faturas com charges
-- `POST /credit-cards/{id}/payments` — pagar fatura. Body: `{ paymentAccountId, amount, occurredAtUtc, description? }`. O statement (fatura) é resolvido automaticamente por `occurredAtUtc` e `closing_day` do cartão. Persiste Payment e atualiza `totalPayments` do statement imediatamente; retorna 202 com `{ eventId }`. O débito na conta de pagamento é processado assincronamente pelo módulo Cash. **Frontend:** após 202, refaça `GET /credit-cards/{id}/statements` para ver o `totalPayments` atualizado.
+- `GET /credit-cards/{id}/payments` — listar pagamentos do cartão (?from, ?to, ?statementId; default último 2 anos)
+- `POST /credit-cards/{id}/payments` — pagar fatura. Body: `{ paymentAccountId, amount, occurredAtUtc, description? }`. O statement (fatura) é resolvido automaticamente por `occurredAtUtc` e `closing_day` do cartão. **Importante:** `amount` deve ser ≤ saldo da fatura (`totalCharges - totalPayments`). Não enviar o total de uma compra parcelada (soma de todas as parcelas); enviar apenas o valor devido na fatura do período. Retorna 202 com `{ eventId }` ou 400 se amount exceder o saldo. Após 202, refaça `GET /credit-cards/{id}/statements` para ver o `totalPayments` atualizado e o `status` da fatura (passa a "Paid" quando totalmente paga).
 
 ### Imports
 - `POST /import/upload` — upload CSV (multipart: file, sourceKey, accountId ou cardId, mappingId?)
 - `GET /import/mappings` — listar mapeamentos
+- `GET /import/mappings/{id}` — detalhe do mapeamento (id, sourceKey, dateColumn, amountColumn, descriptionColumn, createdAtUtc)
 - `POST /import/mappings` — criar mapeamento
 - `PATCH /import/mappings/{id}` — atualizar mapeamento
 - `GET /import/{jobId}/preview` — prévia do job
@@ -278,6 +298,7 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 - `PATCH /budgets/category-budgets/{id}` — atualizar orçamento
 - `DELETE /budgets/category-budgets/{id}` — remover orçamento
 - `GET /budgets/templates` — listar templates (?ledgerId, ?active)
+- `GET /budgets/templates/{id}` — detalhe do template (id, ledgerId, categoryId, amount, currencyCode, recurrenceType, startYear, startMonth, endYear, endMonth, isActive)
 - `POST /budgets/templates` — criar template (ledgerId?, categoryId, amount, currencyCode?, recurrenceType, startYear, startMonth, endYear?, endMonth?, isActive?)
 - `POST /budgets/templates/{id}/apply` — aplicar template para um ou mais meses
 - `POST /budgets/templates/{id}/activate` — ativar template
@@ -288,7 +309,7 @@ Query params: `?accountId={guid}` ou `?creditCardId={guid}` filtra por conta ou 
 - `GET /dashboard/monthly-summary` — resumo mensal
 - `GET /dashboard/by-category` — por categoria (year?, month?, ledgerId?, type=expense|income)
 - `GET /dashboard/budget-vs-actual` — orçado vs realizado por categoria (year, month, ledgerId?)
-- `GET /dashboard/transactions` — timeline de transações (reais + planejadas). Query: `?accountId`, `?creditCardId`, `?from`, `?to`, `?type=Income|Outcome` (tipo de lançamento), `?categoryId` (filtro por categoria), `?page`, `?pageSize`, `?includePlanned` (default true). Response: `{ items, totalCount, page, pageSize }`; cada item tem `type` (Actual \| CreditCardCharge \| PlannedRecurring \| PlannedCreditCardBill), `id?`, `occurredAtUtc`, `amount`, `description`, `accountId?`, `creditCardId?`, `sourceRecurringRuleId?`, `categoryId?`, `notes?`, `tagIds`. **Cartão de crédito:** quando `creditCardId` é informado (e `accountId` não), o timeline retorna apenas charges reais do cartão + itens planejados (fatura, recorrências). Use `from`/`to` como **ciclo do cartão** (periodStart–periodEnd). Ex.: fechamento dia 13 → ciclo "mês 2" = 14/01 a 13/02; ciclo "mês 3" = 14/02 a 13/03. O `GET /credit-cards/{id}/statements` retorna `periodStartAtUtc` e `periodEndAtUtc` por fatura.
+- `GET /dashboard/transactions` — timeline de transações (reais + planejadas). Query: `?accountId`, `?creditCardId`, `?from`, `?to`, `?type=Income|Outcome` (tipo de lançamento), `?categoryId` (filtro por categoria), `?page`, `?pageSize`, `?includePlanned` (default true). Response: `{ items, totalCount, page, pageSize }`; cada item tem `type` (Actual \| CreditCardCharge \| CreditCardPayment \| PlannedRecurring \| PlannedCreditCardBill), `id?`, `occurredAtUtc`, `amount`, `description`, `accountId?`, `creditCardId?`, `sourceRecurringRuleId?`, `categoryId?`, `notes?`, `tagIds`. **Cartão de crédito:** quando `creditCardId` é informado (e `accountId` não), o timeline retorna charges reais, **pagamentos de fatura** (`CreditCardPayment`, amount negativo) e itens planejados (fatura, recorrências). Use `from`/`to` como **ciclo do cartão** (periodStart–periodEnd).
 - `GET /dashboard/admin` — dashboard admin (platform-admin)
 
 ### Outros

@@ -1,6 +1,7 @@
 using Finance.Common.Application.Clock;
 using Finance.Common.Application.Shared;
 using Finance.Modules.Cash.IntegrationEvents;
+using Finance.Modules.CreditCards.IntegrationEvents;
 using Finance.Modules.Reporting.Application.Dashboard.GetDashboardSummary;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,15 +12,18 @@ internal sealed class DashboardDataReader : IDashboardDataReader
     private readonly Finance.Modules.Reporting.Infrastructure.Database.ReportingDbContext _dbContext;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IRecurringRuleProjectionReader _recurringRuleProjectionReader;
+    private readonly ICardStatementBalanceReader _cardStatementBalanceReader;
 
     public DashboardDataReader(
         Finance.Modules.Reporting.Infrastructure.Database.ReportingDbContext dbContext,
         IDateTimeProvider dateTimeProvider,
-        IRecurringRuleProjectionReader recurringRuleProjectionReader)
+        IRecurringRuleProjectionReader recurringRuleProjectionReader,
+        ICardStatementBalanceReader cardStatementBalanceReader)
     {
         _dbContext = dbContext;
         _dateTimeProvider = dateTimeProvider;
         _recurringRuleProjectionReader = recurringRuleProjectionReader;
+        _cardStatementBalanceReader = cardStatementBalanceReader;
     }
 
     public async Task<DashboardDataDto> ReadAsync(Guid tenantId, int? year, int? month, Guid? ledgerId, CancellationToken cancellationToken = default)
@@ -62,10 +66,16 @@ internal sealed class DashboardDataReader : IDashboardDataReader
         (decimal recurringObligations, decimal recurringPlannedIncomes) = await _recurringRuleProjectionReader
             .GetProjectedAmountsAsync(tenantId, today, endDate, cancellationToken);
 
+        IReadOnlyList<CardStatementBalanceDto> statementBalances = await _cardStatementBalanceReader
+            .GetByDueDateRangeAsync(tenantId, null, today, endDate, ledgerId, cancellationToken);
+
+        decimal cardEstimate = statementBalances
+            .Where(x => x.Balance > 0m)
+            .Sum(x => x.Balance);
+
         decimal obligations = obligationSnapshots + recurringObligations;
         decimal plannedIncomes = plannedIncomesSnapshots + recurringPlannedIncomes;
 
-        decimal cardEstimate = 0m;
         decimal projectedFreeCash = totalBalance + plannedIncomes - obligations - cardEstimate;
 
         return new DashboardDataDto(

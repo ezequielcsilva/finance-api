@@ -1,5 +1,6 @@
 using Finance.Common.Application.EventBus;
 using Finance.Common.Application.Tenancy;
+using Finance.Common.Application.Validation;
 using Finance.Modules.Cash.Application.Abstractions.Data;
 using Finance.Modules.Cash.Application.PocketTransfers;
 using Finance.Modules.Cash.Domain.Transactions;
@@ -11,7 +12,8 @@ internal sealed class PaymentCreatedIntegrationEventHandler(
     IScopedTenantContext scopedTenantContext,
     ITransactionRepository transactionRepository,
     IUnitOfWork unitOfWork,
-    ICashIdempotencyKeyStore idempotencyStore) : IIntegrationEventHandler<PaymentCreatedIntegrationEvent>
+    ICashIdempotencyKeyStore idempotencyStore,
+    IDefaultCategoryResolver categoryResolver) : IIntegrationEventHandler<PaymentCreatedIntegrationEvent>
 {
     private const string Scope = "credit_card_payment";
 
@@ -29,6 +31,7 @@ internal sealed class PaymentCreatedIntegrationEventHandler(
         }
 
         string description = string.IsNullOrWhiteSpace(e.Description) ? "Pagamento fatura cartão" : e.Description;
+        Guid? categoryId = await categoryResolver.ResolveAsync(e.TenantId, "Transferências", "Pagamento Fatura Cartão", 0, cancellationToken);
 
         var debit = Transaction.Create(
             e.TenantId,
@@ -36,7 +39,7 @@ internal sealed class PaymentCreatedIntegrationEventHandler(
             -e.Amount,
             description,
             e.OccurredAtUtc,
-            null,
+            categoryId,
             null);
 
         await transactionRepository.AddAsync(debit, cancellationToken);

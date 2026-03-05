@@ -8,7 +8,8 @@ internal sealed class TransactionTimelineReader(
     ITransactionReader transactionReader,
     IRecurringOccurrenceReader recurringOccurrenceReader,
     ICardStatementBalanceReader cardStatementBalanceReader,
-    ICreditCardChargeReader creditCardChargeReader) : ITransactionTimelineReader
+    ICreditCardChargeReader creditCardChargeReader,
+    ICreditCardPaymentReader creditCardPaymentReader) : ITransactionTimelineReader
 {
     private const int MaxItemsPerSource = 10_000;
 
@@ -49,6 +50,25 @@ internal sealed class TransactionTimelineReader(
                     null,
                     c.CategoryId,
                     c.Notes,
+                    []));
+            }
+
+            IReadOnlyList<CreditCardPaymentDto> payments = await creditCardPaymentReader
+                .GetByCardAndOccurredAtRangeAsync(tenantId, creditCardId.Value, from, to, cancellationToken);
+
+            foreach (CreditCardPaymentDto p in payments)
+            {
+                items.Add(new TransactionListItemDto(
+                    "CreditCardPayment",
+                    p.Id,
+                    p.OccurredAtUtc,
+                    -p.Amount,
+                    p.Description ?? "Pagamento fatura",
+                    null,
+                    creditCardId.Value,
+                    null,
+                    null,
+                    null,
                     []));
             }
         }
@@ -101,7 +121,7 @@ internal sealed class TransactionTimelineReader(
             }
 
             IReadOnlyList<CardStatementBalanceDto> statementBalances = await cardStatementBalanceReader
-                .GetByDueDateRangeAsync(tenantId, creditCardId, from, to, cancellationToken);
+                .GetByDueDateRangeAsync(tenantId, creditCardId, from, to, null, cancellationToken);
 
             foreach (CardStatementBalanceDto stmt in statementBalances)
             {

@@ -16,11 +16,11 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 
 | Módulo | Propósito | Schemas | APIs principais |
 |--------|-----------|---------|-----------------|
-| Tenancy | Workspace, membership, subscription, plans, billing, BusinessEntity (PJ) | tenancy.* | /auth/*, /me/bootstrap, /tenancy/subscription, /tenancy/plans, /tenancy/billing/checkout/session, /tenancy/billing/webhooks/stripe, /tenants, /memberships, /tenancy/business-entities |
+| Tenancy | Workspace, membership, subscription, plans, billing, BusinessEntity (PJ) | tenancy.* | /auth/*, /me/bootstrap, /tenancy/subscription, /tenancy/plans, /tenancy/admin/plans, /tenancy/billing/checkout/session, /tenancy/billing/webhooks/stripe, /tenants, /memberships, /tenancy/business-entities |
 | Cash | Ledger PF/PJ, contas, transações, recorrência | cash.* | /cash/ledgers, /cash/accounts, /cash/transactions, /cash/recurring-rules, /cash/transfers/pj-to-pf |
 | Taxonomy | Categorias e tags (por tipo: Income/Expense — Expense compartilhado entre conta e cartão) | taxonomy.* | /taxonomy/categories, /taxonomy/tags |
 | Pockets | Cofrinhos (metadata + idempotência) | pockets.* | /pockets, deposit, withdraw |
-| CreditCards | Cartões, faturas, charges, payments, compra parcelada | credit_cards.* | /credit-cards/*, /credit-cards/{id}/charges/parceled |
+| CreditCards | Cartões, faturas, charges, payments, compra parcelada. Cartão expõe usedBalance e availableLimit. | credit_cards.* | /credit-cards/*, /credit-cards/{id}/charges/parceled |
 | Imports | Jobs, staging, mapping, dedup | imports.* | /import/upload, /import/mappings (GET/POST/PATCH), /import/{id}/preview, /import/{id}/confirm |
 | Attachments | Anexos de transações/charges | attachments.* | /cash/transactions/{id}/attachments, /credit-cards/charges/{id}/attachments, /attachments/{id}/download |
 | Reminders | Lembretes | reminders.* | /cash/transactions/{id}/reminders, /credit-cards/charges/{id}/reminders, DELETE /reminders/{id} |
@@ -29,7 +29,9 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 
 **Regras:** DbContext próprio por módulo; schema próprio; sem FK física entre schemas; integração por IDs + eventos.
 
-**Budgets (metas por categoria):** Referencia `category_id` (taxonomy) e `ledger_id` (cash) apenas por UUID lógico, via ACL (ICategoryExistenceValidator, ILedgerExistenceValidator). `category_budgets` materializa metas por período (year/month); `budget_templates` define recorrência Monthly/Yearly para replicação. O relatório **meta vs realizado** (`GET /dashboard/budget-vs-actual`) cruza budgets (schema budgets) com transações de despesa (cash) no módulo Reporting; leitura cross-schema permitida.
+**Budgets (metas por categoria):** Referencia `category_id` (taxonomy) e `ledger_id` (cash) apenas por UUID lógico, via ACL (ICategoryExistenceValidator, ILedgerExistenceValidator).
+
+**Categorias padrão:** Cash usa IDefaultCategoryResolver (ACL implementada por Taxonomy) para associar transações de aporte/resgate de cofrinho e pagamento de fatura às categorias padrão (Aporte em Cofrinho, Resgate de Cofrinho, Pagamento Fatura Cartão). `category_budgets` materializa metas por período (year/month); `budget_templates` define recorrência Monthly/Yearly para replicação. O relatório **meta vs realizado** (`GET /dashboard/budget-vs-actual`) cruza budgets (schema budgets) com transações de despesa (cash) no módulo Reporting; leitura cross-schema permitida.
 
 ### Decisões irreversíveis
 
@@ -38,6 +40,7 @@ Documento unificado: arquitetura modular, decisões, deploy e runbook.
 3. Dedup de import: SHA-256 determinístico sem tolerância de valor.
 4. Pocket só via POST /pockets.
 5. Saldo em Cash: on-the-fly (SUM(transactions)).
+6. Dashboard: faturas de cartão com vencimento nos próximos 30 dias entram em `TotalCardEstimateNext30Days` e em `ProjectedFreeCash`.
 
 ### Fluxos cross-module
 
@@ -77,8 +80,8 @@ src/
 
 - **Outbox:** domain events persistem na mesma transação; ProcessOutboxJob despacha para IDomainEventHandler; handler publica IntegrationEvent quando cruza módulo.
 - **Inbox:** MassTransit → consumer grava no Inbox; ProcessInboxJob processa IIntegrationEventHandler.
-- **Recorrência (Cash + CreditCards):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now). Regras de conta criam transações (Cash); regras de cartão criam charges (CreditCards). Períodos fechados são ignorados. As recorrências (conta e cartão) entram no cálculo de saldo previsto (dashboard). Exatamente um de accountId ou creditCardId é obrigatório por regra. **nextOccurrenceUtc** respeita startDateUtc quando start está no futuro e é ocorrência válida; caso contrário usa primeira ocorrência válida após now. **Gap:** POST recurring não usa Idempotency-Key; retry ou double-submit pode criar duplicatas; considerar dedup similar ao Imports.
-- **Timeline de transações (Reporting):** `GET /dashboard/transactions` retorna transações reais (Cash) ou charges reais do cartão (quando `creditCardId` informado sem `accountId`) + planejadas (recorrências e faturas). Filtro por cartão: `from`/`to` representam o **ciclo da fatura** (periodStart–periodEnd). Comunicação via contratos em Cash.IntegrationEvents e CreditCards.IntegrationEvents (ex.: `ICreditCardChargeReader`). **Anti-duplicação:** ocorrências planejadas de recorrência só entram quando `occurrence >= rule.NextOccurrenceUtc`; ao processar uma data, o job chama `AdvanceNextOccurrence()` e a data deixa de aparecer como planejada.
+- **Recorrência (Cash + CreditCards):** ProcessRecurringRulesJob roda diariamente às 06:00 UTC; processa regras vencidas (nextOccurrenceUtc ≤ now). Regras de conta criam transações (Cash); regras de cartão criam charges (CreditCards). Períodos fechados são ignorados. As recorrências (conta e cartão) entram no cálculo de saldo previsto (dashboard). Exatamente um de accountId ou creditCardId é obrigatório por regra. **nextOccurrenceUtc** respeita startDateUtc quando start está no futuro e é ocorrência válida; caso contrário usa primeira ocorrência válida após now. POST recurring suporta header Idempotency-Key (Redis) para evitar duplicatas em retry.
+- **Timeline de transações (Reporting):** `GET /dashboard/transactions` retorna transações reais (Cash) ou charges + pagamentos do cartão (quando `creditCardId` informado sem `accountId`) + planejadas (recorrências e faturas). Filtro por cartão: `from`/`to` representam o **ciclo da fatura** (periodStart–periodEnd). Comunicação via contratos em Cash.IntegrationEvents e CreditCards.IntegrationEvents (ex.: `ICreditCardChargeReader`). **Anti-duplicação:** ocorrências planejadas de recorrência só entram quando `occurrence >= rule.NextOccurrenceUtc`; ao processar uma data, o job chama `AdvanceNextOccurrence()` e a data deixa de aparecer como planejada.
 - **Regra:** Command handlers nunca publicam integration events; apenas DomainEventHandlers.
 - **Vertical slice:** DomainEventHandlers ficam na mesma feature que dispara o evento (ex.: `TenantCreatedDomainEventHandler` em `Tenants/CreateTenant`, `LedgerCreatedDomainEventHandler` em `Ledgers/CreateLedger`). Interfaces compartilhadas em `Abstractions/` (Data, Webhooks).
 
@@ -96,11 +99,11 @@ src/
 
 | Role | Escopo | Onde é exigido |
 |------|--------|----------------|
-| **platform-admin** | Global, sem tenant | `POST /tenants`, `PATCH /tenants/{id}/subscription`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile`. Bypass de feature flags e limites. |
+| **platform-admin** | Global, sem tenant | `GET /tenants`, `POST /tenants`, `PATCH /tenants/{id}/subscription`, `GET /dashboard/admin`, `POST /lgpd/users/{userId}/anonymize-profile`. Bypass de feature flags e limites. |
 | **tenant-admin** | Dentro do tenant | Gestão de memberships, períodos, configurações do workspace. |
 | **tenant-user** | Dentro do tenant | Acesso operacional (ledgers, contas, transações, etc.). |
 
-- **Platform-admin:** Criação de tenants, upgrade manual de assinatura (PATCH subscription), dashboard admin, LGPD. **Gap:** gestão do catálogo de planos (CRUD) ainda não exposta via endpoint; hoje feita via migrations/seeds.
+- **Platform-admin:** Criação de tenants, upgrade manual de assinatura (PATCH subscription), dashboard admin, LGPD, gestão de planos (`GET/POST/PATCH /tenancy/admin/plans`).
 - **Tenant-user:** Pode listar planos ativos (`GET /tenancy/plans`), iniciar checkout Stripe (`POST /tenancy/billing/checkout/session`), obter subscription e bootstrap.
 
 ### Planos e entitlements

@@ -63,5 +63,9 @@ public sealed class Statement : Entity, ITenantEntity
     public void AddPayment(decimal amount)
     {
         TotalPayments += amount;
+        if (TotalPayments >= TotalCharges && Status == "Open")
+        {
+            Status = "Paid";
+        }
     }
 }
