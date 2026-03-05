@@ -1,0 +1,17 @@
+# Cloudflare Tunnel — expor Finance App sem abrir portas no roteador
+# Uso: CLOUDFLARE_TUNNEL_TOKEN=<token> docker compose -f docker-compose.cloudflared.yml up -d
+# Ou: export CLOUDFLARE_TUNNEL_TOKEN=... e incluir no .env usado pelo compose
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    environment:
+      - CLOUDFLARE_TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - reverse_proxy
+
+networks:
+  reverse_proxy:
+    external: true

@@ -1,0 +1,40 @@
+# Caddyfile exemplo — Caddy atrás do Cloudflare Tunnel
+# TLS termina na Cloudflare; Caddy recebe HTTP do cloudflared
+# Copie e adapte para seu ambiente (hostname, portas, path)
+# Referência: deploy/docs/CLOUDFLARE_TUNNEL.md
+
+# Opção A: hostname explícito (Cloudflare envia Host: finance.contaclara.app)
+finance.contaclara.app {
+    reverse_proxy finance-api:8080 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto https
+    }
+}
+
+# Opção B: escutar só porta 80 (sem hostname) — útil se um único site
+# :80 {
+#     reverse_proxy finance-api:8080 {
+#         header_up Host {host}
+#         header_up X-Real-IP {remote_host}
+#         header_up X-Forwarded-For {remote_host}
+#         header_up X-Forwarded-Proto https
+#     }
+# }
+
+# Opção C: API em /api e SPA no root (exemplo)
+# finance.contaclara.app {
+#     handle_path /api* {
+#         reverse_proxy finance-api:8080 {
+#             header_up Host {host}
+#             header_up X-Real-IP {remote_host}
+#             header_up X-Forwarded-For {remote_host}
+#             header_up X-Forwarded-Proto https
+#         }
+#     }
+#     handle {
+#         root * /var/www
+#         file_server
+#     }
+# }

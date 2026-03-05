@@ -166,10 +166,18 @@ Ou crie `.env.local-infra`, exporte e rode a API.
 
 Deposit e withdraw retornam 202 Accepted (assíncrono via Inbox). Em integração, o `BaseIntegrationTest.ProcessCashInboxAsync()` processa o inbox do Cash de forma síncrona, permitindo validar o fluxo end-to-end (saldo das contas após transferência).
 
+### Cloudflare Tunnel (exposição pública sem abrir portas)
+
+O app pode ser exposto via **Cloudflare Tunnel** (cloudflared), sem abrir portas 80/443 no roteador. Fluxo: Internet → Cloudflare → cloudflared (Docker) → Caddy → app.
+
+- **Compose:** `deploy/compose/docker-compose.cloudflared.yml`
+- **Guia completo:** `deploy/docs/CLOUDFLARE_TUNNEL.md`
+- **Subir:** `./deploy/scripts/vm-up-cloudflared.sh` (com `CLOUDFLARE_TUNNEL_TOKEN` em `apps.env`)
+
 ### Troubleshooting rápido
 
 - **API não sobe:** validar `ConnectionStrings__Database`
 - **Erro auth:** validar `Authentication__MetadataAddress` e `Keycloak__Authority`
 - **CORS (frontend local):** adicione `Cors__AllowedOrigins__1=http://localhost:5173` em apps.env
-- **API não responde pela URL:** verificar containers, UFW (80/443), Caddy/proxy
+- **API não responde pela URL:** verificar containers, UFW (80/443), Caddy/proxy, cloudflared (se usar Tunnel)
 - **Jaeger sem traces:** `OTEL_EXPORTER_OTLP_ENDPOINT` com IP explícito; Jaeger com `COLLECTOR_OTLP_ENABLED=true` e porta 4317
