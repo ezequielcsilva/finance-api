@@ -7,39 +7,10 @@
 # :80 = via Cloudflare Tunnel e acesso HTTP local
 # Use http://192.168.1.29 no navegador para acesso local (evita HSTS/certificado)
 :80 {
-    @host host finance.contaclara.app 192.168.1.29
-    handle @host {
-        # Config dinâmico: /api relativo funciona em qualquer origem (IP, domínio, http/https)
-        @config path /config/config.js
-        handle @config {
-            header Content-Type "application/javascript"
-            respond "window.__APP_CONFIG__ = { API_BASE_URL: \"/api\" };" 200
-        }
-        handle_path /api* {
-            reverse_proxy finance-api:8080 {
-                header_up Host {host}
-                header_up X-Real-IP {remote_host}
-                header_up X-Forwarded-Proto https
-            }
-        }
-        handle {
-            reverse_proxy finance-web:80 {
-                header_up Host {host}
-                header_up X-Real-IP {remote_host}
-                header_up X-Forwarded-Proto https
-            }
-        }
-    }
-}
-
-# HTTPS local — só porta 443 (evita redirect que quebra o tunnel na porta 80)
-finance.contaclara.app:443 {
-    tls internal {
-        protocols tls1.2 tls1.3
-    }
     @config path /config/config.js
     handle @config {
         header Content-Type "application/javascript"
+        header Cache-Control "no-store, no-cache, must-revalidate"
         respond "window.__APP_CONFIG__ = { API_BASE_URL: \"/api\" };" 200
     }
     handle_path /api* {
