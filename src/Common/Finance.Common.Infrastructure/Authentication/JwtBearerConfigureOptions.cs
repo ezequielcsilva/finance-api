@@ -22,6 +22,13 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
             options.TokenValidationParameters.ValidIssuer = null;
             options.TokenValidationParameters.ValidIssuers = issuers;
         }
+
+        // Audience: suporta Authentication:Audience (env: Authentication__Audience) além de TokenValidationParameters:ValidAudience
+        string? audience = configuration[$"{ConfigurationSectionName}:Audience"]?.Trim();
+        if (!string.IsNullOrEmpty(audience) && string.IsNullOrEmpty(options.TokenValidationParameters.ValidAudience))
+        {
+            options.TokenValidationParameters.ValidAudience = audience;
+        }
     }
 
     public void Configure(string? name, JwtBearerOptions options) => Configure(options);
