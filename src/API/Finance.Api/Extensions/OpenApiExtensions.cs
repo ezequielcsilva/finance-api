@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
@@ -34,9 +35,14 @@ internal static class OpenApiExtensions
                     Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\""
                 };
 
-                // Server URL = scheme + host + PathBase (quando MapGroup é "v1", paths são /v1/...).
+                // Override via OpenApi__ServerUrl para corrigir /api/api/v1 quando proxy na VM inferir errado.
                 string serverUrl = "/";
-                if (context.ApplicationServices.GetService<IHttpContextAccessor>()?.HttpContext is { } ctx)
+                string? configUrl = context.ApplicationServices.GetService<IConfiguration>()?["OpenApi:ServerUrl"]?.Trim();
+                if (!string.IsNullOrEmpty(configUrl))
+                {
+                    serverUrl = configUrl.TrimEnd('/');
+                }
+                else if (context.ApplicationServices.GetService<IHttpContextAccessor>()?.HttpContext is { } ctx)
                 {
                     string scheme = ctx.Request.Scheme;
                     string host = ctx.Request.Host.Value ?? "";

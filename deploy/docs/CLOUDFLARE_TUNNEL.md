@@ -308,6 +308,20 @@ sudo nano /etc/hosts
 
 3. **Console do navegador:** Abra DevTools (F12) → aba **Console**. Erros em vermelho indicam CORS, auth ou rede.
 
+### 4.9. Scalar/OpenAPI mostra {{base_url}}/api/api/v1/... (duplicação de /api)
+
+**Causa:** Proxy, PathBase ou configuração na VM fazem o runtime inferir a URL do servidor incorretamente.
+
+**Solução rápida:** Forçar a URL do servidor OpenAPI via env em `deploy/env/apps.env`:
+
+```bash
+OpenApi__ServerUrl=https://api.contaclara.app
+```
+
+Reiniciar: `docker restart finance-api`. O Scalar passará a usar `https://api.contaclara.app` como base e as URLs ficarão corretas (`/api/v1/auth/login`, etc.).
+
+**Verificar na VM:** Rode `./deploy/scripts/vm-tunnel-diagnose.sh` — as seções 11 e 12 mostram PathBase, OpenApi__ServerUrl e o conteúdo do OpenAPI doc.
+
 ---
 
 ## 5. Script de deploy opcional

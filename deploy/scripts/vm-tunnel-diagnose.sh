@@ -46,3 +46,11 @@ docker logs finance-caddy 2>&1 | tail -15
 echo ""
 echo "=== 10. Porta 80 e 443 escutando? ==="
 ss -tlnp | grep -E ':80 |:443 ' || true
+
+echo ""
+echo "=== 11. OpenAPI /api/api — PathBase e ServerUrl da API ==="
+docker exec finance-api env 2>/dev/null | grep -E '^PathBase=|^OpenApi__ServerUrl=' || echo "finance-api não rodando ou sem essas vars"
+
+echo ""
+echo "=== 12. OpenAPI doc: servers e sample path (api.contaclara.app) ==="
+curl -sS -H "Host: api.contaclara.app" "http://127.0.0.1/openapi/v1.json" 2>/dev/null | head -c 800 || echo "Falhou (API pode não estar acessível)"
