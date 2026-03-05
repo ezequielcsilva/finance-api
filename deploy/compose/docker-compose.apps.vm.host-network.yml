@@ -1,0 +1,18 @@
+# Override: usa network_mode host para API/Worker quando a bridge não alcança
+# a infra (192.168.1.32). Use quando IDX10500 por "container não alcança Keycloak".
+#
+# Uso: docker compose -f docker-compose.apps.vm.yml -f docker-compose.apps.vm.host-network.yml up -d
+#
+# IMPORTANTE: Caddy precisa resolver finance-api para o host. Adicione ao Caddy:
+#   extra_hosts:
+#     - "finance-api:host-gateway"
+# Ou use o override: -f docker-compose.caddy.host-backend.yml
+services:
+  finance-api:
+    network_mode: host
+    # Remove networks pois host mode não usa redes Docker
+    networks: []
+
+  finance-worker:
+    network_mode: host
+    networks: []
