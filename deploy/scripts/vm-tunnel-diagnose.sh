@@ -53,4 +53,12 @@ docker exec finance-api env 2>/dev/null | grep -E '^PathBase=|^OpenApi__ServerUr
 
 echo ""
 echo "=== 12. OpenAPI doc: servers e sample path (api.contaclara.app) ==="
-curl -sS -H "Host: api.contaclara.app" "http://127.0.0.1/openapi/v1.json" 2>/dev/null | head -c 800 || echo "Falhou (API pode não estar acessível)"
+# Single-host: API sob /api; two-host: API na raiz
+curl -sS -H "Host: api.contaclara.app" "http://127.0.0.1/openapi/v1.json" 2>/dev/null | head -c 500 || \
+curl -sS -H "Host: api.contaclara.app" "http://127.0.0.1/api/openapi/v1.json" 2>/dev/null | head -c 500 || \
+echo "Falhou (API pode não estar acessível)"
+
+echo ""
+echo "=== 13. JWT/Keycloak — MetadataAddress, JwksUriOverride, conectividade JWKS ==="
+docker exec finance-api env 2>/dev/null | grep -E '^Authentication__MetadataAddress=|^Authentication__JwksUriOverride=' || echo "finance-api não rodando"
+docker run --rm --network finance_stack curlimages/curl:latest -s --connect-timeout 3 -o /dev/null -w "JWKS (192.168.1.32:8081): HTTP %{http_code}\n" "http://192.168.1.32:8081/realms/finance/protocol/openid-connect/certs" 2>/dev/null || echo "Container não alcança Keycloak"

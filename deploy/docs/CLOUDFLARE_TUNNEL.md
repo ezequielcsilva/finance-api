@@ -322,7 +322,17 @@ Reiniciar: `docker restart finance-api`. O Scalar passará a usar `https://api.c
 
 **Verificar na VM:** Rode `./deploy/scripts/vm-tunnel-diagnose.sh` — as seções 11 e 12 mostram PathBase, OpenApi__ServerUrl e o conteúdo do OpenAPI doc.
 
-### 4.10. IDX10500: No security keys were provided to validate the signature
+### 4.10. libgssapi_krb5.so.2: cannot open shared object file
+
+**Causa:** Npgsql 10+ tenta usar GSSAPI por padrão; imagens .NET 10+ não incluem libs Kerberos.
+
+**Solução:** Adicione `GssEncryptionMode=Disable` à connection string em `apps.env`:
+
+```
+ConnectionStrings__Database=Host=...;Port=5432;Database=finance;Username=...;Password=...;GssEncryptionMode=Disable
+```
+
+### 4.11. IDX10500: No security keys were provided to validate the signature
 
 **Causa:** O container da API não consegue alcançar `keycloak.contaclara.app` para buscar as chaves públicas (JWKS) — o JWT handler falha ao validar o token.
 

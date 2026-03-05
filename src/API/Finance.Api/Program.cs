@@ -207,6 +207,31 @@ static bool IsSensitiveEndpoint(string path, string method)
 builder.Services.AddLocalization();
 
 WebApplication app = builder.Build();
+
+// Warmup JWT config quando JwksUriOverride está configurado (evita IDX10500 no primeiro request)
+string? jwksOverride = builder.Configuration["Authentication:JwksUriOverride"]?.Trim();
+if (!string.IsNullOrEmpty(jwksOverride))
+{
+    try
+    {
+        using var scope = app.Services.CreateScope();
+        var jwtOptions = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>>();
+        if (jwtOptions.Value.ConfigurationManager != null)
+        {
+            _ = await jwtOptions.Value.ConfigurationManager.GetConfigurationAsync(CancellationToken.None);
+            Log.Information("JWT configuration preloaded from {JwksUri}", jwksOverride);
+        }
+        else
+        {
+            Log.Warning("JwksUriOverride configurado mas ConfigurationManager é null - verifique se a imagem inclui InternalJwksConfigurationRetriever");
+        }
+    }
+    catch (Exception ex)
+    {
+        Log.Error(ex, "JWT configuration warmup failed - auth will fail until Keycloak at {JwksUri} is reachable", jwksOverride);
+    }
+}
+
 app.UseForwardedHeaders();
 
 string? pathBase = builder.Configuration["PathBase"]?.Trim();
