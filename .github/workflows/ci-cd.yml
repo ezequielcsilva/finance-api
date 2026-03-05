@@ -131,8 +131,8 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${VM_USER}@${SSH_HOST}" <<EOF
           set -euo pipefail
           cd /srv/finance/finance-api
-          # Remove BOM de apps.env se existir (editor Windows; quebra docker compose --env-file)
-          [[ -f deploy/env/apps.env ]] && sed -i \$'1s/^\xEF\xBB\xBF//' deploy/env/apps.env 2>/dev/null || true
+          # Corrige apps.env: BOM e backslash antes de # (ex.: \# Imagens; quebra docker compose --env-file)
+          [[ -f deploy/env/apps.env ]] && { sed -i \$'1s/^\xEF\xBB\xBF//' deploy/env/apps.env 2>/dev/null; sed -i '1s/^\\\\#/#/' deploy/env/apps.env 2>/dev/null; } || true
           chmod +x deploy/scripts/*.sh
           if grep -q '^GHCR_API_IMAGE=' deploy/env/apps.env; then
             sed -i "s|^GHCR_API_IMAGE=.*|GHCR_API_IMAGE=${IMAGE_API}|" deploy/env/apps.env

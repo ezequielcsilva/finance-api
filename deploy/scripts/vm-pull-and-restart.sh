@@ -14,8 +14,8 @@ else
   COMPOSE_ARGS=(-f "${COMPOSE_MAIN}")
 fi
 
-# Remove BOM se existir (editor Windows/IDE pode adicionar; quebra docker compose --env-file)
-[[ -f "${ENV_FILE}" ]] && sed -i '1s/^\xEF\xBB\xBF//' "${ENV_FILE}" 2>/dev/null || true
+# Corrige apps.env: BOM e backslash antes de # (ex.: \# Imagens; quebra docker compose --env-file)
+[[ -f "${ENV_FILE}" ]] && { sed -i $'1s/^\xEF\xBB\xBF//' "${ENV_FILE}" 2>/dev/null; sed -i '1s/^\\#/#/' "${ENV_FILE}" 2>/dev/null; } || true
 
 docker network create finance_stack >/dev/null 2>&1 || true
 docker compose -p "${PROJECT_NAME}" --env-file "${ENV_FILE}" "${COMPOSE_ARGS[@]}" pull
