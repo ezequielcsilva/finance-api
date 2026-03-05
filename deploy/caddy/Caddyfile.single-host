@@ -1,0 +1,30 @@
+# Caddy — single-host (contaclara.app + /api para API)
+# NÃO usa handle_path para preservar /api no path (evita /api/api/v1).
+{
+    auto_https disable_redirects
+}
+
+:80 {
+    @config path /config/config.js
+    handle @config {
+        header Content-Type "application/javascript"
+        header Cache-Control "no-store, no-cache, must-revalidate"
+        respond "window.__APP_CONFIG__ = { API_BASE_URL: \"https://api.contaclara.app\" };" 200
+    }
+    # handle (não handle_path) para manter /api/v1 intacto no proxy
+    @api path /api*
+    handle @api {
+        reverse_proxy finance-api:8080 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto https
+        }
+    }
+    handle {
+        reverse_proxy finance-web:80 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto https
+        }
+    }
+}

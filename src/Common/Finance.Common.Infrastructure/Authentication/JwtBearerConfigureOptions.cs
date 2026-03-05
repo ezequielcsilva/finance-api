@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Finance.Common.Infrastructure.Authentication;
 
@@ -20,6 +22,17 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
         {
             options.TokenValidationParameters.ValidIssuer = null;
             options.TokenValidationParameters.ValidIssuers = issuers;
+        }
+
+        // Quando o container não alcança keycloak.contaclara.app, usar URL interna para JWKS
+        string? metadataAddress = configuration[$"{ConfigurationSectionName}:MetadataAddress"]?.Trim();
+        string? jwksUriOverride = configuration[$"{ConfigurationSectionName}:JwksUriOverride"]?.Trim();
+        if (!string.IsNullOrEmpty(metadataAddress) && !string.IsNullOrEmpty(jwksUriOverride))
+        {
+            options.MetadataAddress = metadataAddress;
+            options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                metadataAddress,
+                new InternalJwksConfigurationRetriever(jwksUriOverride));
         }
     }
 

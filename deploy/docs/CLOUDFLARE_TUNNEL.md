@@ -322,6 +322,23 @@ Reiniciar: `docker restart finance-api`. O Scalar passará a usar `https://api.c
 
 **Verificar na VM:** Rode `./deploy/scripts/vm-tunnel-diagnose.sh` — as seções 11 e 12 mostram PathBase, OpenApi__ServerUrl e o conteúdo do OpenAPI doc.
 
+### 4.10. IDX10500: No security keys were provided to validate the signature
+
+**Causa:** O container da API não consegue alcançar `keycloak.contaclara.app` para buscar as chaves públicas (JWKS) — o JWT handler falha ao validar o token.
+
+**Solução (Keycloak na infra-vm em 192.168.1.32:8081):**
+
+Use **JwksUriOverride** em `apps.env` para buscar o JWKS diretamente na URL interna (dispensa extra_hosts):
+
+```
+Authentication__MetadataAddress=http://192.168.1.32:8081/realms/finance/.well-known/openid-configuration
+Authentication__JwksUriOverride=http://192.168.1.32:8081/realms/finance/protocol/openid-connect/certs
+Authentication__RequireHttpsMetadata=false
+Authentication__TokenValidationParameters__ValidIssuers__0=https://keycloak.contaclara.app/realms/finance
+```
+
+Reiniciar: `docker restart finance-api`
+
 ---
 
 ## 5. Script de deploy opcional
