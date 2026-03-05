@@ -74,7 +74,8 @@ O `occurredAtUtc` no request define a data do pagamento; não há restrição de
 
 ### Fluxo de pagamento
 1. `POST /credit-cards/{id}/payments` com `paymentAccountId`, `amount`, `occurredAtUtc`
-2. **CreditCards**: resolve fatura por `occurredAtUtc` + `closing_day`, persiste Payment, atualiza Statement (TotalPayments, Status="Paid" se quitada)
+2. **CreditCards**: escolhe a **fatura mais antiga em aberto** (saldo `totalCharges - totalPayments > 0`), persiste Payment, atualiza Statement (TotalPayments, Status="Paid" se quitada)
+3. **Baixa por parcela/lançamento (Charge)**: após atualizar `TotalPayments`, o módulo marca cada `Charge` como paga (`paid_at_utc`) **somente quando** o total pago na fatura for suficiente para cobrir seu valor (ordem determinística por `occurredAtUtc`, `installment_group_id`, `installment_index`, `id`). Isso permite pagamento parcial sem “dar baixa” em todas as parcelas/despesas.
 3. **Integration Event**: `PaymentCreatedIntegrationEvent` → Cash
 4. **Cash**: cria transação de débito na `paymentAccountId` (conta de pagamento)
 
@@ -90,7 +91,7 @@ O `occurredAtUtc` no request define a data do pagamento; não há restrição de
 - **Filtro**: `GET /cash/accounts/{id}/transactions` ou timeline com `?accountId`
 
 ### Visão da fatura
-- **GET /credit-cards/{id}/statements**: lista faturas com `totalCharges`, `totalPayments`, `status`, `dueDate`, `periodStartAtUtc`, `periodEndAtUtc`, charges
+- **GET /credit-cards/{id}/statements**: lista faturas com `totalCharges`, `totalPayments`, `status`, `dueDate`, `periodStartAtUtc`, `periodEndAtUtc`, charges (inclui `paidAtUtc` por charge/parcela)
 
 ### Visão do cartão
 - **GET /credit-cards/{id}**: dados do cartão (inclui `creditLimit`, `usedBalance`, `availableLimit`)

@@ -3,6 +3,7 @@ using Finance.Common.Application.Messaging;
 using Finance.Common.Application.Tenancy;
 using Finance.Common.Domain;
 using Finance.Modules.CreditCards.Application.Cards;
+using Finance.Modules.CreditCards.Application.Charges;
 using Finance.Modules.CreditCards.Application.Statements;
 using Finance.Modules.CreditCards.Domain.Payments;
 using Finance.Modules.CreditCards.Application.Abstractions.Data;
@@ -17,6 +18,7 @@ public sealed class PayCreditCardHandler(
     ICardRepository cardRepository,
     IStatementRepository statementRepository,
     IStatementResolver statementResolver,
+    IChargeRepository chargeRepository,
     IPaymentRepository paymentRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<PayCreditCardCommand, Guid>
 {
@@ -67,6 +69,27 @@ public sealed class PayCreditCardHandler(
             transferGroupId);
 
         statement.AddPayment(request.Amount);
+
+        IReadOnlyList<Domain.Charges.Charge> charges =
+            await chargeRepository.ListByStatementIdAsync(tenantId, statement.Id, cancellationToken);
+
+        decimal available = statement.TotalPayments;
+        foreach (Domain.Charges.Charge charge in charges
+            .OrderBy(c => c.OccurredAtUtc)
+            .ThenBy(c => c.InstallmentGroupId)
+            .ThenBy(c => c.InstallmentIndex)
+            .ThenBy(c => c.Id))
+        {
+            decimal due = Math.Abs(charge.Amount);
+            if (available >= due)
+            {
+                charge.MarkPaid(request.OccurredAtUtc);
+                available -= due;
+                continue;
+            }
+
+            break;
+        }
 
         await paymentRepository.AddAsync(payment, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

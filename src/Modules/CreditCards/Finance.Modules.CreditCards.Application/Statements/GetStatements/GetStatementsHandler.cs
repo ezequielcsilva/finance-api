@@ -53,7 +53,8 @@ public sealed class GetStatementsHandler : IQueryHandler<GetStatementsQuery, IRe
                     c.Notes,
                     c.InstallmentGroupId,
                     c.InstallmentIndex,
-                    c.InstallmentCount))
+                    c.InstallmentCount,
+                    c.PaidAtUtc))
                 .ToList();
 
             result.Add(new StatementWithChargesDto(

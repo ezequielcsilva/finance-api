@@ -28,6 +28,7 @@ internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
         builder.Property(c => c.InstallmentGroupId).HasColumnName("installment_group_id");
         builder.Property(c => c.InstallmentIndex).HasColumnName("installment_index");
         builder.Property(c => c.InstallmentCount).HasColumnName("installment_count");
+        builder.Property(c => c.PaidAtUtc).HasColumnName("paid_at_utc");
 
         builder.HasOne<Statement>()
             .WithMany()

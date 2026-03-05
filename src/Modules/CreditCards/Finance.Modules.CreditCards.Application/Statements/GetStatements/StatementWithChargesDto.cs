@@ -22,4 +22,5 @@ public sealed record ChargeDto(
     string? Notes,
     Guid? InstallmentGroupId,
     int? InstallmentIndex,
-    int? InstallmentCount);
+    int? InstallmentCount,
+    DateTime? PaidAtUtc);

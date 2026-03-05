@@ -50,4 +50,15 @@ public sealed class Charge : Entity, ITenantEntity
     public Guid? InstallmentGroupId { get; private set; }
     public int? InstallmentIndex { get; private set; }
     public int? InstallmentCount { get; private set; }
+    public DateTime? PaidAtUtc { get; private set; }
+
+    public void MarkPaid(DateTime paidAtUtc)
+    {
+        if (PaidAtUtc.HasValue)
+        {
+            return;
+        }
+
+        PaidAtUtc = paidAtUtc;
+    }
 }
