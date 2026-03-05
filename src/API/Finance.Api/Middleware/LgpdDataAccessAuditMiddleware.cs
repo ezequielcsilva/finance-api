@@ -12,7 +12,12 @@ namespace Finance.Api.Middleware;
 /// </summary>
 internal sealed class LgpdDataAccessAuditMiddleware
 {
-    private static readonly string[] SensitivePathPrefixes = ["/api/v1/customers", "/api/v1/receivables", "/api/v1/me"];
+    // PathBase vazio: /api/v1/...; PathBase=api: /v1/... (PathBase é removido do Path).
+    private static readonly string[] SensitivePathPrefixes =
+    [
+        "/api/v1/customers", "/api/v1/receivables", "/api/v1/me",
+        "/v1/customers", "/v1/receivables", "/v1/me"
+    ];
     private readonly RequestDelegate _next;
 
     public LgpdDataAccessAuditMiddleware(RequestDelegate next)

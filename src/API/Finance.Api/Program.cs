@@ -178,12 +178,20 @@ builder.Services.AddRateLimiter(options =>
 
 static bool IsSensitiveEndpoint(string path, string method)
 {
-    if (string.IsNullOrEmpty(path) || !path.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase))
+    string? relative = null;
+    if (path.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase))
+    {
+        relative = path["/api/v1/".Length..].TrimStart('/');
+    }
+    else if (path.StartsWith("/v1/", StringComparison.OrdinalIgnoreCase))
+    {
+        relative = path["/v1/".Length..].TrimStart('/');
+    }
+
+    if (string.IsNullOrEmpty(relative))
     {
         return false;
     }
-
-    string relative = path["/api/v1/".Length..].TrimStart('/');
     return relative.Equals("auth/login", StringComparison.OrdinalIgnoreCase) ||
            relative.Equals("auth/register", StringComparison.OrdinalIgnoreCase) ||
            relative.Equals("auth/forgot-password", StringComparison.OrdinalIgnoreCase) ||
@@ -270,7 +278,9 @@ app.UseRateLimiter();
 
 app.UseAuthorization();
 
-RouteGroupBuilder apiV1 = app.MapGroup("/api/v1");
+// Com PathBase=api (ex.: contaclara.app/api), MapGroup deve ser "v1" para evitar /api/api/v1.
+string apiPrefix = pathBaseNormalized.Length > 0 ? "v1" : "/api/v1";
+RouteGroupBuilder apiV1 = app.MapGroup(apiPrefix);
 app.MapEndpoints(apiV1);
 
 await app.RunAsync();

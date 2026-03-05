@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
@@ -15,7 +16,7 @@ internal static class OpenApiExtensions
     {
         services.AddOpenApi("v1", options =>
         {
-            options.AddDocumentTransformer((document, _, _) =>
+            options.AddDocumentTransformer((document, context, _) =>
             {
                 document.Info.Title = "Finance API";
                 document.Info.Version = "v1";
@@ -33,9 +34,33 @@ internal static class OpenApiExtensions
                     Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\""
                 };
 
-                // Evita /api/api/v1: o runtime pode preencher servers com PathBase (ex: .../api),
-                // mas os paths já incluem /api/v1. Forçar server relativo à origem.
-                document.Servers = [new OpenApiServer { Url = "/", Description = "Current origin" }];
+                // Server URL = scheme + host + PathBase (quando MapGroup é "v1", paths são /v1/...).
+                string serverUrl = "/";
+                if (context.ApplicationServices.GetService<IHttpContextAccessor>()?.HttpContext is { } ctx)
+                {
+                    string scheme = ctx.Request.Scheme;
+                    string host = ctx.Request.Host.Value ?? "";
+                    string fwdProto = ctx.Request.Headers["X-Forwarded-Proto"].ToString();
+                    if (!string.IsNullOrEmpty(fwdProto))
+                    {
+                        scheme = fwdProto;
+                    }
+                    string fwdHost = ctx.Request.Headers["X-Forwarded-Host"].ToString();
+                    if (!string.IsNullOrEmpty(fwdHost))
+                    {
+                        host = fwdHost;
+                    }
+                    string pathBase = ctx.Request.PathBase.Value ?? "";
+                    if (host.Length > 0)
+                    {
+                        serverUrl = $"{scheme}://{host.TrimEnd('/')}{pathBase}".TrimEnd('/');
+                        if (serverUrl.Length == 0)
+                        {
+                            serverUrl = "/";
+                        }
+                    }
+                }
+                document.Servers = [new OpenApiServer { Url = serverUrl, Description = "API base URL" }];
 
                 return Task.CompletedTask;
             });
