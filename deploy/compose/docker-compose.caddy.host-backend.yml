@@ -1,8 +1,9 @@
 # Override para Caddy quando API usa network_mode: host (docker-compose.apps.vm.host-network.yml).
-# finance-api no host não está na rede Docker; Caddy resolve via host-gateway.
+# finance-api no host não está na rede Docker; Caddy resolve via host-gateway ou APPS_HOST_IP.
 #
+# Se host-gateway falhar (502), defina APPS_HOST_IP=192.168.1.29 (IP da VM) no ambiente.
 # Uso: docker compose -f docker-compose.caddy.yml -f docker-compose.caddy.host-backend.yml up -d
 services:
   finance-caddy:
     extra_hosts:
-      - "finance-api:host-gateway"
+      - "finance-api:${APPS_HOST_IP:-host-gateway}"

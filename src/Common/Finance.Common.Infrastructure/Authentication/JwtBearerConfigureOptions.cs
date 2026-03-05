@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Serilog;
 
 namespace Finance.Common.Infrastructure.Authentication;
 
@@ -29,6 +30,15 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
         {
             options.TokenValidationParameters.ValidAudience = audience;
         }
+
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = ctx =>
+            {
+                Log.Warning(ctx.Exception, "JWT auth failed: {Message}", ctx.Exception.Message);
+                return Task.CompletedTask;
+            }
+        };
     }
 
     public void Configure(string? name, JwtBearerOptions options) => Configure(options);
