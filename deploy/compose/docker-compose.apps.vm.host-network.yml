@@ -1,18 +1,23 @@
-# Override: usa network_mode host para API/Worker quando a bridge não alcança
-# a infra (192.168.1.32). Use quando IDX10500 por "container não alcança Keycloak".
+# Standalone: API/Worker com network_mode host (sem merge com docker-compose.apps.vm.yml).
+# Use quando o container em bridge não alcança a infra (192.168.1.32) — erro "signature key was not found".
 #
-# Uso: docker compose -f docker-compose.apps.vm.yml -f docker-compose.apps.vm.host-network.yml up -d
+# Uso: docker compose -f docker-compose.apps.vm.host-network.yml --env-file ../env/apps.env up -d
 #
-# IMPORTANTE: Caddy precisa resolver finance-api para o host. Adicione ao Caddy:
-#   extra_hosts:
-#     - "finance-api:host-gateway"
-# Ou use o override: -f docker-compose.caddy.host-backend.yml
+# IMPORTANTE: Caddy precisa resolver finance-api para o host:
+#   docker compose -f docker-compose.caddy.yml -f docker-compose.caddy.host-backend.yml up -d
 services:
   finance-api:
+    image: ${GHCR_API_IMAGE:-ghcr.io/ezequielcsilva/finance-api:main}
+    container_name: finance-api
+    restart: unless-stopped
+    env_file:
+      - ../env/apps.env
     network_mode: host
-    # Remove networks pois host mode não usa redes Docker
-    networks: []
 
   finance-worker:
+    image: ${GHCR_WORKER_IMAGE:-ghcr.io/ezequielcsilva/finance-worker:main}
+    container_name: finance-worker
+    restart: unless-stopped
+    env_file:
+      - ../env/apps.env
     network_mode: host
-    networks: []
