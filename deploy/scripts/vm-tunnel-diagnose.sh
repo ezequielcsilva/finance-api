@@ -1,27 +1,48 @@
 #!/usr/bin/env bash
 # Diagnóstico do Cloudflare Tunnel — rode na VM e envie a saída
 set -euo pipefail
-HOSTNAME="${1:-finance.dev.contaclara.app}"
+HOSTNAME="${1:-finance.contaclara.app}"
 
+echo "=========================================="
+echo "DIAGNÓSTICO TUNNEL + CADDY"
+echo "=========================================="
+
+echo ""
 echo "=== 1. Containers na rede finance_stack ==="
 docker network inspect finance_stack 2>/dev/null | grep -E '"Name":|"IPv4Address"' || echo "Rede finance_stack não encontrada"
 
 echo ""
-echo "=== 2. Nome do container Caddy ==="
-docker ps --format '{{.Names}}\t{{.Status}}' | grep -i caddy || echo "Nenhum container com 'caddy' no nome"
+echo "=== 2. Status finance-caddy e cloudflared ==="
+docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' | grep -E 'finance-caddy|cloudflared|NAMES' || true
 
 echo ""
-echo "=== 3. Cloudflared resolve finance-caddy? ==="
-docker exec cloudflared nslookup finance-caddy 2>&1 || echo "Falhou (cloudflared pode não estar rodando)"
+echo "=== 3. cloudflared resolve finance-caddy? ==="
+docker exec cloudflared nslookup finance-caddy 2>/dev/null || echo "Falhou (cloudflared pode não estar rodando)"
 
 echo ""
-echo "=== 4. Caddy responde (curl de dentro da rede)? ==="
-docker run --rm --network finance_stack curlimages/curl -s -o /dev/null -w "HTTP %{http_code}\n" --connect-timeout 5 http://finance-caddy:80/ 2>&1 || echo "Falhou"
+echo "=== 4. Caddy responde em :80 (Host finance.dev)? ==="
+docker run --rm --network finance_stack curlimages/curl:latest -s -o /dev/null -w "HTTP %{http_code}\n" -H "Host: finance.contaclara.app" http://finance-caddy:80/ 2>&1 || echo "Falhou"
 
 echo ""
-echo "=== 5. Teste externo ($HOSTNAME) ==="
-curl -sS -o /dev/null -w "HTTP %{http_code}\n" --connect-timeout 10 "https://${HOSTNAME}/" 2>&1 || echo "curl falhou"
+echo "=== 5. Caddy responde em :80 (Host 192.168.1.29)? ==="
+docker run --rm --network finance_stack curlimages/curl:latest -s -o /dev/null -w "HTTP %{http_code}\n" -H "Host: 192.168.1.29" http://finance-caddy:80/ 2>&1 || echo "Falhou"
 
 echo ""
-echo "=== 6. Últimas linhas do cloudflared ==="
-docker logs cloudflared 2>&1 | tail -15
+echo "=== 6. config.js override ok? ==="
+curl -s -H "Host: 192.168.1.29" http://127.0.0.1/config/config.js | head -1
+
+echo ""
+echo "=== 7. Teste externo HTTPS ($HOSTNAME) — do próprio servidor ==="
+curl -sS -o /dev/null -w "HTTP %{http_code}\n" --connect-timeout 15 "https://${HOSTNAME}/" 2>&1 || echo "curl falhou"
+
+echo ""
+echo "=== 8. Últimas 20 linhas cloudflared ==="
+docker logs cloudflared 2>&1 | tail -20
+
+echo ""
+echo "=== 9. Últimas 15 linhas Caddy (erros?) ==="
+docker logs finance-caddy 2>&1 | tail -15
+
+echo ""
+echo "=== 10. Porta 80 e 443 escutando? ==="
+ss -tlnp | grep -E ':80 |:443 ' || true

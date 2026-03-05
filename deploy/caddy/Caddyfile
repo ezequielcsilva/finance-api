@@ -1,4 +1,4 @@
-# Caddy — Finance (finance.dev.contaclara.app)
+# Caddy — Finance (finance.contaclara.app)
 # Evita redirect HTTP->HTTPS que quebra tunnel e acesso local.
 {
     auto_https disable_redirects
@@ -7,7 +7,7 @@
 # :80 = via Cloudflare Tunnel e acesso HTTP local
 # Use http://192.168.1.29 no navegador para acesso local (evita HSTS/certificado)
 :80 {
-    @host host finance.dev.contaclara.app 192.168.1.29
+    @host host finance.contaclara.app 192.168.1.29
     handle @host {
         # Config dinâmico: /api relativo funciona em qualquer origem (IP, domínio, http/https)
         @config path /config/config.js
@@ -33,7 +33,7 @@
 }
 
 # HTTPS local — só porta 443 (evita redirect que quebra o tunnel na porta 80)
-finance.dev.contaclara.app:443 {
+finance.contaclara.app:443 {
     tls internal {
         protocols tls1.2 tls1.3
     }

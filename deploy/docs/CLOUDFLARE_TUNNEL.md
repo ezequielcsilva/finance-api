@@ -272,6 +272,35 @@ Deve apontar para IPs da Cloudflare (proxied) ou para o CNAME do tunnel.
 
 **finance.dev.contaclara.app em /etc/hosts ou DNS local:** Se o domínio resolver para 192.168.1.29 no cliente, o navegador vai direto na VM e não passa pelo Cloudflare. Resultado: HTTPS falha (certificado interno). Use `http://192.168.1.29` para acesso local. Para testar o tunnel (4G, outro PC), o cliente precisa resolver o domínio para Cloudflare, não para o IP local.
 
+### 4.7. "Server unexpectedly dropped the connection" (Safari)
+
+**Causa comum:** O Mac tem `finance.dev.contaclara.app` em `/etc/hosts` ou no DNS local apontando para `192.168.1.29`. Ao acessar `https://finance.dev.contaclara.app`, o navegador vai direto na VM na porta 443. O Caddy usa `tls internal` (certificado autoassinado) e o Safari encerra a conexão.
+
+**Solução 1 (recomendada):** Remover o override de DNS local. Assim `https://finance.dev.contaclara.app` resolve para Cloudflare e o fluxo passa a ser: navegador → Cloudflare (cert OK) → tunnel → Caddy:80.
+
+```bash
+# No Mac, editar /etc/hosts
+sudo nano /etc/hosts
+# Remover ou comentar a linha: 192.168.1.29 finance.dev.contaclara.app
+```
+
+**Solução 2:** Acessar localmente por `http://192.168.1.29` (evita HTTPS e certificado).
+
+### 4.8. App "não abre" (página em branco, loading infinito)
+
+1. **CORS:** A API precisa permitir a origem. Em `deploy/env/apps.env`:
+   ```
+   Cors__AllowedOrigins__1=http://192.168.1.29
+   ```
+   Reiniciar: `docker restart finance-api`
+
+2. **Keycloak (client finance-web):** Para `http://192.168.1.29` funcionar, adicione no Keycloak Admin:
+   - **Clients** → **finance-web** → **Valid Redirect URIs:** `http://192.168.1.29/*`
+   - **Web Origins:** `http://192.168.1.29`
+   Salvar.
+
+3. **Console do navegador:** Abra DevTools (F12) → aba **Console**. Erros em vermelho indicam CORS, auth ou rede.
+
 ---
 
 ## 5. Script de deploy opcional
