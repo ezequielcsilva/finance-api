@@ -6,6 +6,22 @@ Guia para expor o app via **Cloudflare Tunnel** (cloudflared) sem abrir portas n
 
 ---
 
+## 0. Caddy com Caddyfile correto (se não existir)
+
+Se o `finance-caddy` foi criado fora deste repo e não tem Caddyfile com `trusted_proxies`, use o setup incluído:
+
+```bash
+# Parar o Caddy antigo (se existir)
+docker stop finance-caddy 2>/dev/null || true
+
+# Subir Caddy com Caddyfile correto
+./deploy/scripts/vm-up-caddy.sh
+```
+
+Arquivos: `deploy/caddy/Caddyfile`, `deploy/compose/docker-compose.caddy.yml`. O Caddyfile roteia `/api` → finance-api e o restante → finance-web. Ajuste se sua topologia for diferente.
+
+---
+
 ## 1. Docker Compose (cloudflared)
 
 O arquivo `deploy/compose/docker-compose.cloudflared.yml` define o serviço cloudflared.
@@ -95,12 +111,18 @@ docker compose --env-file env/apps.env -f compose/docker-compose.cloudflared.yml
 
 O TLS termina na Cloudflare. O Caddy recebe HTTP da cloudflared e deve confiar nos headers `X-Forwarded-*`.
 
+**Problema comum (308 redirect / não acessa):** Se o Caddy retorna HTTP 308, ele está redirecionando HTTP→HTTPS. Como o tunnel envia HTTP, isso causa falha. A solução é **`trusted_proxies`** no bloco global do Caddyfile:
+
 ### Exemplo de Caddyfile
 
 ```caddyfile
-# finance.contaclara.app — atrás do Cloudflare Tunnel
-# TLS é terminado na Cloudflare; Caddy recebe HTTP
-finance.contaclara.app {
+# Confiar em proxies (Docker, cloudflared) para X-Forwarded-Proto — evita 308
+{
+    trusted_proxies private_ranges
+}
+
+# finance.dev.contaclara.app — atrás do Cloudflare Tunnel
+finance.dev.contaclara.app {
     # Confiar nos headers do proxy (Cloudflare → cloudflared)
     reverse_proxy finance-api:8080 {
         header_up Host {host}
@@ -247,6 +269,8 @@ dig finance.contaclara.app
 ```
 
 Deve apontar para IPs da Cloudflare (proxied) ou para o CNAME do tunnel.
+
+**finance.dev.contaclara.app em /etc/hosts ou DNS local:** Se o domínio resolver para 192.168.1.29 no cliente, o navegador vai direto na VM e não passa pelo Cloudflare. Resultado: HTTPS falha (certificado interno). Use `http://192.168.1.29` para acesso local. Para testar o tunnel (4G, outro PC), o cliente precisa resolver o domínio para Cloudflare, não para o IP local.
 
 ---
 

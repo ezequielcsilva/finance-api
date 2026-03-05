@@ -1,0 +1,19 @@
+# Caddy — reverse proxy para Finance (API + frontend)
+# Deploy: docker compose -f deploy/compose/docker-compose.caddy.yml up -d
+# Caddyfile em deploy/caddy/Caddyfile
+services:
+  finance-caddy:
+    image: caddy:2-alpine
+    container_name: finance-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile
+    networks:
+      - finance_stack
+
+networks:
+  finance_stack:
+    external: true

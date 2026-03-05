@@ -2,9 +2,15 @@
 # TLS termina na Cloudflare; Caddy recebe HTTP do cloudflared
 # Copie e adapte para seu ambiente (hostname, portas, path)
 # Referência: deploy/docs/CLOUDFLARE_TUNNEL.md
+#
+# IMPORTANTE: Se Caddy retorna 308 e não acessa, adicione trusted_proxies para
+# Caddy confiar no X-Forwarded-Proto e não redirecionar HTTP -> HTTPS.
+{
+    trusted_proxies private_ranges
+}
 
-# Opção A: hostname explícito (Cloudflare envia Host: finance.contaclara.app)
-finance.contaclara.app {
+# Opção A: hostname explícito (Cloudflare envia Host: finance.dev.contaclara.app)
+finance.dev.contaclara.app {
     reverse_proxy finance-api:8080 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
