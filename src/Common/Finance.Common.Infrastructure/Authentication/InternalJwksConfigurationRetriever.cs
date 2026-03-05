@@ -24,7 +24,16 @@ internal sealed class InternalJwksConfigurationRetriever(string jwksUriOverride)
         string jwksJson = await retriever.GetDocumentAsync(jwksUriOverride, cancel);
         var jwks = new JsonWebKeySet(jwksJson);
         config.JsonWebKeySet = jwks;
-        if (!jwks.GetSigningKeys().Any())
+
+        // Importante: o JwtBearer usa OpenIdConnectConfiguration.SigningKeys para resolver o "kid".
+        // Apenas setar JsonWebKeySet não garante que SigningKeys seja populado em todas as versões.
+        config.SigningKeys.Clear();
+        foreach (SecurityKey key in jwks.GetSigningKeys())
+        {
+            config.SigningKeys.Add(key);
+        }
+
+        if (config.SigningKeys.Count == 0)
         {
             throw new InvalidOperationException(
                 $"JWKS em {jwksUriOverride} não retornou chaves de assinatura. Verifique se o endpoint está acessível.");
