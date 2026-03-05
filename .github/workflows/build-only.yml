@@ -1,0 +1,59 @@
+# Fallback: testa e publica imagens, SEM deploy. Use quando deploy falha (runner offline etc).
+name: Build Only (no deploy)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_API_NAME: ezequielcsilva/finance-api
+  IMAGE_WORKER_NAME: ezequielcsilva/finance-worker
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore finance.slnx
+      - name: Test
+        run: dotnet test finance.slnx --configuration Release --no-restore
+
+  build_and_push:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Define tags
+        id: vars
+        run: |
+          TAG="main-${GITHUB_SHA::7}"
+          echo "api_tags=${REGISTRY}/${IMAGE_API_NAME}:${TAG},${REGISTRY}/${IMAGE_API_NAME}:main" >> "$GITHUB_OUTPUT"
+          echo "worker_tags=${REGISTRY}/${IMAGE_WORKER_NAME}:${TAG},${REGISTRY}/${IMAGE_WORKER_NAME}:main" >> "$GITHUB_OUTPUT"
+      - name: Build and push API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/API/Finance.Api/Dockerfile
+          push: true
+          tags: ${{ steps.vars.outputs.api_tags }}
+      - name: Build and push Worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/Worker/Finance.Worker/Dockerfile
+          push: true
+          tags: ${{ steps.vars.outputs.worker_tags }}

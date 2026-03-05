@@ -5,6 +5,12 @@ on:
     branches: [ "main" ]
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      skip_deploy:
+        description: "Pular deploy (útil se runner offline)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -82,6 +88,7 @@ jobs:
   deploy_to_vm:
     runs-on: [self-hosted, linux, x64, finance-home]
     needs: build_and_push_images
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.skip_deploy != 'true'
     environment: dev
     steps:
       - uses: actions/checkout@v4
