@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Serilog;
 
 namespace Finance.Common.Infrastructure.Authentication;
 
-internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
+internal sealed class JwtBearerConfigureOptions(IConfiguration configuration, ILogger<JwtBearerConfigureOptions> logger)
     : IConfigureNamedOptions<JwtBearerOptions>, IPostConfigureOptions<JwtBearerOptions>
 {
     private const string ConfigurationSectionName = "Authentication";
@@ -35,7 +35,7 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
         {
             OnAuthenticationFailed = ctx =>
             {
-                Log.Warning(ctx.Exception, "JWT auth failed: {Message}", ctx.Exception.Message);
+                logger.LogWarning(ctx.Exception, "JWT auth failed: {Message}", ctx.Exception.Message);
                 return Task.CompletedTask;
             }
         };

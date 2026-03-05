@@ -15,6 +15,7 @@ public sealed class PayCreditCardHandler(
     IEventBus eventBus,
     ICurrentTenant currentTenant,
     ICardRepository cardRepository,
+    IStatementRepository statementRepository,
     IStatementResolver statementResolver,
     IPaymentRepository paymentRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<PayCreditCardCommand, Guid>
@@ -34,8 +35,15 @@ public sealed class PayCreditCardHandler(
             return Result.Failure<Guid>(Error.NotFound("Card.NotFound", "Card not found"));
         }
 
-        Domain.Statements.Statement statement = await statementResolver.GetOrCreateForCardAndOccurredAtAsync(
-            card, request.OccurredAtUtc, cancellationToken);
+        IReadOnlyList<Domain.Statements.Statement> statements =
+            await statementRepository.ListByCardAsync(tenantId, request.CreditCardAccountId, cancellationToken);
+
+        Domain.Statements.Statement? statement = statements
+            .Where(s => s.TotalCharges - s.TotalPayments > 0)
+            .OrderBy(s => s.DueDate)
+            .FirstOrDefault();
+
+        statement ??= await statementResolver.GetOrCreateForCardAndOccurredAtAsync(card, request.OccurredAtUtc, cancellationToken);
 
         decimal balanceDue = statement.TotalCharges - statement.TotalPayments;
         if (request.Amount > balanceDue)
