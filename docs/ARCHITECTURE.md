@@ -178,6 +178,7 @@ O app pode ser exposto via **Cloudflare Tunnel** (cloudflared), sem abrir portas
 
 - **API não sobe:** validar `ConnectionStrings__Database`
 - **Erro auth:** validar `Authentication__MetadataAddress`, `Authentication__JwksUriOverride` (se Keycloak na infra-vm) e `Keycloak__Authority`
+- **502/401 persistente (Caddy + Keycloak):** ver `deploy/docs/TROUBLESHOOTING_502_401.md`
 - **CORS (frontend local):** adicione `Cors__AllowedOrigins__1=http://localhost:5173` em apps.env
 - **API não responde pela URL:** verificar containers, UFW (80/443), Caddy/proxy, cloudflared (se usar Tunnel)
 - **Jaeger sem traces:** `OTEL_EXPORTER_OTLP_ENDPOINT` com IP explícito; Jaeger com `COLLECTOR_OTLP_ENABLED=true` e porta 4317
