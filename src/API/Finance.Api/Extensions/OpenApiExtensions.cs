@@ -35,9 +35,7 @@ internal static class OpenApiExtensions
 
                 // Evita /api/api/v1: o runtime pode preencher servers com PathBase (ex: .../api),
                 // mas os paths já incluem /api/v1. Forçar server relativo à origem.
-                document.Servers ??= [];
-                document.Servers.Clear();
-                document.Servers.Add(new OpenApiServer { Url = "/", Description = "Current origin" });
+                document.Servers = [new OpenApiServer { Url = "/", Description = "Current origin" }];
 
                 return Task.CompletedTask;
             });
