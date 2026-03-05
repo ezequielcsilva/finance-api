@@ -34,9 +34,11 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
         if (!string.IsNullOrEmpty(metadataAddress) && !string.IsNullOrEmpty(jwksUriOverride))
         {
             options.MetadataAddress = metadataAddress;
+            var documentRetriever = new HttpDocumentRetriever { RequireHttps = false };
             options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
                 metadataAddress,
-                new InternalJwksConfigurationRetriever(jwksUriOverride));
+                new InternalJwksConfigurationRetriever(jwksUriOverride),
+                documentRetriever);
         }
     }
 }
