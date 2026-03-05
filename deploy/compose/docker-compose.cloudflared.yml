@@ -10,8 +10,8 @@ services:
     environment:
       - CLOUDFLARE_TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     networks:
-      - reverse_proxy
+      - finance_stack
 
 networks:
-  reverse_proxy:
+  finance_stack:
     external: true
