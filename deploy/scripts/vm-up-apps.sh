@@ -6,6 +6,9 @@ COMPOSE_PORTS="${ROOT_DIR}/deploy/compose/docker-compose.apps.vm.ports.yml"
 ENV_FILE="${ROOT_DIR}/deploy/env/apps.env"
 PUBLISH_API_PORT="${PUBLISH_API_PORT:-false}"
 
+# Remove BOM se existir (editor Windows/IDE pode adicionar; quebra docker compose --env-file)
+[[ -f "${ENV_FILE}" ]] && sed -i '1s/^\xEF\xBB\xBF//' "${ENV_FILE}" 2>/dev/null || true
+
 docker network create finance_stack >/dev/null 2>&1 || true
 
 if [[ "${PUBLISH_API_PORT}" == "true" ]]; then
