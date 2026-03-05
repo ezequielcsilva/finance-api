@@ -28,13 +28,21 @@ internal sealed class JwtBearerConfigureOptions(IConfiguration configuration)
 
     public void PostConfigure(string? name, JwtBearerOptions options)
     {
-        // Roda APÓS JwtBearerPostConfigureOptions; substitui ConfigurationManager para usar JwksUriOverride
+        // JwtBearerPostConfigureOptions cria ConfigurationManager usando RequireHttpsMetadata no document retriever.
+        // Com MetadataAddress interna (http://192.168.1.32:8081) e RequireHttpsMetadata=false, o fluxo default
+        // já busca metadata e JWKS (jwks_uri do discovery) da origem interna.
+        // JwksUriOverride: força JWKS de URL específica quando metadata e certs estão em origens diferentes.
         string? metadataAddress = configuration[$"{ConfigurationSectionName}:MetadataAddress"]?.Trim();
         string? jwksUriOverride = configuration[$"{ConfigurationSectionName}:JwksUriOverride"]?.Trim();
-        if (!string.IsNullOrEmpty(metadataAddress) && !string.IsNullOrEmpty(jwksUriOverride))
+        if (string.IsNullOrEmpty(metadataAddress))
         {
-            options.MetadataAddress = metadataAddress;
-            var documentRetriever = new HttpDocumentRetriever { RequireHttps = false };
+            return;
+        }
+        options.MetadataAddress = metadataAddress;
+        if (!string.IsNullOrEmpty(jwksUriOverride))
+        {
+            // Override: busca JWKS de jwksUriOverride (ex: LB interno diferente do metadata)
+            HttpDocumentRetriever documentRetriever = new() { RequireHttps = false };
             options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
                 metadataAddress,
                 new InternalJwksConfigurationRetriever(jwksUriOverride),

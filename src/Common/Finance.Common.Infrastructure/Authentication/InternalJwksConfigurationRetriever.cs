@@ -22,7 +22,13 @@ internal sealed class InternalJwksConfigurationRetriever(string jwksUriOverride)
         var config = new OpenIdConnectConfiguration(metadataJson);
 
         string jwksJson = await retriever.GetDocumentAsync(jwksUriOverride, cancel);
-        config.JsonWebKeySet = new JsonWebKeySet(jwksJson);
+        var jwks = new JsonWebKeySet(jwksJson);
+        config.JsonWebKeySet = jwks;
+        if (!jwks.GetSigningKeys().Any())
+        {
+            throw new InvalidOperationException(
+                $"JWKS em {jwksUriOverride} não retornou chaves de assinatura. Verifique se o endpoint está acessível.");
+        }
 
         return config;
     }
