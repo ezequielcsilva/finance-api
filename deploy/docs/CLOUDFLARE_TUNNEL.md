@@ -82,28 +82,32 @@ docker compose --env-file env/apps.env -f compose/docker-compose.cloudflared.yml
    - Copie apenas o valor de `--token` (ex.: `eyJhIjoi...`) e use em `CLOUDFLARE_TUNNEL_TOKEN`
    - Ou use o Docker conforme o compose acima
 
-4. **Public Hostname:**
-   - Na tela de configuração do Tunnel, em **Public Hostname** → **Add a public hostname**
-   - **Subdomain:** `finance` (ou `finance.dev` para `finance.dev.contaclara.app`)
-   - **Domain:** `contaclara.app` (ou subdomínio já existente)
+4. **Public Hostname** — adicione dois hostnames (ambos apontando para o mesmo Caddy):
+
+   **Hostname 1 — Frontend (contaclara.app):**
+   - **Subdomain:** `@` (ou deixe vazio para root)
+   - **Domain:** `contaclara.app`
    - **Service type:** `HTTP`
    - **URL:** `http://finance-caddy:80`
-     - Se o Caddy tiver outro hostname na rede Docker, ajuste (ex.: `http://caddy:80`, `http://reverse-proxy:80`)
-   - Salve
+
+   **Hostname 2 — API (api.contaclara.app):**
+   - **Subdomain:** `api`
+   - **Domain:** `contaclara.app`
+   - **Service type:** `HTTP`
+   - **URL:** `http://finance-caddy:80`
+
+   O Caddy roteia pelo header `Host` recebido: contaclara.app → frontend, api.contaclara.app → API.
 
 5. **DNS (se necessário):**
-   - Cloudflare costuma criar o registro CNAME automaticamente
-   - Verifique em **DNS** do domínio: `finance.contaclara.app` → CNAME → `{tunnel-id}.cfargotunnel.com`
-   - Se não aparecer, crie manualmente
+   - Cloudflare costuma criar os registros CNAME automaticamente
+   - Verifique em **DNS** do domínio: `contaclara.app` e `api.contaclara.app` → CNAME → `{tunnel-id}.cfargotunnel.com`
 
 ### Resumo da configuração Public Hostname
 
-| Campo           | Valor                    |
-|-----------------|--------------------------|
-| Subdomain       | `finance` ou `finance.dev` |
-| Domain          | `contaclara.app`         |
-| Service type    | HTTP                     |
-| URL             | `http://finance-caddy:80` |
+| Hostname | Subdomain | Domain | Service | URL |
+|----------|-----------|--------|---------|-----|
+| contaclara.app (frontend) | `@` | contaclara.app | HTTP | http://finance-caddy:80 |
+| api.contaclara.app | api | contaclara.app | HTTP | http://finance-caddy:80 |
 
 ---
 
@@ -251,7 +255,8 @@ Se retornar `200`, `301`, `302` ou `404`, o Caddy está respondendo.
 ### 4.5. Acesso externo
 
 ```bash
-curl -I https://finance.contaclara.app/
+curl -I https://contaclara.app/
+curl -I https://api.contaclara.app/health
 ```
 
 **Loop de redirect (301/302 infinito):**
@@ -265,7 +270,8 @@ curl -I https://finance.contaclara.app/
 ### 4.6. DNS
 
 ```bash
-dig finance.contaclara.app
+dig contaclara.app
+dig api.contaclara.app
 ```
 
 Deve apontar para IPs da Cloudflare (proxied) ou para o CNAME do tunnel.
@@ -291,12 +297,13 @@ sudo nano /etc/hosts
 1. **CORS:** A API precisa permitir a origem. Em `deploy/env/apps.env`:
    ```
    Cors__AllowedOrigins__1=http://192.168.1.29
+   Cors__AllowedOrigins__0=https://contaclara.app
    ```
    Reiniciar: `docker restart finance-api`
 
-2. **Keycloak (client finance-web):** Para `http://192.168.1.29` funcionar, adicione no Keycloak Admin:
-   - **Clients** → **finance-web** → **Valid Redirect URIs:** `http://192.168.1.29/*`
-   - **Web Origins:** `http://192.168.1.29`
+2. **Keycloak (client finance-web):** Adicione no Keycloak Admin as origens válidas:
+   - **Clients** → **finance-web** → **Valid Redirect URIs:** `https://contaclara.app/*`, `http://192.168.1.29/*`
+   - **Web Origins:** `https://contaclara.app`, `http://192.168.1.29`
    Salvar.
 
 3. **Console do navegador:** Abra DevTools (F12) → aba **Console**. Erros em vermelho indicam CORS, auth ou rede.

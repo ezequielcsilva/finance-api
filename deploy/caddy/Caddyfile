@@ -1,24 +1,28 @@
-# Caddy — Finance (finance.contaclara.app)
+# Caddy — contaclara.app (frontend) + api.contaclara.app (API)
 # Evita redirect HTTP->HTTPS que quebra tunnel e acesso local.
 {
     auto_https disable_redirects
 }
 
 # :80 = via Cloudflare Tunnel e acesso HTTP local
-# Use http://192.168.1.29 no navegador para acesso local (evita HSTS/certificado)
+# Dois hostnames: contaclara.app (frontend) | api.contaclara.app (API)
 :80 {
-    @config path /config/config.js
-    handle @config {
-        header Content-Type "application/javascript"
-        header Cache-Control "no-store, no-cache, must-revalidate"
-        respond "window.__APP_CONFIG__ = { API_BASE_URL: \"/api\" };" 200
-    }
-    handle_path /api* {
+    # api.contaclara.app -> finance-api na raiz (sem PathBase)
+    @api host api.contaclara.app
+    handle @api {
         reverse_proxy finance-api:8080 {
             header_up Host {host}
             header_up X-Real-IP {remote_host}
             header_up X-Forwarded-Proto https
         }
+    }
+
+    # contaclara.app -> frontend + config.js com API em api.contaclara.app
+    @config path /config/config.js
+    handle @config {
+        header Content-Type "application/javascript"
+        header Cache-Control "no-store, no-cache, must-revalidate"
+        respond "window.__APP_CONFIG__ = { API_BASE_URL: \"https://api.contaclara.app\" };" 200
     }
     handle {
         reverse_proxy finance-web:80 {
