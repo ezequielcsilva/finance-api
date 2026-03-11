@@ -21,7 +21,13 @@ internal static class OpenApiExtensions
             {
                 document.Info.Title = "Finance API";
                 document.Info.Version = "v1";
-                document.Info.Description = "Finance API built using the modular monolith architecture.";
+                document.Info.Description = """
+                    Finance API built using the modular monolith architecture.
+
+                    **Required Headers (authenticated requests):**
+                    - `X-Tenant-Id`: Tenant GUID (required for all tenant-scoped endpoints)
+                    - `X-Ledger-Id`: Ledger GUID (required for ledger-scoped endpoints: transactions, accounts, credit cards, etc.)
+                    """;
 
                 document.Components ??= new OpenApiComponents();
                 document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();

@@ -28,6 +28,7 @@ internal sealed class GetAccount : IEndpoint
         .Produces<AccountDetailDto>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)
+        .WithMetadata(new RequireLedgerAttribute())
         .WithTags(Tags.Cash);
     }
 }

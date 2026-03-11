@@ -301,6 +301,7 @@ app.UseMiddleware<LgpdDataAccessAuditMiddleware>();
 app.UseAuthentication();
 
 app.UseTenantContext();
+app.UseLedgerContext();
 
 app.UseRateLimiter();
 

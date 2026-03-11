@@ -6,12 +6,14 @@ namespace Finance.Modules.Cash.Application.Accounts.GetAccount;
 
 internal sealed class GetAccountHandler(
     IAccountDetailReader reader,
-    ICurrentTenant currentTenant) : IQueryHandler<GetAccountQuery, AccountDetailDto?>
+    ICurrentTenant currentTenant,
+    ICurrentLedger currentLedger) : IQueryHandler<GetAccountQuery, AccountDetailDto?>
 {
     public async Task<Result<AccountDetailDto?>> Handle(GetAccountQuery request, CancellationToken cancellationToken)
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
-        AccountDetailDto? dto = await reader.GetByIdAsync(tenantId, request.AccountId, cancellationToken);
+        Guid ledgerId = currentLedger.GetRequiredLedgerId();
+        AccountDetailDto? dto = await reader.GetByIdAndLedgerAsync(tenantId, ledgerId, request.AccountId, cancellationToken);
         return Result.Success<AccountDetailDto?>(dto);
     }
 }

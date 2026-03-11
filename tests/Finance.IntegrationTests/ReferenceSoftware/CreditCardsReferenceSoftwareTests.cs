@@ -52,6 +52,7 @@ public sealed class CreditCardsReferenceSoftwareTests(FinanceApiFactory factory)
         createBody.Should().NotBeNull();
         Guid cardId = createBody!.Id;
 
+        SetLedger(ledgerId);
         var getResponse = await HttpClient.GetAsync($"/api/v1/credit-cards/{cardId}");
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 

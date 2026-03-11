@@ -10,4 +10,13 @@ internal static class MiddlewareExtensions
     {
         return app.UseMiddleware<TenantContextMiddleware>();
     }
+
+    /// <summary>
+    /// For endpoints with RequireLedgerAttribute, validates X-Ledger-Id header and sets IScopedLedgerContext.
+    /// Must run after UseTenantContext.
+    /// </summary>
+    internal static IApplicationBuilder UseLedgerContext(this IApplicationBuilder app)
+    {
+        return app.UseMiddleware<LedgerContextMiddleware>();
+    }
 }

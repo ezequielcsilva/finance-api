@@ -8,12 +8,14 @@ namespace Finance.Modules.Cash.Application.Transactions.GetTransaction;
 
 internal sealed class GetTransactionHandler(
     ITransactionRepository transactionRepository,
-    ICurrentTenant currentTenant) : IQueryHandler<GetTransactionQuery, TransactionDetailDto?>
+    ICurrentTenant currentTenant,
+    ICurrentLedger currentLedger) : IQueryHandler<GetTransactionQuery, TransactionDetailDto?>
 {
     public async Task<Result<TransactionDetailDto?>> Handle(GetTransactionQuery request, CancellationToken cancellationToken)
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
-        Transaction? transaction = await transactionRepository.FindByIdAsync(tenantId, request.TransactionId, cancellationToken);
+        Guid ledgerId = currentLedger.GetRequiredLedgerId();
+        Transaction? transaction = await transactionRepository.FindByIdAndLedgerAsync(tenantId, ledgerId, request.TransactionId, cancellationToken);
 
         if (transaction is null)
         {

@@ -22,8 +22,13 @@ internal sealed class CardRepository : ICardRepository
     public async Task<Card?> FindByIdAsync(Guid tenantId, Guid cardId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Cards
-            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == cardId, cancellationToken)
-;
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Id == cardId, cancellationToken);
+    }
+
+    public async Task<Card?> FindByIdAndLedgerAsync(Guid tenantId, Guid ledgerId, Guid cardId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Cards
+            .FirstOrDefaultAsync(c => c.TenantId == tenantId && c.LedgerId == ledgerId && c.Id == cardId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Card>> ListByLedgerAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)

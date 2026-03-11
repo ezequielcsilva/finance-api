@@ -31,6 +31,22 @@ public abstract class BaseIntegrationTest : IDisposable
     protected IDbConnectionFactory DbConnectionFactory { get; }
 
     /// <summary>
+    /// Sets X-Ledger-Id header for ledger-scoped endpoints (GetTransaction, GetAccount, GetCard, etc.).
+    /// Call after creating a ledger. Remove with ClearLedger() when switching ledgers in the same test.
+    /// </summary>
+    protected void SetLedger(Guid ledgerId)
+    {
+        HttpClient.DefaultRequestHeaders.Remove("X-Ledger-Id");
+        HttpClient.DefaultRequestHeaders.Add("X-Ledger-Id", ledgerId.ToString());
+    }
+
+    /// <summary>Removes X-Ledger-Id header.</summary>
+    protected void ClearLedger()
+    {
+        HttpClient.DefaultRequestHeaders.Remove("X-Ledger-Id");
+    }
+
+    /// <summary>
     /// Processa mensagens pendentes do inbox do Cash de forma síncrona.
     /// Usado por testes de deposit/withdraw para validar end-to-end após 202 Accepted.
     /// Aguarda MassTransit entregar (até 500ms) e então processa em loop até inbox vazio.

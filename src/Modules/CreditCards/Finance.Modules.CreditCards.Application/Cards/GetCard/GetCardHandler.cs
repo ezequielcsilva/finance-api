@@ -7,31 +7,25 @@ using Finance.Modules.CreditCards.Domain.Cards;
 
 namespace Finance.Modules.CreditCards.Application.Cards.GetCard;
 
-public sealed class GetCardHandler : IQueryHandler<GetCardQuery, CardDto?>
+public sealed class GetCardHandler(
+    ICardRepository cardRepository,
+    IStatementRepository statementRepository,
+    ICurrentTenant currentTenant,
+    ICurrentLedger currentLedger) : IQueryHandler<GetCardQuery, CardDto?>
 {
-    private readonly ICardRepository _cardRepository;
-    private readonly IStatementRepository _statementRepository;
-    private readonly ICurrentTenant _currentTenant;
-
-    public GetCardHandler(ICardRepository cardRepository, IStatementRepository statementRepository, ICurrentTenant currentTenant)
-    {
-        _cardRepository = cardRepository;
-        _statementRepository = statementRepository;
-        _currentTenant = currentTenant;
-    }
-
     public async Task<Result<CardDto?>> Handle(GetCardQuery request, CancellationToken cancellationToken)
     {
-        Guid tenantId = _currentTenant.GetRequiredTenantId();
+        Guid tenantId = currentTenant.GetRequiredTenantId();
+        Guid ledgerId = currentLedger.GetRequiredLedgerId();
 
-        Card? card = await _cardRepository.FindByIdAsync(tenantId, request.CardId, cancellationToken);
+        Card? card = await cardRepository.FindByIdAndLedgerAsync(tenantId, ledgerId, request.CardId, cancellationToken);
 
         if (card is null)
         {
             return Result.Success<CardDto?>(null);
         }
 
-        decimal usedBalance = await _statementRepository.GetUsedBalanceByCardAsync(tenantId, card.Id, cancellationToken);
+        decimal usedBalance = await statementRepository.GetUsedBalanceByCardAsync(tenantId, card.Id, cancellationToken);
         decimal? availableLimit = card.CreditLimit.HasValue ? card.CreditLimit.Value - usedBalance : null;
 
         var dto = new CardDto(

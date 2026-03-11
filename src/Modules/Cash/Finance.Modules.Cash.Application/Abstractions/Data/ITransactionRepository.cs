@@ -8,6 +8,9 @@ public interface ITransactionRepository
 
     Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds transaction scoped by ledger (via Account). Returns null if transaction's account belongs to another ledger.</summary>
+    Task<Transaction?> FindByIdAndLedgerAsync(Guid tenantId, Guid ledgerId, Guid transactionId, CancellationToken cancellationToken = default);
+
     Task AddAsync(Transaction transaction, CancellationToken cancellationToken = default);
 
     void Remove(Transaction transaction);

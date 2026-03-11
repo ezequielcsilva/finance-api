@@ -22,8 +22,13 @@ internal sealed class AccountRepository : IAccountRepository
     public async Task<Account?> FindByIdAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Accounts
-            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken)
-;
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken);
+    }
+
+    public async Task<Account?> FindByIdAndLedgerAsync(Guid tenantId, Guid ledgerId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Accounts
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.LedgerId == ledgerId && a.Id == accountId, cancellationToken);
     }
 
     public async Task<int> CountByLedgerAsync(Guid tenantId, Guid ledgerId, CancellationToken cancellationToken = default)

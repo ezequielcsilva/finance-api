@@ -24,8 +24,20 @@ internal sealed class TransactionRepository : ITransactionRepository
     public async Task<Transaction?> FindByIdAsync(Guid tenantId, Guid transactionId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Transactions
-            .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken)
-;
+            .FirstOrDefaultAsync(t => t.TenantId == tenantId && t.Id == transactionId, cancellationToken);
+    }
+
+    public async Task<Transaction?> FindByIdAndLedgerAsync(Guid tenantId, Guid ledgerId, Guid transactionId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Transactions
+            .Where(t => t.TenantId == tenantId && t.Id == transactionId)
+            .Join(_dbContext.Accounts,
+                t => t.AccountId,
+                a => a.Id,
+                (t, a) => new { Transaction = t, Account = a })
+            .Where(x => x.Account.TenantId == tenantId && x.Account.LedgerId == ledgerId)
+            .Select(x => x.Transaction)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public void Remove(Transaction transaction)

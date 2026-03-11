@@ -16,10 +16,26 @@ internal sealed class AccountDetailReader : IAccountDetailReader
 
     public async Task<AccountDetailDto?> GetByIdAsync(Guid tenantId, Guid accountId, CancellationToken cancellationToken = default)
     {
-        Account? account = await _dbContext.Accounts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == accountId, cancellationToken);
+        return await GetByIdCoreAsync(tenantId, null, accountId, cancellationToken);
+    }
 
+    public async Task<AccountDetailDto?> GetByIdAndLedgerAsync(Guid tenantId, Guid ledgerId, Guid accountId, CancellationToken cancellationToken = default)
+    {
+        return await GetByIdCoreAsync(tenantId, ledgerId, accountId, cancellationToken);
+    }
+
+    private async Task<AccountDetailDto?> GetByIdCoreAsync(Guid tenantId, Guid? ledgerId, Guid accountId, CancellationToken cancellationToken)
+    {
+        IQueryable<Account> query = _dbContext.Accounts
+            .AsNoTracking()
+            .Where(a => a.TenantId == tenantId && a.Id == accountId);
+
+        if (ledgerId.HasValue)
+        {
+            query = query.Where(a => a.LedgerId == ledgerId.Value);
+        }
+
+        Account? account = await query.FirstOrDefaultAsync(cancellationToken);
         if (account is null)
         {
             return null;

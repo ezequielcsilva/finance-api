@@ -31,6 +31,7 @@ internal sealed class GetCardEndpoint : IEndpoint
         .Produces(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization(AuthorizationPolicies.TenantUser)
+        .WithMetadata(new RequireLedgerAttribute())
         .WithTags(Tags.CreditCards);
     }
 }

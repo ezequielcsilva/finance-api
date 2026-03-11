@@ -141,6 +141,8 @@ public static class InfrastructureConfiguration
 
         services.AddScoped<IScopedTenantContext, ScopedTenantContext>();
         services.TryAddScoped<ICurrentTenant, CurrentTenant>();
+        services.AddScoped<IScopedLedgerContext, ScopedLedgerContext>();
+        services.TryAddScoped<ICurrentLedger, CurrentLedger>();
         services.TryAddScoped<ICurrentUser, CurrentUser>();
         services.TryAddScoped<ICategoryLocalization, CategoryLocalizationService>();
 
