@@ -20,6 +20,7 @@ internal sealed class BootstrapMe : IEndpoint
             {
                 result.TenantId,
                 result.Plan,
+                result.Role,
                 result.FeatureFlags
             });
         })

@@ -19,7 +19,7 @@ internal sealed class CreateMembership : IEndpoint
         app.MapPost("memberships", async (Request request, ISender sender, CancellationToken cancellationToken) =>
         {
             Result<Guid> result = await sender.Send(
-                new CreateMembershipCommand(request.UserId, request.Role),
+                new CreateMembershipCommand(request.UserId, request.Email, request.Role),
                 cancellationToken);
 
             return result.Match(
@@ -40,6 +40,8 @@ internal sealed class CreateMembership : IEndpoint
     internal sealed class Request
     {
         public Guid UserId { get; init; }
+
+        public string? Email { get; init; }
 
         public string Role { get; init; } = string.Empty;
     }

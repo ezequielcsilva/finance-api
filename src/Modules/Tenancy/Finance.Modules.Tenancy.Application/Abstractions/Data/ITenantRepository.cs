@@ -8,6 +8,8 @@ public interface ITenantRepository
 
     Task<Tenant?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<Guid, Tenant>> GetByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Tenant>> GetAllAsync(int skip, int take, CancellationToken cancellationToken = default);
 
     Task<int> CountAsync(CancellationToken cancellationToken = default);

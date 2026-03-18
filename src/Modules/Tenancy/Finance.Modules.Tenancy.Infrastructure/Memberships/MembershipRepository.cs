@@ -21,6 +21,13 @@ internal sealed class MembershipRepository : IMembershipRepository
             .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == userId, cancellationToken);
     }
 
+    public async Task<Membership?> FindByTenantAndUserUnfilteredAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Memberships
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == userId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Membership>> GetByTenantIdAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Memberships
@@ -45,6 +52,15 @@ internal sealed class MembershipRepository : IMembershipRepository
             .FirstOrDefaultAsync(cancellationToken);
 
         return first?.TenantId;
+    }
+
+    public async Task<IReadOnlyList<Membership>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Memberships
+            .IgnoreQueryFilters()
+            .Where(m => m.UserId == userId)
+            .OrderBy(m => m.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AddAsync(Membership membership, CancellationToken cancellationToken = default)

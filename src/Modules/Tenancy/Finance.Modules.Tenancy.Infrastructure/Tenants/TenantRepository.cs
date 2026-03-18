@@ -25,6 +25,20 @@ internal sealed class TenantRepository : ITenantRepository
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, Tenant>> GetByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, Tenant>();
+        }
+
+        var tenants = await _dbContext.Tenants
+            .Where(t => ids.Contains(t.Id))
+            .ToListAsync(cancellationToken);
+
+        return tenants.ToDictionary(t => t.Id);
+    }
+
     public async Task<IReadOnlyList<Tenant>> GetAllAsync(int skip, int take, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Tenants

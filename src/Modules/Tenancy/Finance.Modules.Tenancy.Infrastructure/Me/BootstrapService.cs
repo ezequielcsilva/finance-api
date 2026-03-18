@@ -89,12 +89,19 @@ internal sealed class BootstrapService : IBootstrapService
 
     private async Task<BootstrapResult> BuildResultAsync(Guid tenantId, CancellationToken cancellationToken)
     {
+        Membership? membership = await _membershipRepository.FindByTenantAndUserUnfilteredAsync(
+            tenantId,
+            _currentUser.UserId,
+            cancellationToken);
+
+        string role = membership?.Role ?? OwnerRole;
+
         EntitlementsResult? entitlements = await _entitlementsProvider.GetEntitlementsAsync(tenantId, cancellationToken);
         if (entitlements is null)
         {
-            return new BootstrapResult(tenantId, PlanCodes.Free, new Dictionary<string, bool>());
+            return new BootstrapResult(tenantId, PlanCodes.Free, role, new Dictionary<string, bool>());
         }
 
-        return new BootstrapResult(tenantId, entitlements.PlanCode, entitlements.FeatureFlags);
+        return new BootstrapResult(tenantId, entitlements.PlanCode, role, entitlements.FeatureFlags);
     }
 }

@@ -7,6 +7,7 @@ namespace Finance.Modules.Tenancy.Application.Memberships.GetMemberships;
 
 internal sealed class GetMembershipsHandler(
     IMembershipRepository membershipRepository,
+    IUserProfileRepository userProfileRepository,
     ICurrentTenant currentTenant) : IQueryHandler<GetMembershipsQuery, IReadOnlyList<MembershipDto>>
 {
     public async Task<Result<IReadOnlyList<MembershipDto>>> Handle(
@@ -15,10 +16,22 @@ internal sealed class GetMembershipsHandler(
     {
         Guid tenantId = currentTenant.GetRequiredTenantId();
         IReadOnlyList<Domain.Memberships.Membership> memberships = await membershipRepository.GetByTenantIdAsync(tenantId, cancellationToken);
+
+        if (memberships.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<MembershipDto>>(Array.Empty<MembershipDto>());
+        }
+
+        var userIds = memberships.Select(m => m.UserId).Distinct().ToList();
+        IReadOnlyDictionary<Guid, Domain.UserProfiles.UserProfile> profilesByUserId = await userProfileRepository.GetByUserIdsAsync(userIds, cancellationToken);
+
         IReadOnlyList<MembershipDto> result = memberships
-            .Select(m => new MembershipDto(m.Id, m.UserId, m.Role, m.CreatedAtUtc))
-            .ToList()
-            .AsReadOnly();
+            .Select(m =>
+            {
+                string? email = profilesByUserId.TryGetValue(m.UserId, out Domain.UserProfiles.UserProfile? profile) ? profile.Email : null;
+                return new MembershipDto(m.Id, m.UserId, email, m.Role, m.CreatedAtUtc);
+            })
+            .ToList();
         return Result.Success(result);
     }
 }
