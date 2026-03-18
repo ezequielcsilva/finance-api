@@ -50,7 +50,9 @@ internal sealed class TransactionTimelineReader(
                     null,
                     c.CategoryId,
                     c.Notes,
-                    []));
+                    [],
+                    null,
+                    null));
             }
 
             IReadOnlyList<CreditCardPaymentDto> payments = await creditCardPaymentReader
@@ -69,7 +71,9 @@ internal sealed class TransactionTimelineReader(
                     null,
                     null,
                     null,
-                    []));
+                    [],
+                    null,
+                    null));
             }
         }
         else
@@ -90,7 +94,9 @@ internal sealed class TransactionTimelineReader(
                     null,
                     t.CategoryId,
                     t.Notes,
-                    t.TagIds));
+                    t.TagIds,
+                    t.TransferGroupId,
+                    t.TransferKind));
             }
         }
 
@@ -117,7 +123,9 @@ internal sealed class TransactionTimelineReader(
                     o.RuleId,
                     o.CategoryId,
                     o.Notes,
-                    []));
+                    [],
+                    null,
+                    null));
             }
 
             IReadOnlyList<CardStatementBalanceDto> statementBalances = await cardStatementBalanceReader
@@ -144,7 +152,9 @@ internal sealed class TransactionTimelineReader(
                     null,
                     null,
                     null,
-                    []));
+                    [],
+                    null,
+                    null));
             }
         }
 

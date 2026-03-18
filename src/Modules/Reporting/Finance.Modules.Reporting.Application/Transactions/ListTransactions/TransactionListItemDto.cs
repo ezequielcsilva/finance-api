@@ -11,4 +11,6 @@ public sealed record TransactionListItemDto(
     Guid? SourceRecurringRuleId,
     Guid? CategoryId,
     string? Notes,
-    IReadOnlyList<Guid> TagIds);
+    IReadOnlyList<Guid> TagIds,
+    Guid? TransferGroupId,
+    string? TransferKind);

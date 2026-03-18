@@ -15,7 +15,7 @@ public sealed class ListTransactionsHandlerTests
         Guid tenantId = Guid.NewGuid();
         var items = new List<TransactionListItemDto>
         {
-            new("Actual", Guid.NewGuid(), DateTime.UtcNow, -100m, "Desc", Guid.NewGuid(), null, null, null, null, [])
+            new("Actual", Guid.NewGuid(), DateTime.UtcNow, -100m, "Desc", Guid.NewGuid(), null, null, null, null, [], null, null)
         };
 
         var reader = Substitute.For<ITransactionTimelineReader>();

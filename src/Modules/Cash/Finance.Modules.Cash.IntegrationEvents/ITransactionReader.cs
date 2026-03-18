@@ -23,4 +23,6 @@ public sealed record TransactionDto(
     Guid? CategoryId,
     Guid AccountId,
     string? Notes,
-    IReadOnlyList<Guid> TagIds);
+    IReadOnlyList<Guid> TagIds,
+    Guid? TransferGroupId,
+    string? TransferKind);

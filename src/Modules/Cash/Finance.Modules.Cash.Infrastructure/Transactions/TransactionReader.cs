@@ -36,7 +36,9 @@ internal sealed class TransactionReader(
                 t.CategoryId,
                 t.AccountId,
                 t.Notes,
-                tagIdsByTransaction.TryGetValue(t.Id, out IReadOnlyList<Guid>? tagIds) ? tagIds : []))
+                tagIdsByTransaction.TryGetValue(t.Id, out IReadOnlyList<Guid>? tagIds) ? tagIds : [],
+                t.TransferGroupId,
+                t.TransferKind))
             .ToList();
 
         return (dtos, totalCount);
