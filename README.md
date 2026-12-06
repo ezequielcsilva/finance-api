@@ -71,3 +71,7 @@ dotnet ef migrations add Nome --project src/Modules/Cash/Finance.Modules.Cash.In
 dotnet ef migrations add Nome --project src/Modules/Tenancy/Finance.Modules.Tenancy.Infrastructure \
   --startup-project src/API/Finance.Api --context TenancyDbContext
 ```
+
+## Licença
+
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
